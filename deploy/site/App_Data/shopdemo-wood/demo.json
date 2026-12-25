@@ -1,0 +1,1074 @@
+{
+ "about": "«خشب»'s sample store (demo-wood.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"wood\". Pictures: The Metropolitan Museum of Art Open Access (CC0) and Wikimedia Commons CC0 / public-domain photos, each one's page in credits; old country furniture stands in for the pieces. Prices in EGP. cats: im = the round slice, cv = the room's cover. o = options (the colour; ci = which picture each colour shows), x = the template's fields (khashab.meta.json extras: w, d, h in cm, kg, wood, fin, days = made to order in, asm = assembly, seats, warr, care), tg = tags. packs = «بكدج» offers of two pieces the bag completes; the server charges them.",
+ "name": [
+  "زان وجريد",
+  "Zan w Gerid"
+ ],
+ "biz": "home",
+ "template": "khashab",
+ "mode": "light",
+ "opts": {
+  "khashab.rowT": [
+   "وصل الورشة جديد",
+   "New from the workshop"
+  ],
+  "khashab.saleT": [
+   "تخفيضات على قطع مختارة",
+   "Selected pieces on sale"
+  ]
+ },
+ "optImgs": {
+  "khashab.saleI": "ssale",
+  "khashab.sureI1": "ssure1",
+  "khashab.sureI2": "ssure2"
+ },
+ "settings": {
+  "contact": {
+   "address": "دمياط الجديدة",
+   "hours": "كل يوم من 10 الصبح لـ 10 بالليل"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 250,
+   "freeOver": 15000,
+   "days": "3-6"
+  },
+  "order": {
+   "maxQty": 12
+  }
+ },
+ "about_text": [
+  "«زان وجريد» متجر تجريبي من Sellybot لأثاث الخشب وديكور البيت، عشان تشوف شكل قالب «خشب» قبل ما تختاره. الطلب هنا مش بيتسجّل.",
+  "Zan w Gerid is a sample wooden furniture and home shop by Sellybot, so you can see the Khashab template before you choose it. Orders here aren't kept."
+ ],
+ "ann": [
+  "توصيل لكل المحافظات | التركيب علينا في القطع المكتوب عليها | الدفع عند الاستلام",
+  "Delivery to every governorate | We assemble the pieces that say so | Cash on delivery"
+ ],
+ "slides": [
+  {
+   "im": "hhero",
+   "t": [
+    "خشب حقيقي\nلبيت بيتعاش فيه",
+    "Real wood\nfor a lived-in home"
+   ],
+   "x": [
+    "أثاث من الزان والأرو والسويد، بيتصنع في ورشتنا وبيوصلك متركّب.",
+    "Furniture in beech, oak and pine, made in our workshop and delivered assembled."
+   ],
+   "b": [
+    "اتسوّق القطع",
+    "Shop the pieces"
+   ],
+   "l": ""
+  },
+  {
+   "im": "hhero2",
+   "t": [
+    "سفرة على\nمقاس أوضتك",
+    "A dining table\nthat fits your room"
+   ],
+   "x": [
+    "ترابيزات بالطلب في 3 أسابيع، والكراسي جاهزة.",
+    "Tables made to order in three weeks; the chairs are ready now."
+   ],
+   "b": [
+    "شوف السفرة",
+    "See the dining room"
+   ],
+   "l": "dining"
+  }
+ ],
+ "cats": [
+  {
+   "k": "living",
+   "n": [
+    "الصالة",
+    "Living room"
+   ],
+   "d": [
+    "كنب وكراسي وترابيزات من خشب متين، تقعد عليها سنين.",
+    "Sofas, chairs and tables in solid wood, made to sit on for years."
+   ],
+   "im": "cliving",
+   "cv": "vliving"
+  },
+  {
+   "k": "dining",
+   "n": [
+    "السفرة",
+    "Dining"
+   ],
+   "d": [
+    "ترابيزات سفرة وكراسي وبنشات، بتتصنع على مقاس أوضتك.",
+    "Dining tables, chairs and benches, made to fit your room."
+   ],
+   "im": "cdining",
+   "cv": "vdining"
+  },
+  {
+   "k": "bedroom",
+   "n": [
+    "أوضة النوم",
+    "Bedroom"
+   ],
+   "d": [
+    "سراير وكومودينوهات وشيفونيرات من الزان والأرو.",
+    "Beds, bedside tables and chests in beech and oak."
+   ],
+   "im": "cbedroom",
+   "cv": "vbedroom"
+  },
+  {
+   "k": "study",
+   "n": [
+    "المكتب",
+    "Study"
+   ],
+   "d": [
+    "مكاتب وكراسي ورفوف لركن الشغل والقراية.",
+    "Desks, chairs and shelves for a corner to work and read."
+   ],
+   "im": "cstudy",
+   "cv": "vstudy"
+  },
+  {
+   "k": "decor",
+   "n": [
+    "ديكور وإضاءة",
+    "Decor & lighting"
+   ],
+   "d": [
+    "سلال جريد وفخار وخشب محفور وإضاءة هادية.",
+    "Palm-rib baskets, pottery, carved wood and soft light."
+   ],
+   "im": "cdecor",
+   "cv": "vdecor"
+  }
+ ],
+ "products": [
+  {
+   "s": "settle",
+   "c": "living",
+   "n": [
+    "كنبة خشب بظهر عالي",
+    "High-back wooden settle"
+   ],
+   "pr": 9800,
+   "feat": true,
+   "stock": 4,
+   "tg": "كنبة, كنب, خشب, sofa, settle",
+   "im": [
+    "psettle"
+   ],
+   "x": {
+    "w": 182,
+    "d": 58,
+    "h": 118,
+    "kg": 46,
+    "wood": [
+     "pine"
+    ],
+    "fin": [
+     "سويد طبيعي بدهان زيت",
+     "Natural pine, oiled"
+    ],
+    "days": 14,
+    "asm": "ready",
+    "seats": 3,
+    "warr": [
+     "سنة على الخشب والتجميع",
+     "One year on the wood and joints"
+    ],
+    "care": [
+     "امسحها بقماشة ناشفة أو مبلولة شوية، وادهنها زيت خشب مرة كل سنة. بعيد عن الشمس المباشرة والرطوبة.",
+     "Wipe with a dry or slightly damp cloth and oil it once a year. Keep it out of direct sun and damp."
+    ]
+   },
+   "d": [
+    "كنبة خشب سويد بظهر عالي ومساند جنب، بتقعد 3. ضهرها العالي بيمنع الهوا وبيقسم الأوضة لو حطيتها في النص.\n- قعدة عريضة 182 سم\n- بتوصل متركّبة\n- مخدات القعدة مش معاها",
+    "A high-backed pine settle with side arms that seats three. The tall back keeps off draughts and divides a room if you stand it in the middle.\n- A wide 182 cm seat\n- Arrives assembled\n- Seat cushions not included"
+   ]
+  },
+  {
+   "s": "armchair",
+   "c": "living",
+   "n": [
+    "كرسي فوتيه بمساند",
+    "Wooden armchair"
+   ],
+   "pr": 4200,
+   "old": 4900,
+   "stock": 6,
+   "tg": "فوتيه, كرسي, armchair",
+   "im": [
+    "parmchair"
+   ],
+   "x": {
+    "w": 62,
+    "d": 58,
+    "h": 92,
+    "kg": 9,
+    "wood": [
+     "beech"
+    ],
+    "fin": [
+     "زان بلون جوزي وقعدة منجّدة سودا",
+     "Beech stained walnut, black padded seat"
+    ],
+    "days": 10,
+    "asm": "ready",
+    "seats": 1,
+    "warr": [
+     "سنة على الخشب والتجميع",
+     "One year on the wood and joints"
+    ],
+    "care": [
+     "امسحها بقماشة ناشفة أو مبلولة شوية، وادهنها زيت خشب مرة كل سنة. بعيد عن الشمس المباشرة والرطوبة.",
+     "Wipe with a dry or slightly damp cloth and oil it once a year. Keep it out of direct sun and damp."
+    ]
+   },
+   "d": [
+    "كرسي زان بمساند مدوّرة وقعدة منجّدة بقماش تقيل. خفيف تشيله من أوضة لأوضة.",
+    "A beech armchair with rounded arms and a seat upholstered in a heavy cloth. Light enough to move from room to room."
+   ]
+  },
+  {
+   "s": "candle-stand",
+   "c": "living",
+   "n": [
+    "ترابيزة جنب مدوّرة",
+    "Round side table"
+   ],
+   "pr": 1900,
+   "old": 2300,
+   "stock": 10,
+   "tg": "ترابيزة, جنب, مدورة, side table",
+   "im": [
+    "pcandle-stand"
+   ],
+   "x": {
+    "w": 45,
+    "d": 45,
+    "h": 66,
+    "kg": 4,
+    "wood": [
+     "walnut"
+    ],
+    "fin": [
+     "جوز طبيعي",
+     "Natural walnut"
+    ],
+    "asm": "self",
+    "warr": [
+     "سنة على الخشب والتجميع",
+     "One year on the wood and joints"
+    ],
+    "care": [
+     "امسحها بقماشة ناشفة أو مبلولة شوية، وادهنها زيت خشب مرة كل سنة. بعيد عن الشمس المباشرة والرطوبة.",
+     "Wipe with a dry or slightly damp cloth and oil it once a year. Keep it out of direct sun and damp."
+    ]
+   },
+   "d": [
+    "ترابيزة صغيرة مدوّرة على تلات رجول، جنب الكنبة أو السرير. سطحها قطعة واحدة.",
+    "A small round table on three legs, beside a sofa or a bed. The top is a single piece."
+   ]
+  },
+  {
+   "s": "rocker",
+   "c": "living",
+   "n": [
+    "كرسي هزاز بقعدة قش",
+    "Rocking chair, woven seat"
+   ],
+   "pr": 5600,
+   "feat": true,
+   "stock": 3,
+   "tg": "كرسي هزاز, هزاز, rocking chair",
+   "im": [
+    "procker"
+   ],
+   "x": {
+    "w": 58,
+    "d": 80,
+    "h": 104,
+    "kg": 8,
+    "wood": [
+     "beech",
+     "rattan"
+    ],
+    "fin": [
+     "زان بلون عسلي",
+     "Honey beech"
+    ],
+    "days": 12,
+    "asm": "ready",
+    "seats": 1,
+    "warr": [
+     "سنة على الخشب والتجميع",
+     "One year on the wood and joints"
+    ],
+    "care": [
+     "امسحها بقماشة ناشفة أو مبلولة شوية، وادهنها زيت خشب مرة كل سنة. بعيد عن الشمس المباشرة والرطوبة.",
+     "Wipe with a dry or slightly damp cloth and oil it once a year. Keep it out of direct sun and damp."
+    ]
+   },
+   "d": [
+    "كرسي هزاز بضهر عالي ومساند، وقعدته منسوجة بالإيد. بيهز بهدوء من غير صوت.",
+    "A high-backed rocking chair with arms and a hand-woven seat. It rocks quietly."
+   ]
+  },
+  {
+   "s": "drawer-table",
+   "c": "living",
+   "n": [
+    "ترابيزة جنب بدرج",
+    "Side table with a drawer"
+   ],
+   "pr": 2400,
+   "stock": 12,
+   "tg": "ترابيزة, درج, كومودينو, side table",
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "طبيعي",
+       "Natural",
+       "#d2ae7c"
+      ],
+      [
+       "جوز غامق",
+       "Dark walnut",
+       "#5a3a26"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1
+   ],
+   "im": [
+    "pdrawer-table",
+    "pdrawer-table-2"
+   ],
+   "x": {
+    "w": 50,
+    "d": 45,
+    "h": 55,
+    "kg": 7,
+    "wood": [
+     "pine"
+    ],
+    "fin": [
+     "سطح سويد ورجول مدهونة أسود",
+     "Pine top, black-painted legs"
+    ],
+    "asm": "self",
+    "warr": [
+     "سنة على الخشب والتجميع",
+     "One year on the wood and joints"
+    ],
+    "care": [
+     "امسحها بقماشة ناشفة أو مبلولة شوية، وادهنها زيت خشب مرة كل سنة. بعيد عن الشمس المباشرة والرطوبة.",
+     "Wipe with a dry or slightly damp cloth and oil it once a year. Keep it out of direct sun and damp."
+    ]
+   },
+   "d": [
+    "ترابيزة جنب بدرج واسع ورجول رفيعة سودا. السطح طبيعي أو جوز غامق.",
+    "A side table with a deep drawer and slim black legs; the top in natural or dark walnut."
+   ]
+  },
+  {
+   "s": "trestle-table",
+   "c": "dining",
+   "n": [
+    "ترابيزة سفرة 6 أفراد",
+    "Six-seat dining table"
+   ],
+   "pr": 13500,
+   "feat": true,
+   "stock": 3,
+   "tg": "سفرة, ترابيزة, dining table",
+   "im": [
+    "ptrestle-table"
+   ],
+   "x": {
+    "w": 180,
+    "d": 85,
+    "h": 76,
+    "kg": 52,
+    "wood": [
+     "oak"
+    ],
+    "fin": [
+     "أرو طبيعي بدهان زيت",
+     "Natural oak, oiled"
+    ],
+    "days": 21,
+    "asm": "inc",
+    "seats": 6,
+    "warr": [
+     "سنة على الخشب والتجميع",
+     "One year on the wood and joints"
+    ],
+    "care": [
+     "امسحها بقماشة ناشفة أو مبلولة شوية، وادهنها زيت خشب مرة كل سنة. بعيد عن الشمس المباشرة والرطوبة.",
+     "Wipe with a dry or slightly damp cloth and oil it once a year. Keep it out of direct sun and damp."
+    ]
+   },
+   "d": [
+    "ترابيزة سفرة من الأرو على رجلين عريضين، مافيش رجول في الأركان فبتقعد 6 براحتهم. بنعملها بالطلب، ونقدر نغيّر الطول.",
+    "An oak dining table on two broad trestles, no legs at the corners, so six sit easily. Made to order; we can change the length."
+   ]
+  },
+  {
+   "s": "dining-chair",
+   "c": "dining",
+   "n": [
+    "كرسي سفرة بقعدة قش",
+    "Dining chair, woven seat"
+   ],
+   "pr": 2200,
+   "stock": 24,
+   "tg": "كرسي, سفرة, قش, dining chair",
+   "im": [
+    "pdining-chair"
+   ],
+   "x": {
+    "w": 46,
+    "d": 44,
+    "h": 88,
+    "kg": 4,
+    "wood": [
+     "beech",
+     "rattan"
+    ],
+    "days": 7,
+    "asm": "ready",
+    "seats": 1,
+    "warr": [
+     "سنة على الخشب والتجميع",
+     "One year on the wood and joints"
+    ],
+    "care": [
+     "امسحها بقماشة ناشفة أو مبلولة شوية، وادهنها زيت خشب مرة كل سنة. بعيد عن الشمس المباشرة والرطوبة.",
+     "Wipe with a dry or slightly damp cloth and oil it once a year. Keep it out of direct sun and damp."
+    ]
+   },
+   "d": [
+    "كرسي سفرة بضهر سلّم وقعدة منسوجة بالإيد. خفيف وسهل تشيله.",
+    "A ladder-back dining chair with a hand-woven seat. Light and easy to move."
+   ]
+  },
+  {
+   "s": "bench",
+   "c": "dining",
+   "n": [
+    "بنش سفرة طويل",
+    "Long dining bench"
+   ],
+   "pr": 3400,
+   "stock": 5,
+   "tg": "بنش, دكة, bench",
+   "im": [
+    "pbench"
+   ],
+   "x": {
+    "w": 160,
+    "d": 30,
+    "h": 45,
+    "kg": 11,
+    "wood": [
+     "pine"
+    ],
+    "days": 7,
+    "asm": "ready",
+    "seats": 3,
+    "warr": [
+     "سنة على الخشب والتجميع",
+     "One year on the wood and joints"
+    ],
+    "care": [
+     "امسحها بقماشة ناشفة أو مبلولة شوية، وادهنها زيت خشب مرة كل سنة. بعيد عن الشمس المباشرة والرطوبة.",
+     "Wipe with a dry or slightly damp cloth and oil it once a year. Keep it out of direct sun and damp."
+    ]
+   },
+   "d": [
+    "بنش بضهر واطي يقعد 3 جنب السفرة، أو في المدخل.",
+    "A bench with a low back that seats three by the table, or in a hallway."
+   ]
+  },
+  {
+   "s": "kitchen-table",
+   "c": "dining",
+   "n": [
+    "ترابيزة مطبخ 4 أفراد",
+    "Four-seat kitchen table"
+   ],
+   "pr": 6200,
+   "stock": 4,
+   "tg": "ترابيزة, مطبخ, kitchen table",
+   "im": [
+    "pkitchen-table"
+   ],
+   "x": {
+    "w": 120,
+    "d": 75,
+    "h": 75,
+    "kg": 24,
+    "wood": [
+     "pine"
+    ],
+    "fin": [
+     "سطح سويد سميك ورجول مدهونة أسود",
+     "Thick pine top, black-painted legs"
+    ],
+    "asm": "self",
+    "seats": 4,
+    "warr": [
+     "سنة على الخشب والتجميع",
+     "One year on the wood and joints"
+    ],
+    "care": [
+     "امسحها بقماشة ناشفة أو مبلولة شوية، وادهنها زيت خشب مرة كل سنة. بعيد عن الشمس المباشرة والرطوبة.",
+     "Wipe with a dry or slightly damp cloth and oil it once a year. Keep it out of direct sun and damp."
+    ]
+   },
+   "d": [
+    "ترابيزة بسطح سويد سميك ورجول سودا، للمطبخ أو للسفرة الصغيرة.",
+    "A table with a thick pine top and black legs, for a kitchen or a small dining corner."
+   ]
+  },
+  {
+   "s": "bed",
+   "c": "bedroom",
+   "n": [
+    "سرير فردي زان",
+    "Single beech bed"
+   ],
+   "pr": 7800,
+   "stock": 2,
+   "tg": "سرير, زان, bed",
+   "im": [
+    "pbed"
+   ],
+   "x": {
+    "w": 100,
+    "d": 200,
+    "h": 80,
+    "kg": 34,
+    "wood": [
+     "beech"
+    ],
+    "days": 21,
+    "asm": "inc",
+    "warr": [
+     "سنة على الخشب والتجميع",
+     "One year on the wood and joints"
+    ],
+    "care": [
+     "امسحها بقماشة ناشفة أو مبلولة شوية، وادهنها زيت خشب مرة كل سنة. بعيد عن الشمس المباشرة والرطوبة.",
+     "Wipe with a dry or slightly damp cloth and oil it once a year. Keep it out of direct sun and damp."
+    ]
+   },
+   "d": [
+    "سرير فردي من الزان لمرتبة 90 × 190 سم، بضهر ساده ورجول مخروطة وملل خشب. المرتبة مش معاه.",
+    "A single beech bed for a 90 × 190 cm mattress, with a plain headboard, turned legs and wooden slats. Mattress not included."
+   ]
+  },
+  {
+   "s": "washstand",
+   "c": "bedroom",
+   "n": [
+    "كومودينو بدرج ورف",
+    "Bedside table, drawer and shelf"
+   ],
+   "pr": 2800,
+   "stock": 8,
+   "tg": "كومودينو, درج, bedside",
+   "im": [
+    "pwashstand"
+   ],
+   "x": {
+    "w": 52,
+    "d": 40,
+    "h": 72,
+    "kg": 9,
+    "wood": [
+     "pine"
+    ],
+    "days": 10,
+    "asm": "ready",
+    "warr": [
+     "سنة على الخشب والتجميع",
+     "One year on the wood and joints"
+    ],
+    "care": [
+     "امسحها بقماشة ناشفة أو مبلولة شوية، وادهنها زيت خشب مرة كل سنة. بعيد عن الشمس المباشرة والرطوبة.",
+     "Wipe with a dry or slightly damp cloth and oil it once a year. Keep it out of direct sun and damp."
+    ]
+   },
+   "d": [
+    "كومودينو بدرج فوق ورف تحت للكتب، وضهر صغير بيمنع الحاجات تقع.",
+    "A bedside table with a drawer above, a shelf for books below, and a low back that stops things falling."
+   ]
+  },
+  {
+   "s": "chest",
+   "c": "bedroom",
+   "n": [
+    "شيفونيرة بأدراج",
+    "Chest of drawers"
+   ],
+   "pr": 8900,
+   "feat": true,
+   "stock": 3,
+   "tg": "شيفونيرة, أدراج, chest",
+   "im": [
+    "pchest"
+   ],
+   "x": {
+    "w": 96,
+    "d": 48,
+    "h": 98,
+    "kg": 38,
+    "wood": [
+     "oak"
+    ],
+    "fin": [
+     "أرو مدهون بلون كرزي",
+     "Oak, cherry stain"
+    ],
+    "days": 21,
+    "asm": "ready",
+    "warr": [
+     "سنة على الخشب والتجميع",
+     "One year on the wood and joints"
+    ],
+    "care": [
+     "امسحها بقماشة ناشفة أو مبلولة شوية، وادهنها زيت خشب مرة كل سنة. بعيد عن الشمس المباشرة والرطوبة.",
+     "Wipe with a dry or slightly damp cloth and oil it once a year. Keep it out of direct sun and damp."
+    ]
+   },
+   "d": [
+    "شيفونيرة بأدراج على مجرى خشب ناعم، بمقابض خشب صغيرة.",
+    "A chest of drawers on smooth wooden runners, with small wooden knobs."
+   ]
+  },
+  {
+   "s": "mirror",
+   "c": "bedroom",
+   "n": [
+    "مراية بإطار خشب",
+    "Wood-framed mirror"
+   ],
+   "pr": 2600,
+   "stock": 0,
+   "tg": "مراية, mirror",
+   "im": [
+    "pmirror"
+   ],
+   "x": {
+    "w": 55,
+    "d": 3,
+    "h": 90,
+    "kg": 6,
+    "wood": [
+     "mahog",
+     "glass"
+    ],
+    "fin": [
+     "ماهوجني وتاج محفور",
+     "Mahogany, carved crest"
+    ],
+    "warr": [
+     "سنة على الخشب والتجميع",
+     "One year on the wood and joints"
+    ],
+    "care": [
+     "امسحها بقماشة ناشفة أو مبلولة شوية، وادهنها زيت خشب مرة كل سنة. بعيد عن الشمس المباشرة والرطوبة.",
+     "Wipe with a dry or slightly damp cloth and oil it once a year. Keep it out of direct sun and damp."
+    ]
+   },
+   "d": [
+    "مراية حيطة بإطار ماهوجني وتاج محفور فوقها.",
+    "A wall mirror in a mahogany frame with a carved crest."
+   ]
+  },
+  {
+   "s": "work-table",
+   "c": "study",
+   "n": [
+    "مكتب بدرج",
+    "Desk with a drawer"
+   ],
+   "pr": 5400,
+   "stock": 6,
+   "tg": "مكتب, درج, desk",
+   "im": [
+    "pwork-table"
+   ],
+   "x": {
+    "w": 110,
+    "d": 60,
+    "h": 75,
+    "kg": 22,
+    "wood": [
+     "beech"
+    ],
+    "days": 10,
+    "asm": "self",
+    "warr": [
+     "سنة على الخشب والتجميع",
+     "One year on the wood and joints"
+    ],
+    "care": [
+     "امسحها بقماشة ناشفة أو مبلولة شوية، وادهنها زيت خشب مرة كل سنة. بعيد عن الشمس المباشرة والرطوبة.",
+     "Wipe with a dry or slightly damp cloth and oil it once a year. Keep it out of direct sun and damp."
+    ]
+   },
+   "d": [
+    "مكتب بسيط برجول رفيعة ودرج في النص، مقاس مناسب لركن في الأوضة.",
+    "A plain desk on slim legs with a drawer in the middle, sized for a corner of a room."
+   ]
+  },
+  {
+   "s": "swivel-chair",
+   "c": "study",
+   "n": [
+    "كرسي مكتب دوّار",
+    "Swivel desk chair"
+   ],
+   "pr": 3100,
+   "stock": 7,
+   "tg": "كرسي, مكتب, دوار, swivel chair",
+   "im": [
+    "pswivel-chair"
+   ],
+   "x": {
+    "w": 48,
+    "d": 48,
+    "h": 80,
+    "kg": 7,
+    "wood": [
+     "beech"
+    ],
+    "asm": "ready",
+    "seats": 1,
+    "warr": [
+     "سنة على الخشب والتجميع",
+     "One year on the wood and joints"
+    ],
+    "care": [
+     "امسحها بقماشة ناشفة أو مبلولة شوية، وادهنها زيت خشب مرة كل سنة. بعيد عن الشمس المباشرة والرطوبة.",
+     "Wipe with a dry or slightly damp cloth and oil it once a year. Keep it out of direct sun and damp."
+    ]
+   },
+   "d": [
+    "كرسي بيلف على عمود واحد، وضهره عيدان مدوّرة.",
+    "A chair that turns on a single post, with a rounded spindle back."
+   ]
+  },
+  {
+   "s": "stool",
+   "c": "study",
+   "n": [
+    "سكسك خشب",
+    "Wooden stool"
+   ],
+   "pr": 950,
+   "stock": 20,
+   "tg": "سكسك, كرسي صغير, stool",
+   "im": [
+    "pstool"
+   ],
+   "x": {
+    "w": 40,
+    "d": 26,
+    "h": 46,
+    "kg": 4,
+    "wood": [
+     "pine"
+    ],
+    "asm": "ready",
+    "seats": 1,
+    "warr": [
+     "سنة على الخشب والتجميع",
+     "One year on the wood and joints"
+    ],
+    "care": [
+     "امسحها بقماشة ناشفة أو مبلولة شوية، وادهنها زيت خشب مرة كل سنة. بعيد عن الشمس المباشرة والرطوبة.",
+     "Wipe with a dry or slightly damp cloth and oil it once a year. Keep it out of direct sun and damp."
+    ]
+   },
+   "d": [
+    "سكسك صغير من السويد برجلين عريضين وعارضة، للمكتب أو جنب الباب.",
+    "A small pine stool on two wide legs and a stretcher, for a desk or by the door."
+   ]
+  },
+  {
+   "s": "wall-shelf",
+   "c": "study",
+   "n": [
+    "رف حيطة",
+    "Wall shelf"
+   ],
+   "pr": 650,
+   "stock": 15,
+   "tg": "رف, رفوف, shelf",
+   "im": [
+    "pwall-shelf"
+   ],
+   "x": {
+    "w": 80,
+    "d": 20,
+    "h": 18,
+    "kg": 3,
+    "wood": [
+     "pine"
+    ],
+    "asm": "self",
+    "warr": [
+     "سنة على الخشب والتجميع",
+     "One year on the wood and joints"
+    ],
+    "care": [
+     "امسحها بقماشة ناشفة أو مبلولة شوية، وادهنها زيت خشب مرة كل سنة. بعيد عن الشمس المباشرة والرطوبة.",
+     "Wipe with a dry or slightly damp cloth and oil it once a year. Keep it out of direct sun and damp."
+    ]
+   },
+   "d": [
+    "رف حيطة بكتفين، بيشيل كتب أو زرع. المسامير معاه.",
+    "A wall shelf on two brackets for books or plants. Screws included."
+   ]
+  },
+  {
+   "s": "basket",
+   "c": "decor",
+   "n": [
+    "سلة جريد بإيد",
+    "Palm-rib basket"
+   ],
+   "pr": 380,
+   "stock": 30,
+   "tg": "سلة, جريد, basket",
+   "im": [
+    "pbasket"
+   ],
+   "x": {
+    "w": 38,
+    "d": 38,
+    "h": 30,
+    "wood": [
+     "palm"
+    ],
+    "care": [
+     "تتنضف بفرشة ناشفة، وبعيد عن المية.",
+     "Brush clean, keep away from water."
+    ]
+   },
+   "d": [
+    "سلة منسوجة بالإيد من الجريد، للغسيل أو للمخدات أو للعب.",
+    "A basket woven by hand from palm rib, for laundry, cushions or toys."
+   ]
+  },
+  {
+   "s": "jar",
+   "c": "decor",
+   "n": [
+    "زلعة فخار",
+    "Clay jar"
+   ],
+   "pr": 600,
+   "stock": 12,
+   "tg": "فخار, زلعة, jar",
+   "im": [
+    "pjar"
+   ],
+   "x": {
+    "w": 26,
+    "d": 26,
+    "h": 34,
+    "wood": [
+     "clay"
+    ],
+    "care": [
+     "تتمسح بقماشة مبلولة. مش للمية جواها.",
+     "Wipe with a damp cloth. Not for holding water."
+    ]
+   },
+   "d": [
+    "زلعة فخار مدهونة بلون واحد، للزرع الناشف أو للديكور.",
+    "A glazed clay jar in a single colour, for dried stems or as decoration."
+   ]
+  },
+  {
+   "s": "bowl",
+   "c": "decor",
+   "n": [
+    "طبق خشب محفور",
+    "Carved wooden bowl"
+   ],
+   "pr": 450,
+   "stock": 18,
+   "tg": "طبق, خشب, bowl",
+   "im": [
+    "pbowl"
+   ],
+   "x": {
+    "w": 44,
+    "d": 24,
+    "h": 9,
+    "wood": [
+     "beech"
+    ],
+    "care": [
+     "يتغسل بالإيد ويتنشف على طول، وادهنه زيت أكل كل كام شهر.",
+     "Hand-wash and dry at once; oil it with food oil every few months."
+    ]
+   },
+   "d": [
+    "طبق طويل محفور من حتة خشب واحدة، للفاكهة أو العيش.",
+    "A long bowl carved from a single piece of wood, for fruit or bread."
+   ]
+  },
+  {
+   "s": "candlestick",
+   "c": "decor",
+   "n": [
+    "شمعدان فخار",
+    "Clay candlestick"
+   ],
+   "pr": 420,
+   "stock": 14,
+   "tg": "شمعدان, شمع, فخار, candlestick",
+   "im": [
+    "pcandlestick"
+   ],
+   "x": {
+    "w": 12,
+    "d": 12,
+    "h": 28,
+    "wood": [
+     "clay"
+    ],
+    "care": [
+     "يتمسح بقماشة ناشفة.",
+     "Wipe with a dry cloth."
+    ]
+   },
+   "d": [
+    "شمعدان فخار مزجج بلون بني مبرقش، لشمعة واحدة عادية.",
+    "A glazed clay candlestick in mottled brown, for one standard candle."
+   ]
+  },
+  {
+   "s": "lamp",
+   "c": "decor",
+   "n": [
+    "أباجورة خوص",
+    "Woven cane lamp"
+   ],
+   "pr": 1250,
+   "stock": 9,
+   "tg": "أباجورة, لمبة, خوص, lamp",
+   "im": [
+    "plamp"
+   ],
+   "x": {
+    "w": 34,
+    "d": 34,
+    "h": 56,
+    "kg": 2,
+    "wood": [
+     "rattan"
+    ],
+    "asm": "ready",
+    "warr": [
+     "6 شهور على الكهربا",
+     "Six months on the wiring"
+    ],
+    "care": [
+     "امسحها بقماشة ناشفة أو مبلولة شوية، وادهنها زيت خشب مرة كل سنة. بعيد عن الشمس المباشرة والرطوبة.",
+     "Wipe with a dry or slightly damp cloth and oil it once a year. Keep it out of direct sun and damp."
+    ]
+   },
+   "d": [
+    "أباجورة قاعدتها وشادرها منسوجين بالإيد من الخوص، لمبتها E27 (مش معاها).",
+    "A lamp with a hand-woven cane base and shade, E27 bulb (not included)."
+   ]
+  }
+ ],
+ "tiers": [],
+ "packs": [
+  {
+   "n": [
+    "ركن القراية: كرسي هزاز + ترابيزة جنب",
+    "Reading corner: rocker + side table"
+   ],
+   "price": 6900,
+   "p": [
+    "rocker",
+    "candle-stand"
+   ]
+  },
+  {
+   "n": [
+    "المكتب كامل: مكتب + كرسي دوّار",
+    "The whole desk: desk + swivel chair"
+   ],
+   "price": 7900,
+   "p": [
+    "work-table",
+    "swivel-chair"
+   ]
+  }
+ ],
+ "credits": {
+  "psettle": "cc0 https://www.metmuseum.org/art/collection/search/7403",
+  "parmchair": "cc0 https://commons.wikimedia.org/wiki/File:Armchair_MET_ADA5472.jpg",
+  "pcandle-stand": "cc0 https://www.metmuseum.org/art/collection/search/1175",
+  "procker": "cc0 https://www.metmuseum.org/art/collection/search/6871",
+  "pdrawer-table": "cc0 https://commons.wikimedia.org/wiki/File:Side_table_front_with_draw.png",
+  "pdrawer-table-2": "cc0 https://commons.wikimedia.org/wiki/File:Side_table_center.png",
+  "ptrestle-table": "cc0 https://www.metmuseum.org/art/collection/search/3179",
+  "pdining-chair": "cc0 https://www.metmuseum.org/art/collection/search/1866",
+  "pbench": "cc0 https://www.metmuseum.org/art/collection/search/458",
+  "pkitchen-table": "cc0 https://commons.wikimedia.org/wiki/File:Dinner_table_side_pine_wood_large_table_side.png",
+  "pbed": "cc0 https://www.metmuseum.org/art/collection/search/442",
+  "pwashstand": "cc0 https://www.metmuseum.org/art/collection/search/3134",
+  "pchest": "cc0 https://www.metmuseum.org/art/collection/search/10014",
+  "pmirror": "cc0 https://www.metmuseum.org/art/collection/search/4873",
+  "pwork-table": "cc0 https://www.metmuseum.org/art/collection/search/10006",
+  "pswivel-chair": "cc0 https://www.metmuseum.org/art/collection/search/6861",
+  "pstool": "cc0 https://commons.wikimedia.org/wiki/File:Stool_MET_DP257839.jpg",
+  "pwall-shelf": "cc0 https://commons.wikimedia.org/wiki/File:Wooden_shelf_with_wooden_brackets_affixed_to_wall_face_on.jpg",
+  "pbasket": "cc0 https://www.metmuseum.org/art/collection/search/62180",
+  "pjar": "cc0 https://www.metmuseum.org/art/collection/search/747045",
+  "pbowl": "cc0 https://www.metmuseum.org/art/collection/search/838",
+  "pcandlestick": "cc0 https://www.metmuseum.org/art/collection/search/1362",
+  "plamp": "cc0 https://commons.wikimedia.org/wiki/File:Electric_table_lamp.jpg",
+  "cliving": "cc0 https://www.metmuseum.org/art/collection/search/6871",
+  "cdining": "cc0 https://www.metmuseum.org/art/collection/search/1866",
+  "cbedroom": "cc0 https://www.metmuseum.org/art/collection/search/10014",
+  "cstudy": "cc0 https://www.metmuseum.org/art/collection/search/6861",
+  "cdecor": "cc0 https://www.metmuseum.org/art/collection/search/747045",
+  "vliving": "cc0 https://commons.wikimedia.org/wiki/File:Take_a_seat_(Unsplash).jpg",
+  "vdining": "cc0 https://commons.wikimedia.org/wiki/File:Ossian_Sweet_House_interior_-_dining_room.jpg",
+  "vbedroom": "pdm https://commons.wikimedia.org/wiki/File:Four_Poster_Bedroom_-_Shugborough_Hall_-_Staffordshire,_England_-_DSC00102.jpg",
+  "vstudy": "cc0 https://commons.wikimedia.org/wiki/File:My_working_space_(Unsplash).jpg",
+  "vdecor": "cc0 https://commons.wikimedia.org/wiki/File:Wicker_Basket_for_Tea_Harvesting.jpg",
+  "ssale": "cc0 https://commons.wikimedia.org/wiki/File:Budapest_Apartment_(Unsplash).jpg",
+  "ssure1": "cc0 https://commons.wikimedia.org/wiki/File:Carpenter_workshop_pic2.JPG",
+  "ssure2": "cc0 https://www.metmuseum.org/art/collection/search/1866",
+  "hhero": "cc0 https://commons.wikimedia.org/wiki/File:Dining_room_at_the_inn_Dans_les_bras_de_Morph%C3%A9e,_located_on_%C3%8Ele_d%27Orl%C3%A9ans.jpg",
+  "hmhero": "cc0 https://commons.wikimedia.org/wiki/File:Dining_room_at_the_inn_Dans_les_bras_de_Morph%C3%A9e,_located_on_%C3%8Ele_d%27Orl%C3%A9ans.jpg",
+  "hhero2": "cc0 https://commons.wikimedia.org/wiki/File:Abbotsford_House_Dining_Room.jpg",
+  "hmhero2": "cc0 https://commons.wikimedia.org/wiki/File:Abbotsford_House_Dining_Room.jpg"
+ }
+}

@@ -86,6 +86,9 @@ namespace RiwaqChat
             // a linen, cotton and wool clothes shop for «كتّان»: sizes and colours with a picture per colour, the fabric and the cut on each
             // piece, top + trousers/skirt sets as «بكدج» offers, pictures for the steps and the story (CC0 photos from Wikimedia Commons and The Met, C:/sellystore-work/kettan-demo)
             new Kit { Key = "linen", Slug = "demo-linen", StoreSlug = "sellystore-demo-linen", Email = "shopdemo-linen@sellybot.online", Dir = "shopdemo-linen", HashKey = "ShopDemoHashLinen" },
+            // «زان وجريد»: solid-wood furniture, rattan and palm-rib pieces, lamps and pottery for «خشب»: the size in cm, the woods, made to
+            // order in X days and assembly on each piece, a cover picture for each room (CC0 photos from Wikimedia Commons, C:/sellystore-work/khashab-demo)
+            new Kit { Key = "wood", Slug = "demo-wood", StoreSlug = "sellystore-demo-wood", Email = "shopdemo-wood@sellybot.online", Dir = "shopdemo-wood", HashKey = "ShopDemoHashWood" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 
@@ -280,7 +283,7 @@ namespace RiwaqChat
             {
                 var n = ShopJson.List(ShopJson.At(k, "n")); var d = ShopJson.List(ShopJson.At(k, "d"));
                 sh = Shops.ByStore(c, id);
-                cats[ShopJson.Str(ShopJson.At(k, "k"), 20)] = ShopOwner.SaveCatFrom(c, sh, new Dictionary<string, object> { { "name", Pick(n, 0) }, { "nameEn", Pick(n, 1) }, { "descr", Pick(d, 0) }, { "descrEn", Pick(d, 1) }, { "slug", ShopJson.Str(ShopJson.At(k, "k"), 20) }, { "image", pic(ShopJson.Str(ShopJson.At(k, "im"), 40)) }, { "inMenu", true }, { "inHome", true } });
+                cats[ShopJson.Str(ShopJson.At(k, "k"), 20)] = ShopOwner.SaveCatFrom(c, sh, new Dictionary<string, object> { { "name", Pick(n, 0) }, { "nameEn", Pick(n, 1) }, { "descr", Pick(d, 0) }, { "descrEn", Pick(d, 1) }, { "slug", ShopJson.Str(ShopJson.At(k, "k"), 20) }, { "image", pic(ShopJson.Str(ShopJson.At(k, "im"), 40)) }, { "cover", pic(ShopJson.Str(ShopJson.At(k, "cv"), 40)) }, { "inMenu", true }, { "inHome", true } });
             }
 
             sh = Shops.ByStore(c, id); var now = DateTime.UtcNow;
