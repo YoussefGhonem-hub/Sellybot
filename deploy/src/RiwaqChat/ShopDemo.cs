@@ -83,6 +83,9 @@ namespace RiwaqChat
             // «مونة البلد»: honey, ghee and butter, farm cheese, oils and a few pantry jars for «خالص»: weights as choices with their own
             // prices, the owner's badges and origins, saving boxes («بكدج») and a quantity offer (CC0 photos from Wikimedia Commons, C:/sellystore-work/khalis-demo)
             new Kit { Key = "pantry", Slug = "demo-pantry", StoreSlug = "sellystore-demo-pantry", Email = "shopdemo-pantry@sellybot.online", Dir = "shopdemo-pantry", HashKey = "ShopDemoHashPantry" },
+            // a linen, cotton and wool clothes shop for «كتّان»: sizes and colours with a picture per colour, the fabric and the cut on each
+            // piece, top + trousers/skirt sets as «بكدج» offers, pictures for the steps and the story (CC0 photos from Wikimedia Commons and The Met, C:/sellystore-work/kettan-demo)
+            new Kit { Key = "linen", Slug = "demo-linen", StoreSlug = "sellystore-demo-linen", Email = "shopdemo-linen@sellybot.online", Dir = "shopdemo-linen", HashKey = "ShopDemoHashLinen" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 
@@ -297,6 +300,7 @@ namespace RiwaqChat
                 // "cio": another option whose values each have their own picture (a flavour), "vpo": the option whose values set the price (a pack size) when there are several; none = as before
                 if (ShopJson.At(p, "cio") != null) { int k = ShopJson.Int(ShopJson.At(p, "cio")); colorAt = k >= 0 && k < opts.Count ? k : -1; }
                 int vpo = ShopJson.At(p, "vpo") != null ? ShopJson.Int(ShopJson.At(p, "vpo")) : opts.Count == 1 ? 0 : -1; if (vpo >= opts.Count) vpo = -1;
+                var outs = ShopJson.List(ShopJson.At(p, "out")).Select(x => ShopJson.Str(x, 40)).Where(x => x.Length > 0).ToList();
                 var colors = colorAt < 0 ? new List<string>() : ShopJson.List(ShopJson.At(opts[colorAt], "v")).Select(v => ShopJson.Str(ShopJson.List(v).FirstOrDefault(), 40)).ToList();
                 // every mix of the options, each first value at the price (a second weight or size may cost more: vp)
                 var combos = new List<List<string>> { new List<string>() };
@@ -308,6 +312,7 @@ namespace RiwaqChat
                     if (at >= 0 && at < vp.Count) v2["price"] = ShopJson.Dec(vp[at]);
                     int c0 = colorAt < 0 ? -1 : colors.IndexOf(cmb[colorAt]), pi = c0 >= 0 && c0 < ci.Count ? ShopJson.Int(ci[c0]) : -1;
                     if (pi >= 0 && pi < images.Count) v2["image"] = images[pi];
+                    if (outs.Count > 0 && cmb.Any(outs.Contains)) v2["stock"] = 0;   // "out": values sold out in every mix («كتّان»'s shirt in XL)
                     if (vx.Count > 0)
                     {
                         var idx = cmb.Select((x, oi) => ShopJson.List(ShopJson.At(opts[oi], "v")).Select(v => ShopJson.Str(ShopJson.List(v).FirstOrDefault(), 40)).ToList().IndexOf(x)).ToList();
@@ -414,6 +419,9 @@ namespace RiwaqChat
             var tpl = ShopJson.Str(ShopJson.At(j, "template"), 16); if (ShopLook.Templates.Contains(tpl)) look["template"] = tpl;
             var mode = ShopJson.Str(ShopJson.At(j, "mode"), 8); if (mode.Length > 0) look["mode"] = mode;
             if (ShopJson.Sub(j, "opts").Count > 0) look["opts"] = ShopJson.Sub(j, "opts");
+            // the template's picture choices («كتّان»'s steps and story): "optImgs" {"<id>.<k>": "<picture>"}, each uploaded like the others
+            var optImgs = ShopJson.Sub(j, "optImgs");
+            if (optImgs.Count > 0) { var o2 = ShopJson.Sub(look, "opts"); foreach (var kv in optImgs) { var u = pic(ShopJson.Str(kv.Value, 40)); if (u.Length > 0) o2[kv.Key] = u; } look["opts"] = o2; }
             look["sections"] = new object[]
             {
                 new Dictionary<string, object> { { "t", "slider" }, { "on", slides.Length > 1 }, { "items", slides.Skip(1).ToArray() } },

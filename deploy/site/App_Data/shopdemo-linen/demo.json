@@ -1,0 +1,1588 @@
+{
+ "about": "«كتّان»'s sample store (demo-linen.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"linen\". Pictures: Wikimedia Commons CC0 and The Metropolitan Museum of Art Open Access (CC0) photos, each one's page in credits; old garments stand in for the pieces. Prices in EGP. o = options (size, colour; ci = which picture each colour shows), x = the template's fields (kettan.meta.json extras: mat = fabric, comp = composition, part = top/bottom/one piece/outer, cut, fit, care), tg = tags, out = sizes sold out. packs = «بكدج» offers of two pieces (a top and trousers or a skirt): «كوّن طقمك» shows them and the server charges them. optImgs = the template's picture choices (the three steps and the story's two pictures).",
+ "name": [
+  "بيت النول",
+  "Beit El Nol"
+ ],
+ "biz": "fashion",
+ "template": "kettan",
+ "mode": "light",
+ "opts": {
+  "kettan.rowT": [
+   "تشكيلة الموسم",
+   "This season"
+  ],
+  "kettan.mq": [
+   "كتان، قطن، صوف، بيعيش معاك",
+   "Linen, cotton, wool, made to last"
+  ],
+  "kettan.stepR": [
+   {
+    "t": "بنختار القماش",
+    "d": "كتان وقطن وصوف بنلمسهم ونغسلهم قبل ما نقص.",
+    "te": "We choose the cloth",
+    "de": "Linen, cotton and wool we touch and wash before we cut."
+   },
+   {
+    "t": "بنفصّل على مهلنا",
+    "d": "قصّات واسعة وخياطة بغرزة صغيرة تستحمل.",
+    "te": "We sew slowly",
+    "de": "Loose cuts, sewn with a small stitch that holds."
+   },
+   {
+    "t": "بتوصلك متطبّقة",
+    "d": "في شنطة قماش، ومعاها كارت فيه طريقة العناية.",
+    "te": "It reaches you folded",
+    "de": "In a cloth bag, with a card on how to care for it."
+   }
+  ],
+  "kettan.storyT": [
+   "حكايتنا",
+   "Our story"
+  ],
+  "kettan.storyS": [
+   "«بيت النول» متجر تجريبي من Sellybot. تخيّل ورشة صغيرة بتشتغل في الكتان والقطن والصوف: قصّات واسعة بتتلبس كل يوم، وقطع بتعيش سنين. الطلب هنا مش بيتسجّل.",
+   "Beit El Nol is a sample shop by Sellybot. Picture a small workshop in linen, cotton and wool: loose cuts worn every day, pieces that last for years. Orders here aren't kept."
+  ]
+ },
+ "optImgs": {
+  "kettan.stepI1": "sstep1",
+  "kettan.stepI2": "sstep2",
+  "kettan.stepI3": "sstep3",
+  "kettan.storyI1": "sstory1",
+  "kettan.storyI2": "sstory2"
+ },
+ "settings": {
+  "contact": {
+   "address": "الزمالك، القاهرة",
+   "hours": "كل يوم من 11 الصبح لـ 10 بالليل"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 60,
+   "freeOver": 1500,
+   "days": "2-4"
+  },
+  "order": {
+   "maxQty": 10
+  }
+ },
+ "about_text": [
+  "«بيت النول» متجر تجريبي من Sellybot لهدوم الكتان والقطن والصوف، عشان تشوف شكل قالب «كتّان» قبل ما تختاره. الطلب هنا مش بيتسجّل.",
+  "Beit El Nol is a sample linen, cotton and wool clothes shop by Sellybot, so you can see the Kettan template before you choose it. Orders here aren't kept."
+ ],
+ "ann": [
+  "شحن مجاني من 1500 ج.م | تبديل أو استرجاع في 14 يوم | الدفع عند الاستلام",
+  "Free delivery over EGP 1,500 | Exchange or return within 14 days | Cash on delivery"
+ ],
+ "slides": [
+  {
+   "im": "hhero",
+   "t": [
+    "هدوم بتتنفّس\nوبتعيش معاك",
+    "Clothes that breathe\nand stay with you"
+   ],
+   "x": [
+    "كتان وقطن وصوف",
+    "Linen, cotton and wool"
+   ],
+   "b": [
+    "اتسوّق التشكيلة",
+    "Shop the collection"
+   ],
+   "l": ""
+  },
+  {
+   "im": "hhero2",
+   "t": [
+    "صوف للشتا\nمن غير تقل",
+    "Wool for winter\nwithout the weight"
+   ],
+   "x": [
+    "تريكو وجواكت",
+    "Knits and jackets"
+   ],
+   "b": [
+    "شوف التريكو",
+    "See the knits"
+   ],
+   "l": "knits"
+  }
+ ],
+ "cats": [
+  {
+   "k": "shirts",
+   "n": [
+    "قمصان وبلوزات",
+    "Shirts & blouses"
+   ],
+   "d": [
+    "قمصان كتان وقطن بكم طويل، واسعة ومريحة.",
+    "Long-sleeved linen and cotton shirts, loose and easy."
+   ],
+   "im": "cshirts"
+  },
+  {
+   "k": "bottoms",
+   "n": [
+    "بناطيل وجيبات",
+    "Trousers & skirts"
+   ],
+   "d": [
+    "بناطيل واسعة وجيبات طويلة من الكتان والقطن.",
+    "Wide trousers and long skirts in linen and cotton."
+   ],
+   "im": "cbottoms"
+  },
+  {
+   "k": "dresses",
+   "n": [
+    "فساتين وعبايات",
+    "Dresses & abayas"
+   ],
+   "d": [
+    "فساتين طويلة وعبايات مفتوحة، قماشها مش شفاف.",
+    "Long dresses and open abayas in fabrics that aren't see-through."
+   ],
+   "im": "cdresses"
+  },
+  {
+   "k": "knits",
+   "n": [
+    "تريكو وجواكت",
+    "Knits & jackets"
+   ],
+   "d": [
+    "صوف وتريكو للشتا، وجواكت كتان خفيفة.",
+    "Wool and knits for winter, light linen jackets."
+   ],
+   "im": "cknits"
+  },
+  {
+   "k": "scarves",
+   "n": [
+    "شيلان وطرح",
+    "Scarves & shawls"
+   ],
+   "d": [
+    "شيلان صوف وطرح قطن بألوان هادية.",
+    "Wool shawls and cotton scarves in quiet colours."
+   ],
+   "im": "cscarves"
+  }
+ ],
+ "products": [
+  {
+   "s": "linen-shirt",
+   "c": "shirts",
+   "n": [
+    "قميص كتان واسع",
+    "Loose linen shirt"
+   ],
+   "pr": 950,
+   "feat": true,
+   "stock": 12,
+   "tg": "قميص, كتان, linen, shirt",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أبيض",
+       "White",
+       "#f3f0e8"
+      ],
+      [
+       "بيج",
+       "Oat",
+       "#d8ccb4"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    2
+   ],
+   "im": [
+    "plinen-shirt",
+    "plinen-shirt-b",
+    "plinen-shirt-oat"
+   ],
+   "out": [
+    "XL"
+   ],
+   "x": {
+    "mat": [
+     "lin"
+    ],
+    "comp": [
+     "100% كتان",
+     "100% linen"
+    ],
+    "part": "top",
+    "cut": [
+     "long",
+     "loose",
+     "opaque"
+    ],
+    "fit": [
+     "واسع شوية: لو بين مقاسين خد الأصغر.",
+     "A little roomy: between two sizes, take the smaller."
+    ],
+    "care": [
+     "غسيل على 30 درجة، ينشر في الضل، مكوى على الهادي وهو رطب شوية.",
+     "Wash at 30°, dry in the shade, iron on low while still a little damp."
+    ]
+   },
+   "d": [
+    "قميص كتان تقيل شوية بكم طويل وياقة صغيرة، قصّته واسعة ونازلة لتحت الوسط.\n- كتان مغسول، ملمسه طري من أول لبسة\n- زراير صدف\n- بيتلبس لوحده أو مفتوح فوق تيشيرت",
+    "A slightly heavy long-sleeved linen shirt with a small collar, cut loose and falling below the waist.\n- Washed linen, soft from the first wear\n- Shell buttons\n- Worn on its own or open over a T-shirt"
+   ]
+  },
+  {
+   "s": "cotton-blouse",
+   "c": "shirts",
+   "n": [
+    "بلوزة قطن بكسرات",
+    "Pleated cotton blouse"
+   ],
+   "pr": 780,
+   "stock": 10,
+   "tg": "بلوزة, قطن, blouse",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أبيض",
+       "White",
+       "#f3f0e8"
+      ],
+      [
+       "بيج",
+       "Oat",
+       "#d8ccb4"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    2
+   ],
+   "im": [
+    "pcotton-blouse",
+    "pcotton-blouse-b",
+    "pcotton-blouse-oat"
+   ],
+   "x": {
+    "mat": [
+     "cot"
+    ],
+    "comp": [
+     "100% قطن",
+     "100% cotton"
+    ],
+    "part": "top",
+    "cut": [
+     "long",
+     "opaque",
+     "hijab"
+    ],
+    "care": [
+     "غسيل على 40 درجة مع ألوان قريبة، مكوى متوسط.",
+     "Wash at 40° with similar colours, medium iron."
+    ]
+   },
+   "d": [
+    "بلوزة قطن بكسرات صغيرة على الصدر وكم طويل بأستك خفيف عند الإيد.",
+    "A cotton blouse with small pleats on the front and long sleeves with a light elastic at the wrist."
+   ]
+  },
+  {
+   "s": "check-shirt",
+   "c": "shirts",
+   "n": [
+    "قميص قطن كاروه",
+    "Cotton check shirt"
+   ],
+   "pr": 690,
+   "old": 860,
+   "stock": 9,
+   "tg": "قميص, كاروه, قطن, check",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pcheck-shirt",
+    "pcheck-shirt-b"
+   ],
+   "x": {
+    "mat": [
+     "cot"
+    ],
+    "comp": [
+     "100% قطن",
+     "100% cotton"
+    ],
+    "part": "top",
+    "cut": [
+     "long"
+    ],
+    "care": [
+     "غسيل على 40 درجة مع ألوان قريبة، مكوى متوسط.",
+     "Wash at 40° with similar colours, medium iron."
+    ]
+   },
+   "d": [
+    "قميص قطن كاروه أزرق وأبيض، قماشه خفيف ومناسب لكل يوم.",
+    "A blue and white cotton check shirt in a light everyday weight."
+   ]
+  },
+  {
+   "s": "linen-tunic",
+   "c": "shirts",
+   "n": [
+    "تونيك كتان طويل",
+    "Long linen tunic"
+   ],
+   "pr": 1100,
+   "feat": true,
+   "stock": 8,
+   "tg": "تونيك, كتان, tunic",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أبيض",
+       "White",
+       "#f3f0e8"
+      ],
+      [
+       "رملي",
+       "Sand",
+       "#c8ae86"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    2
+   ],
+   "im": [
+    "plinen-tunic",
+    "plinen-tunic-b",
+    "plinen-tunic-sand"
+   ],
+   "x": {
+    "mat": [
+     "lin"
+    ],
+    "comp": [
+     "100% كتان",
+     "100% linen"
+    ],
+    "part": "top",
+    "cut": [
+     "long",
+     "maxi",
+     "loose",
+     "hijab",
+     "opaque"
+    ],
+    "fit": [
+     "طويل لحد الركبة وواسع.",
+     "Knee length and loose."
+    ],
+    "care": [
+     "غسيل على 30 درجة، ينشر في الضل، مكوى على الهادي وهو رطب شوية.",
+     "Wash at 30°, dry in the shade, iron on low while still a little damp."
+    ]
+   },
+   "d": [
+    "تونيك كتان طويل لحد الركبة بفتحة صغيرة عند الرقبة وجيبين جنب.",
+    "A knee-length linen tunic with a small neck opening and two side pockets."
+   ]
+  },
+  {
+   "s": "work-shirt",
+   "c": "shirts",
+   "n": [
+    "قميص قطن مقلم",
+    "Striped cotton shirt"
+   ],
+   "pr": 740,
+   "stock": 7,
+   "tg": "قميص, مقلم, قطن",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pwork-shirt",
+    "pwork-shirt-b"
+   ],
+   "x": {
+    "mat": [
+     "cot"
+    ],
+    "comp": [
+     "100% قطن",
+     "100% cotton"
+    ],
+    "part": "top",
+    "cut": [
+     "long",
+     "loose"
+    ],
+    "care": [
+     "غسيل على 40 درجة مع ألوان قريبة، مكوى متوسط.",
+     "Wash at 40° with similar colours, medium iron."
+    ]
+   },
+   "d": [
+    "قميص قطن بخطوط رفيعة وياقة صغيرة، واسع ومريح.",
+    "A cotton shirt with fine stripes and a small collar, loose and comfortable."
+   ]
+  },
+  {
+   "s": "linen-trousers",
+   "c": "bottoms",
+   "n": [
+    "بنطلون كتان واسع",
+    "Wide linen trousers"
+   ],
+   "pr": 890,
+   "feat": true,
+   "stock": 12,
+   "tg": "بنطلون, كتان, trousers",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "بيج",
+       "Oat",
+       "#d8ccb4"
+      ],
+      [
+       "كحلي",
+       "Indigo",
+       "#2c3558"
+      ],
+      [
+       "رمادي",
+       "Grey",
+       "#8e8e8a"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    2,
+    3
+   ],
+   "im": [
+    "plinen-trousers",
+    "plinen-trousers-b",
+    "plinen-trousers-indigo",
+    "plinen-trousers-grey"
+   ],
+   "x": {
+    "mat": [
+     "lin"
+    ],
+    "comp": [
+     "100% كتان",
+     "100% linen"
+    ],
+    "part": "bottom",
+    "cut": [
+     "maxi",
+     "loose",
+     "opaque"
+    ],
+    "fit": [
+     "وسط بأستك ورباط، رجل واسعة.",
+     "Elastic and drawstring waist, wide leg."
+    ],
+    "care": [
+     "غسيل على 30 درجة، ينشر في الضل، مكوى على الهادي وهو رطب شوية.",
+     "Wash at 30°, dry in the shade, iron on low while still a little damp."
+    ]
+   },
+   "d": [
+    "بنطلون كتان برجل واسعة ووسط بأستك ورباط، طويل لحد الكعب.",
+    "Wide-leg linen trousers with an elastic, drawstring waist, ankle length."
+   ]
+  },
+  {
+   "s": "silk-skirt",
+   "c": "bottoms",
+   "n": [
+    "جيبة حرير طويلة",
+    "Long silk skirt"
+   ],
+   "pr": 1250,
+   "stock": 10,
+   "tg": "جيبة, حرير, skirt",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "رمادي",
+       "Grey",
+       "#8e8e8a"
+      ],
+      [
+       "أسود",
+       "Black",
+       "#22211f"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    2
+   ],
+   "im": [
+    "psilk-skirt",
+    "psilk-skirt-b",
+    "psilk-skirt-black"
+   ],
+   "x": {
+    "mat": [
+     "silk"
+    ],
+    "comp": [
+     "100% حرير",
+     "100% silk"
+    ],
+    "part": "bottom",
+    "cut": [
+     "maxi",
+     "lined",
+     "opaque"
+    ],
+    "care": [
+     "غسيل بالإيد في مية باردة أو تنظيف جاف، مكوى على الهادي من الوش التاني.",
+     "Hand-wash cold or dry-clean, iron low on the reverse."
+    ]
+   },
+   "d": [
+    "جيبة حرير طويلة لحد الكعب بكسرات واسعة وبطانة قطن، بتلمع لمعة خفيفة.",
+    "An ankle-length silk skirt with wide pleats and a cotton lining, with a soft sheen."
+   ]
+  },
+  {
+   "s": "cotton-trousers",
+   "c": "bottoms",
+   "n": [
+    "بنطلون قطن مستقيم",
+    "Straight cotton trousers"
+   ],
+   "pr": 640,
+   "old": 790,
+   "stock": 9,
+   "tg": "بنطلون, قطن, chino",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "رملي",
+       "Sand",
+       "#c8ae86"
+      ],
+      [
+       "رمادي",
+       "Grey",
+       "#8e8e8a"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    2
+   ],
+   "im": [
+    "pcotton-trousers",
+    "pcotton-trousers-b",
+    "pcotton-trousers-grey"
+   ],
+   "x": {
+    "mat": [
+     "cot"
+    ],
+    "comp": [
+     "98% قطن، 2% إيلاستين",
+     "98% cotton, 2% elastane"
+    ],
+    "part": "bottom",
+    "cut": [
+     "maxi"
+    ],
+    "care": [
+     "غسيل على 40 درجة مع ألوان قريبة، مكوى متوسط.",
+     "Wash at 40° with similar colours, medium iron."
+    ]
+   },
+   "d": [
+    "بنطلون قطن برجل مستقيمة وجيوب جنب، قماشه تقيل شوية.",
+    "Straight-leg cotton trousers with side pockets, in a slightly heavy cloth."
+   ]
+  },
+  {
+   "s": "linen-dress",
+   "c": "dresses",
+   "n": [
+    "فستان كتان طويل",
+    "Long linen dress"
+   ],
+   "pr": 1450,
+   "feat": true,
+   "stock": 6,
+   "tg": "فستان, كتان, dress",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أبيض",
+       "White",
+       "#f3f0e8"
+      ],
+      [
+       "كاكي",
+       "Khaki",
+       "#a08560"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    2
+   ],
+   "im": [
+    "plinen-dress",
+    "plinen-dress-b",
+    "plinen-dress-khaki"
+   ],
+   "x": {
+    "mat": [
+     "lin"
+    ],
+    "comp": [
+     "100% كتان",
+     "100% linen"
+    ],
+    "part": "one",
+    "cut": [
+     "long",
+     "maxi",
+     "loose",
+     "opaque",
+     "hijab"
+    ],
+    "fit": [
+     "واسع من غير حزام، وفيه حزام قماش لو حبيتي.",
+     "Loose without a belt; a fabric belt comes with it."
+    ],
+    "care": [
+     "غسيل على 30 درجة، ينشر في الضل، مكوى على الهادي وهو رطب شوية.",
+     "Wash at 30°, dry in the shade, iron on low while still a little damp."
+    ]
+   },
+   "d": [
+    "فستان كتان طويل بكم طويل وكسرات من تحت الصدر، قماشه مش شفاف ومعاه حزام من نفس القماش.",
+    "A long linen dress with long sleeves and gathers below the chest, in a fabric that isn't see-through, with a matching belt."
+   ]
+  },
+  {
+   "s": "open-abaya",
+   "c": "dresses",
+   "n": [
+    "عباية كتان مفتوحة",
+    "Open linen abaya"
+   ],
+   "pr": 1650,
+   "stock": 5,
+   "tg": "عباية, كتان, abaya",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "popen-abaya",
+    "popen-abaya-b"
+   ],
+   "x": {
+    "mat": [
+     "lin",
+     "mix"
+    ],
+    "comp": [
+     "70% كتان، 30% فيسكوز",
+     "70% linen, 30% viscose"
+    ],
+    "part": "outer",
+    "cut": [
+     "long",
+     "maxi",
+     "loose",
+     "hijab"
+    ],
+    "care": [
+     "غسيل على 30 درجة، ينشر في الضل، مكوى على الهادي وهو رطب شوية.",
+     "Wash at 30°, dry in the shade, iron on low while still a little damp."
+    ]
+   },
+   "d": [
+    "عباية مفتوحة من قدام بكم واسع، بتتلبس فوق فستان أو بنطلون وتونيك.",
+    "An open-front abaya with wide sleeves, worn over a dress or trousers and a tunic."
+   ]
+  },
+  {
+   "s": "cotton-kaftan",
+   "c": "dresses",
+   "n": [
+    "قفطان قطن مطرّز",
+    "Embroidered cotton kaftan"
+   ],
+   "pr": 1300,
+   "stock": 4,
+   "tg": "قفطان, قطن, kaftan",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pcotton-kaftan",
+    "pcotton-kaftan-b"
+   ],
+   "x": {
+    "mat": [
+     "cot"
+    ],
+    "comp": [
+     "100% قطن",
+     "100% cotton"
+    ],
+    "part": "one",
+    "cut": [
+     "long",
+     "maxi",
+     "loose",
+     "hijab"
+    ],
+    "care": [
+     "غسيل على 40 درجة مع ألوان قريبة، مكوى متوسط.",
+     "Wash at 40° with similar colours, medium iron."
+    ]
+   },
+   "d": [
+    "قفطان قطن طويل وواسع، عليه تطريز بالإيد عند الرقبة والكم.",
+    "A long, loose cotton kaftan with hand embroidery at the neck and sleeves."
+   ]
+  },
+  {
+   "s": "brown-dress",
+   "c": "dresses",
+   "n": [
+    "فستان قطن بني",
+    "Brown cotton dress"
+   ],
+   "pr": 1150,
+   "stock": 0,
+   "tg": "فستان, قطن, بني",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pbrown-dress"
+   ],
+   "x": {
+    "mat": [
+     "cot"
+    ],
+    "comp": [
+     "100% قطن",
+     "100% cotton"
+    ],
+    "part": "one",
+    "cut": [
+     "long",
+     "maxi"
+    ],
+    "care": [
+     "غسيل على 40 درجة مع ألوان قريبة، مكوى متوسط.",
+     "Wash at 40° with similar colours, medium iron."
+    ]
+   },
+   "d": [
+    "فستان قطن بني غامق بكم منفوخ طويل، قماشه تقيل ومناسب للشتا.",
+    "A dark brown cotton dress with long puffed sleeves, in a heavier winter cloth."
+   ]
+  },
+  {
+   "s": "wool-cardigan",
+   "c": "knits",
+   "n": [
+    "كارديجان صوف",
+    "Wool cardigan"
+   ],
+   "pr": 1250,
+   "feat": true,
+   "stock": 7,
+   "tg": "كارديجان, صوف, تريكو, cardigan",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pwool-cardigan",
+    "pwool-cardigan-b"
+   ],
+   "out": [
+    "S"
+   ],
+   "x": {
+    "mat": [
+     "wool"
+    ],
+    "comp": [
+     "80% صوف، 20% نايلون",
+     "80% wool, 20% nylon"
+    ],
+    "part": "outer",
+    "cut": [
+     "long",
+     "loose"
+    ],
+    "care": [
+     "غسيل بالإيد في مية باردة، يتنشر مفرود على فوطة، من غير مجفف.",
+     "Hand-wash in cold water, dry flat on a towel, no dryer."
+    ]
+   },
+   "d": [
+    "كارديجان صوف أزرق مفتوح من قدام برباط على الجنب، بيتلبس فوق أي حاجة.",
+    "A blue open-front wool cardigan that ties at the side, over anything."
+   ]
+  },
+  {
+   "s": "linen-jacket",
+   "c": "knits",
+   "n": [
+    "جاكيت كتان",
+    "Linen jacket"
+   ],
+   "pr": 1400,
+   "stock": 6,
+   "tg": "جاكيت, كتان, jacket",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "plinen-jacket",
+    "plinen-jacket-b"
+   ],
+   "x": {
+    "mat": [
+     "lin"
+    ],
+    "comp": [
+     "100% كتان",
+     "100% linen"
+    ],
+    "part": "outer",
+    "cut": [
+     "long",
+     "lined"
+    ],
+    "care": [
+     "غسيل على 30 درجة، ينشر في الضل، مكوى على الهادي وهو رطب شوية.",
+     "Wash at 30°, dry in the shade, iron on low while still a little damp."
+    ]
+   },
+   "d": [
+    "جاكيت كتان قصير مقلم بزراير كتير، ببطانة قطن، للخريف والربيع.",
+    "A short striped linen jacket with a row of buttons, lined in cotton, for autumn and spring."
+   ]
+  },
+  {
+   "s": "wool-jumper",
+   "c": "knits",
+   "n": [
+    "بلوفر صوف",
+    "Wool jumper"
+   ],
+   "pr": 1100,
+   "stock": 0,
+   "tg": "بلوفر, صوف, jumper",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pwool-jumper"
+   ],
+   "x": {
+    "mat": [
+     "wool"
+    ],
+    "comp": [
+     "100% صوف",
+     "100% wool"
+    ],
+    "part": "outer",
+    "cut": [
+     "long"
+    ],
+    "care": [
+     "غسيل بالإيد في مية باردة، يتنشر مفرود على فوطة، من غير مجفف.",
+     "Hand-wash in cold water, dry flat on a towel, no dryer."
+    ]
+   },
+   "d": [
+    "بلوفر صوف بياقة عالية وغرزة صغيرة.",
+    "A high-necked wool jumper in a small stitch."
+   ]
+  },
+  {
+   "s": "wool-shawl",
+   "c": "scarves",
+   "n": [
+    "شال صوف",
+    "Wool shawl"
+   ],
+   "pr": 450,
+   "feat": true,
+   "stock": 15,
+   "tg": "شال, صوف, shawl",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "مقاس واحد",
+       "One size"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pwool-shawl",
+    "pwool-shawl-b"
+   ],
+   "x": {
+    "mat": [
+     "wool"
+    ],
+    "comp": [
+     "100% صوف",
+     "100% wool"
+    ],
+    "part": "acc",
+    "care": [
+     "غسيل بالإيد في مية باردة، يتنشر مفرود على فوطة، من غير مجفف.",
+     "Hand-wash in cold water, dry flat on a towel, no dryer."
+    ]
+   },
+   "d": [
+    "شال صوف كبير 70 × 190 سم، بيتلف على الكتاف أو كطرحة.",
+    "A large wool shawl, 70 × 190 cm, worn on the shoulders or as a head scarf."
+   ]
+  },
+  {
+   "s": "cotton-scarf",
+   "c": "scarves",
+   "n": [
+    "طرحة قطن",
+    "Cotton scarf"
+   ],
+   "pr": 220,
+   "stock": 30,
+   "tg": "طرحة, قطن, scarf",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "مقاس واحد",
+       "One size"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "بيج",
+       "Oat",
+       "#d8ccb4"
+      ],
+      [
+       "رمادي",
+       "Grey",
+       "#8e8e8a"
+      ],
+      [
+       "كحلي",
+       "Indigo",
+       "#2c3558"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "pcotton-scarf",
+    "pcotton-scarf-grey",
+    "pcotton-scarf-indigo"
+   ],
+   "x": {
+    "mat": [
+     "cot"
+    ],
+    "comp": [
+     "100% قطن",
+     "100% cotton"
+    ],
+    "part": "acc",
+    "cut": [
+     "opaque",
+     "hijab"
+    ],
+    "care": [
+     "غسيل على 40 درجة مع ألوان قريبة، مكوى متوسط.",
+     "Wash at 40° with similar colours, medium iron."
+    ]
+   },
+   "d": [
+    "طرحة قطن خفيفة 90 × 180 سم، مش بتزحلق ومش شفافة.",
+    "A light cotton scarf, 90 × 180 cm, that doesn't slip and isn't see-through."
+   ]
+  },
+  {
+   "s": "square-scarf",
+   "c": "scarves",
+   "n": [
+    "إيشارب كتان مربع",
+    "Square linen scarf"
+   ],
+   "pr": 280,
+   "stock": 20,
+   "tg": "إيشارب, كتان, scarf",
+   "o": [],
+   "im": [
+    "psquare-scarf",
+    "psquare-scarf-b"
+   ],
+   "x": {
+    "mat": [
+     "lin"
+    ],
+    "comp": [
+     "100% كتان",
+     "100% linen"
+    ],
+    "part": "acc",
+    "cut": [
+     "opaque"
+    ],
+    "care": [
+     "غسيل على 30 درجة، ينشر في الضل، مكوى على الهادي وهو رطب شوية.",
+     "Wash at 30°, dry in the shade, iron on low while still a little damp."
+    ]
+   },
+   "d": [
+    "إيشارب كتان مربع 90 × 90 سم بحرف منسوج بلون تاني.",
+    "A 90 × 90 cm square linen scarf with a woven border in a second colour."
+   ]
+  }
+ ],
+ "tiers": [],
+ "packs": [
+  {
+   "n": [
+    "طقم كتان: قميص + بنطلون",
+    "Linen set: shirt + trousers"
+   ],
+   "price": 1650,
+   "p": [
+    "linen-shirt",
+    "linen-trousers"
+   ]
+  },
+  {
+   "n": [
+    "طقم البلوزة والجيبة",
+    "Blouse and skirt set"
+   ],
+   "price": 1850,
+   "p": [
+    "cotton-blouse",
+    "silk-skirt"
+   ]
+  },
+  {
+   "n": [
+    "طقم التونيك والبنطلون",
+    "Tunic and trousers set"
+   ],
+   "price": 1600,
+   "p": [
+    "linen-tunic",
+    "cotton-trousers"
+   ]
+  }
+ ],
+ "credits": {
+  "hhero": "cc0 https://commons.wikimedia.org/wiki/File:CampoDeLino2.jpg",
+  "hmhero": "cc0 https://commons.wikimedia.org/wiki/File:CampoDeLino2.jpg",
+  "hhero2": "cc0 https://commons.wikimedia.org/wiki/File:Crochet_cardigan_for_doll.jpg",
+  "hmhero2": "cc0 https://commons.wikimedia.org/wiki/File:Crochet_cardigan_for_doll.jpg",
+  "cshirts": "cc0 https://www.metmuseum.org/art/collection/search/105229",
+  "cbottoms": "cc0 https://www.metmuseum.org/art/collection/search/91004",
+  "cdresses": "cc0 https://www.metmuseum.org/art/collection/search/173441",
+  "cknits": "cc0 https://commons.wikimedia.org/wiki/File:2014-365-323_Wearing_a_Hug_(15829516091).jpg",
+  "cscarves": "cc0 https://www.metmuseum.org/art/collection/search/123196",
+  "sstep1": "cc0 https://www.metmuseum.org/art/collection/search/444410",
+  "sstep2": "cc0 https://commons.wikimedia.org/wiki/File:TAILOR_SCISSORS.jpg",
+  "sstep3": "cc0 https://www.metmuseum.org/art/collection/search/444415",
+  "sstory1": "cc0 https://commons.wikimedia.org/wiki/File:Laundry_on_a_line_(Unsplash).jpg",
+  "sstory2": "cc0 https://commons.wikimedia.org/wiki/File:Two_light_blue_flax.jpg",
+  "plinen-shirt": "cc0 https://www.metmuseum.org/art/collection/search/159171",
+  "plinen-shirt-b": "cc0 https://www.metmuseum.org/art/collection/search/159171",
+  "plinen-shirt-oat": "cc0 https://www.metmuseum.org/art/collection/search/91151",
+  "pcotton-blouse": "cc0 https://www.metmuseum.org/art/collection/search/109480",
+  "pcotton-blouse-b": "cc0 https://www.metmuseum.org/art/collection/search/109480",
+  "pcotton-blouse-oat": "cc0 https://www.metmuseum.org/art/collection/search/169455",
+  "pcheck-shirt": "cc0 https://commons.wikimedia.org/wiki/File:Shirt_-_MET_1979.346.61.jpg",
+  "pcheck-shirt-b": "cc0 https://commons.wikimedia.org/wiki/File:Shirt_-_MET_1979.346.61.jpg",
+  "plinen-tunic": "cc0 https://www.metmuseum.org/art/collection/search/102383",
+  "plinen-tunic-b": "cc0 https://www.metmuseum.org/art/collection/search/102383",
+  "pwork-shirt": "cc0 https://www.metmuseum.org/art/collection/search/91152",
+  "pwork-shirt-b": "cc0 https://www.metmuseum.org/art/collection/search/91152",
+  "plinen-trousers": "cc0 https://www.metmuseum.org/art/collection/search/91000",
+  "plinen-trousers-b": "cc0 https://www.metmuseum.org/art/collection/search/91000",
+  "plinen-trousers-indigo": "cc0 https://www.metmuseum.org/art/collection/search/911444",
+  "plinen-trousers-grey": "cc0 https://www.metmuseum.org/art/collection/search/91005",
+  "pcotton-trousers": "cc0 https://www.metmuseum.org/art/collection/search/91631",
+  "pcotton-trousers-b": "cc0 https://www.metmuseum.org/art/collection/search/91631",
+  "pcotton-trousers-grey": "cc0 https://www.metmuseum.org/art/collection/search/91006",
+  "plinen-dress": "cc0 https://www.metmuseum.org/art/collection/search/100033",
+  "plinen-dress-b": "cc0 https://www.metmuseum.org/art/collection/search/100033",
+  "plinen-dress-khaki": "cc0 https://www.metmuseum.org/art/collection/search/103517",
+  "popen-abaya": "cc0 https://commons.wikimedia.org/wiki/File:Abaya,_1989.144.3(01).jpg",
+  "popen-abaya-b": "cc0 https://commons.wikimedia.org/wiki/File:Abaya,_1989.144.3(01).jpg",
+  "pcotton-kaftan": "cc0 https://www.metmuseum.org/art/collection/search/126917",
+  "pcotton-kaftan-b": "cc0 https://www.metmuseum.org/art/collection/search/126917",
+  "pbrown-dress": "cc0 https://www.metmuseum.org/art/collection/search/159199",
+  "pwool-cardigan": "cc0 https://commons.wikimedia.org/wiki/File:Samue_001.jpg",
+  "pwool-cardigan-b": "cc0 https://commons.wikimedia.org/wiki/File:Samue_001.jpg",
+  "plinen-jacket": "cc0 https://www.metmuseum.org/art/collection/search/103157",
+  "plinen-jacket-b": "cc0 https://www.metmuseum.org/art/collection/search/103157",
+  "pwool-jumper": "cc0 https://commons.wikimedia.org/wiki/File:Sweater_MET_C.I.45.79.51_B.jpg",
+  "pwool-shawl": "cc0 https://www.metmuseum.org/art/collection/search/158237",
+  "pwool-shawl-b": "cc0 https://www.metmuseum.org/art/collection/search/158237",
+  "pcotton-scarf": "cc0 https://www.metmuseum.org/art/collection/search/447919",
+  "pcotton-scarf-grey": "cc0 https://www.metmuseum.org/art/collection/search/447918",
+  "pcotton-scarf-indigo": "cc0 https://www.metmuseum.org/art/collection/search/708696",
+  "psilk-skirt": "cc0 https://www.metmuseum.org/art/collection/search/68564",
+  "psilk-skirt-b": "cc0 https://www.metmuseum.org/art/collection/search/68564",
+  "psilk-skirt-black": "cc0 https://www.metmuseum.org/art/collection/search/107089",
+  "plinen-tunic-sand": "cc0 https://www.metmuseum.org/art/collection/search/444374",
+  "psquare-scarf": "cc0 https://www.metmuseum.org/art/collection/search/168296",
+  "psquare-scarf-b": "cc0 https://www.metmuseum.org/art/collection/search/168296"
+ }
+}
