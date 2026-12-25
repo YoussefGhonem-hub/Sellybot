@@ -80,6 +80,9 @@ namespace RiwaqChat
             // a brunch, coffee and dessert place for «لقطة», one dish per screen: the photos are the template (CC0 / public-domain
             // photos from Wikimedia Commons, C:/sellystore-work/laqta-demo)
             new Kit { Key = "shots", Slug = "demo-shots", StoreSlug = "sellystore-demo-shots", Email = "shopdemo-shots@sellybot.online", Dir = "shopdemo-shots", HashKey = "ShopDemoHashShots" },
+            // «مونة البلد»: honey, ghee and butter, farm cheese, oils and a few pantry jars for «خالص»: weights as choices with their own
+            // prices, the owner's badges and origins, saving boxes («بكدج») and a quantity offer (CC0 photos from Wikimedia Commons, C:/sellystore-work/khalis-demo)
+            new Kit { Key = "pantry", Slug = "demo-pantry", StoreSlug = "sellystore-demo-pantry", Email = "shopdemo-pantry@sellybot.online", Dir = "shopdemo-pantry", HashKey = "ShopDemoHashPantry" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 

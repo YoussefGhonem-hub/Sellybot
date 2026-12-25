@@ -1,0 +1,1357 @@
+{
+ "about": "«خالص»'s sample store (demo-pantry.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"pantry\". Pictures: Wikimedia Commons CC0 / public-domain photos (each one's page in credits; printed marks covered). Prices in EGP. o = options (vpo: the option whose values set the price by vp, a weight or a size), x = the template's fields (khalis.meta.json extras: nat = the owner's badges, from, net, ing, keep, life, use), tg = tags. packs = «بكدج» offers (the saving boxes), tiers = «كل ما تزوّد الكمية» (qty) offers: t = [pieces, % off]; the server charges both. No health claims anywhere: what's in it, where it comes from, how to keep it.",
+ "name": [
+  "مونة البلد",
+  "Mounet El Balad"
+ ],
+ "biz": "grocery",
+ "template": "khalis",
+ "mode": "light",
+ "opts": {
+  "khalis.promT": [
+   "كل برطمان عليه وزنه وتاريخ تعبئته",
+   "Every jar carries its weight and packing date"
+  ],
+  "khalis.promS": [
+   "وبتختار الوزن اللي يكفيك: ربع كيلو أو نص أو كيلو.",
+   "And you pick the weight you need: 250 g, 500 g or a kilo."
+  ]
+ },
+ "settings": {
+  "contact": {
+   "address": "الدقي، الجيزة",
+   "hours": "كل يوم من 10 الصبح لـ 10 بالليل"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 50,
+   "freeOver": 800,
+   "days": "1-3"
+  },
+  "order": {
+   "maxQty": 30
+  }
+ },
+ "about_text": [
+  "«مونة البلد» متجر تجريبي من Sellybot للعسل والسمنة والجبن والزيوت، عشان تشوف شكل قالب «خالص» قبل ما تختاره. الطلب هنا مش بيتسجّل.",
+  "Mounet El Balad is a sample honey, ghee, cheese and oil shop by Sellybot, so you can see the Khalis template before you choose it. Orders here aren't kept."
+ ],
+ "ann": [
+  "شحن مجاني من 800 ج.م | بوكسات بسعر أقل من القطع لوحدها | الدفع عند الاستلام",
+  "Free delivery over EGP 800 | Boxes for less than the pieces alone | Cash on delivery"
+ ],
+ "slides": [
+  {
+   "im": "hhero",
+   "t": [
+    "من الريف لمطبخك",
+    "From the countryside to your kitchen"
+   ],
+   "x": [
+    "بلدي وبالوزن",
+    "Country-made, by weight"
+   ],
+   "b": [
+    "اتسوّق دلوقتي",
+    "Shop now"
+   ],
+   "l": ""
+  },
+  {
+   "im": "hhero2",
+   "t": [
+    "سدر وموالح وبرسيم",
+    "Sidr, citrus and clover"
+   ],
+   "x": [
+    "عسل نحل",
+    "Bee honey"
+   ],
+   "b": [
+    "شوف العسل",
+    "See the honey"
+   ],
+   "l": "honey"
+  }
+ ],
+ "cats": [
+  {
+   "k": "honey",
+   "n": [
+    "عسل",
+    "Honey"
+   ],
+   "d": [
+    "عسل نحل سدر وموالح وبرسيم، وشهد بالشمع.",
+    "Sidr, citrus and clover bee honey, and honeycomb."
+   ],
+   "im": "choney"
+  },
+  {
+   "k": "ghee",
+   "n": [
+    "سمن وزبدة",
+    "Ghee & butter"
+   ],
+   "d": [
+    "سمنة بلدي جاموسي وزبدة فلاحي وقشطة.",
+    "Buffalo ghee, farm butter and country cream."
+   ],
+   "im": "cghee"
+  },
+  {
+   "k": "cheese",
+   "n": [
+    "جبن وألبان",
+    "Cheese & dairy"
+   ],
+   "d": [
+    "قريش ورومي وفيتا وجبنة بيضا.",
+    "Cottage, roumi, feta and white cheese."
+   ],
+   "im": "ccheese"
+  },
+  {
+   "k": "oils",
+   "n": [
+    "زيوت وزيتون",
+    "Oils & olives"
+   ],
+   "d": [
+    "زيت زيتون بكر وزيت سمسم وزيتون مخلل.",
+    "Virgin olive oil, sesame oil and pickled olives."
+   ],
+   "im": "coils"
+  },
+  {
+   "k": "pantry",
+   "n": [
+    "مونة البيت",
+    "The pantry"
+   ],
+   "d": [
+    "طحينة وعسل أسود وبلح ومربى.",
+    "Tahini, molasses, dates and jam."
+   ],
+   "im": "cpantry"
+  }
+ ],
+ "products": [
+  {
+   "s": "sidr-honey",
+   "c": "honey",
+   "n": [
+    "عسل سدر",
+    "Sidr honey"
+   ],
+   "pr": 240,
+   "sd": 260,
+   "age": 40,
+   "feat": true,
+   "stock": 30,
+   "tg": "عسل, سدر, honey",
+   "o": [
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "ربع كيلو",
+       "250 g"
+      ],
+      [
+       "نص كيلو",
+       "500 g"
+      ],
+      [
+       "كيلو",
+       "1 kg"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    240,
+    460,
+    880
+   ],
+   "im": [
+    "psidr-honey"
+   ],
+   "x": {
+    "nat": [
+     "nat",
+     "raw"
+    ],
+    "from": [
+     "سيناء",
+     "Sinai"
+    ],
+    "ing": [
+     "عسل نحل سدر فقط.",
+     "Sidr bee honey only."
+    ],
+    "keep": [
+     "في مكان ناشف بعيد عن الشمس. لو العسل اتجمّد حط البرطمان في مية دافية.",
+     "Somewhere dry, out of the sun. If the honey sets, stand the jar in warm water."
+    ],
+    "life": [
+     "سنتين من تاريخ التعبئة",
+     "Two years from packing"
+    ],
+    "use": [
+     "ملعقة على الفطار، أو على كوباية لبن دافي.",
+     "A spoonful at breakfast, or in a cup of warm milk."
+    ]
+   },
+   "d": [
+    "عسل سدر غامق وتقيل، طعمه قوي وفيه ريحة خشب خفيفة. بنعبّيه في برطمان إزاز من غير تسخين.\n- ربع كيلو أو نص كيلو أو كيلو\n- من مناحل في جنوب سيناء",
+    "Dark, thick sidr honey with a strong taste and a light woody smell, packed in glass without heating.\n- 250 g, 500 g or 1 kg\n- From apiaries in South Sinai"
+   ]
+  },
+  {
+   "s": "citrus-honey",
+   "c": "honey",
+   "n": [
+    "عسل موالح",
+    "Citrus blossom honey"
+   ],
+   "pr": 170,
+   "sd": 340,
+   "age": 55,
+   "feat": true,
+   "stock": 45,
+   "tg": "عسل, موالح, برتقال, honey",
+   "o": [
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "ربع كيلو",
+       "250 g"
+      ],
+      [
+       "نص كيلو",
+       "500 g"
+      ],
+      [
+       "كيلو",
+       "1 kg"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    170,
+    320,
+    600
+   ],
+   "im": [
+    "pcitrus-honey"
+   ],
+   "x": {
+    "nat": [
+     "nat"
+    ],
+    "from": [
+     "القليوبية",
+     "Qalyubia"
+    ],
+    "ing": [
+     "عسل نحل زهر الموالح.",
+     "Citrus blossom bee honey."
+    ],
+    "keep": [
+     "في مكان ناشف بعيد عن الشمس. لو العسل اتجمّد حط البرطمان في مية دافية.",
+     "Somewhere dry, out of the sun. If the honey sets, stand the jar in warm water."
+    ],
+    "life": [
+     "سنتين من تاريخ التعبئة",
+     "Two years from packing"
+    ],
+    "use": [
+     "على العيش والجبنة في الفطار، أو في الزبادي.",
+     "On bread with cheese at breakfast, or in yoghurt."
+    ]
+   },
+   "d": [
+    "عسل فاتح ورايق من زهر البرتقال والليمون، طعمه خفيف وريحته ورد.\n- ربع كيلو أو نص كيلو أو كيلو",
+    "Light, clear honey from orange and lemon blossom, mild with a floral smell.\n- 250 g, 500 g or 1 kg"
+   ]
+  },
+  {
+   "s": "clover-honey",
+   "c": "honey",
+   "n": [
+    "عسل برسيم",
+    "Clover honey"
+   ],
+   "pr": 140,
+   "sd": 410,
+   "age": 70,
+   "stock": 60,
+   "tg": "عسل, برسيم, honey",
+   "o": [
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "ربع كيلو",
+       "250 g"
+      ],
+      [
+       "نص كيلو",
+       "500 g"
+      ],
+      [
+       "كيلو",
+       "1 kg"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    140,
+    260,
+    490
+   ],
+   "im": [
+    "pclover-honey"
+   ],
+   "x": {
+    "nat": [
+     "nat"
+    ],
+    "from": [
+     "البحيرة",
+     "Beheira"
+    ],
+    "ing": [
+     "عسل نحل برسيم.",
+     "Clover bee honey."
+    ],
+    "keep": [
+     "في مكان ناشف بعيد عن الشمس. لو العسل اتجمّد حط البرطمان في مية دافية.",
+     "Somewhere dry, out of the sun. If the honey sets, stand the jar in warm water."
+    ],
+    "life": [
+     "سنتين من تاريخ التعبئة",
+     "Two years from packing"
+    ]
+   },
+   "d": [
+    "عسل البيت اليومي: لونه دهبي وطعمه معتدل، للشاي والفطار والحلويات.",
+    "The everyday honey: golden, mild, for tea, breakfast and baking."
+   ]
+  },
+  {
+   "s": "honeycomb",
+   "c": "honey",
+   "n": [
+    "شهد (عسل بالشمع)",
+    "Honeycomb"
+   ],
+   "pr": 390,
+   "sd": 70,
+   "age": 20,
+   "stock": 8,
+   "tg": "شهد, شمع, عسل, honeycomb",
+   "im": [
+    "phoneycomb"
+   ],
+   "x": {
+    "nat": [
+     "nat",
+     "raw"
+    ],
+    "from": [
+     "الفيوم",
+     "Fayoum"
+    ],
+    "net": [
+     "400 جم",
+     "400 g"
+    ],
+    "ing": [
+     "شمع عسل فيه عسله.",
+     "Comb with its honey."
+    ],
+    "keep": [
+     "في مكان ناشف بعيد عن الشمس. لو العسل اتجمّد حط البرطمان في مية دافية.",
+     "Somewhere dry, out of the sun. If the honey sets, stand the jar in warm water."
+    ],
+    "life": [
+     "سنة",
+     "A year"
+    ],
+    "use": [
+     "قطعة صغيرة بالشمع على العيش، والشمع بيتمضغ.",
+     "A small piece on bread; the wax can be chewed."
+    ]
+   },
+   "d": [
+    "قطعة شهد زي ما طلعت من الخلية، في علبة قفلها محكم.",
+    "A piece of comb as it came from the hive, in a sealed box."
+   ]
+  },
+  {
+   "s": "blackseed-honey",
+   "c": "honey",
+   "n": [
+    "عسل حبة البركة",
+    "Black seed honey"
+   ],
+   "pr": 280,
+   "sd": 90,
+   "age": 90,
+   "stock": 0,
+   "tg": "عسل, حبة البركة",
+   "im": [
+    "pblackseed-honey"
+   ],
+   "x": {
+    "nat": [
+     "nat"
+    ],
+    "net": [
+     "500 جم",
+     "500 g"
+    ],
+    "ing": [
+     "عسل نحل زهر حبة البركة.",
+     "Black seed blossom bee honey."
+    ],
+    "keep": [
+     "في مكان ناشف بعيد عن الشمس. لو العسل اتجمّد حط البرطمان في مية دافية.",
+     "Somewhere dry, out of the sun. If the honey sets, stand the jar in warm water."
+    ]
+   },
+   "d": [
+    "عسل غامق من زهر حبة البركة، طعمه فيه مرارة خفيفة.",
+    "Dark honey from black seed blossom, with a light bitter note."
+   ]
+  },
+  {
+   "s": "buffalo-ghee",
+   "c": "ghee",
+   "n": [
+    "سمنة بلدي جاموسي",
+    "Buffalo ghee"
+   ],
+   "pr": 300,
+   "sd": 280,
+   "age": 35,
+   "feat": true,
+   "stock": 25,
+   "tg": "سمنة, سمن, بلدي, ghee",
+   "o": [
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "نص كيلو",
+       "500 g"
+      ],
+      [
+       "كيلو",
+       "1 kg"
+      ],
+      [
+       "2 كيلو",
+       "2 kg"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    300,
+    580,
+    1140
+   ],
+   "im": [
+    "pbuffalo-ghee"
+   ],
+   "x": {
+    "nat": [
+     "baladi",
+     "home"
+    ],
+    "from": [
+     "المنوفية",
+     "Menoufia"
+    ],
+    "ing": [
+     "زبدة لبن جاموسي متسيّحة.",
+     "Clarified buffalo-milk butter."
+    ],
+    "keep": [
+     "في مكان بارد ومقفول كويس. مش محتاجة تلاجة.",
+     "Somewhere cool, closed well. No fridge needed."
+    ],
+    "life": [
+     "6 شهور",
+     "Six months"
+    ],
+    "use": [
+     "للطبيخ والفطير والأرز.",
+     "For cooking, feteer and rice."
+    ]
+   },
+   "d": [
+    "سمنة بلدي بريحتها، متسيّحة على نار هادية من زبدة جاموسي.\n- نص كيلو أو كيلو أو 2 كيلو",
+    "Country ghee with its full smell, clarified slowly from buffalo butter.\n- 500 g, 1 kg or 2 kg"
+   ]
+  },
+  {
+   "s": "country-cream",
+   "c": "ghee",
+   "n": [
+    "قشطة بلدي",
+    "Country cream (eshta)"
+   ],
+   "pr": 90,
+   "sd": 120,
+   "age": 8,
+   "stock": 20,
+   "tg": "قشطة, بلدي, cream",
+   "o": [
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "ربع كيلو",
+       "250 g"
+      ],
+      [
+       "نص كيلو",
+       "500 g"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    90,
+    170
+   ],
+   "im": [
+    "pcountry-cream"
+   ],
+   "x": {
+    "nat": [
+     "baladi",
+     "home"
+    ],
+    "from": [
+     "الشرقية",
+     "Sharqia"
+    ],
+    "ing": [
+     "قشطة لبن جاموسي.",
+     "Buffalo-milk cream."
+    ],
+    "keep": [
+     "في التلاجة، وبعد الفتح يتاكل في أسبوع.",
+     "In the fridge; once open, eat it within a week."
+    ],
+    "life": [
+     "5 أيام في التلاجة",
+     "Five days in the fridge"
+    ],
+    "use": [
+     "بالعسل والعيش على الفطار.",
+     "With honey and bread at breakfast."
+    ]
+   },
+   "d": [
+    "قشطة تقيلة من على وش اللبن الجاموسي، بتتجمع كل يوم الصبح.",
+    "Thick cream skimmed off buffalo milk every morning."
+   ]
+  },
+  {
+   "s": "farm-butter",
+   "c": "ghee",
+   "n": [
+    "زبدة فلاحي",
+    "Farm butter"
+   ],
+   "pr": 100,
+   "sd": 230,
+   "age": 12,
+   "stock": 18,
+   "tg": "زبدة, فلاحي, butter",
+   "o": [
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "ربع كيلو",
+       "250 g"
+      ],
+      [
+       "نص كيلو",
+       "500 g"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    100,
+    190
+   ],
+   "im": [
+    "pfarm-butter"
+   ],
+   "x": {
+    "nat": [
+     "baladi",
+     "home"
+    ],
+    "from": [
+     "الشرقية",
+     "Sharqia"
+    ],
+    "ing": [
+     "قشطة لبن جاموسي، ملح خفيف.",
+     "Buffalo cream, a little salt."
+    ],
+    "keep": [
+     "في التلاجة، وبعد الفتح يتاكل في أسبوع.",
+     "In the fridge; once open, eat it within a week."
+    ],
+    "life": [
+     "أسبوعين في التلاجة",
+     "Two weeks in the fridge"
+    ]
+   },
+   "d": [
+    "زبدة طرية معمولة في البيت من القشطة، ملحها خفيف.",
+    "Soft home-churned butter, lightly salted."
+   ]
+  },
+  {
+   "s": "cottage-cheese",
+   "c": "cheese",
+   "n": [
+    "جبنة قريش",
+    "Cottage cheese (areesh)"
+   ],
+   "pr": 45,
+   "sd": 380,
+   "age": 6,
+   "stock": 40,
+   "tg": "جبنة, قريش, cheese",
+   "o": [
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "نص كيلو",
+       "500 g"
+      ],
+      [
+       "كيلو",
+       "1 kg"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    45,
+    85
+   ],
+   "im": [
+    "pcottage-cheese"
+   ],
+   "x": {
+    "nat": [
+     "baladi",
+     "home"
+    ],
+    "from": [
+     "كفر الشيخ",
+     "Kafr El Sheikh"
+    ],
+    "ing": [
+     "لبن جاموسي منزوع القشطة.",
+     "Skimmed buffalo milk."
+    ],
+    "keep": [
+     "في التلاجة، وبعد الفتح يتاكل في أسبوع.",
+     "In the fridge; once open, eat it within a week."
+    ],
+    "life": [
+     "أسبوع في التلاجة",
+     "A week in the fridge"
+    ],
+    "use": [
+     "بالطماطم والزيت والكمون على الفطار.",
+     "With tomato, oil and cumin at breakfast."
+    ]
+   },
+   "d": [
+    "جبنة قريش طازة من غير ملح كتير، بتتعمل كل يومين.",
+    "Fresh areesh with little salt, made every other day."
+   ]
+  },
+  {
+   "s": "roumi-cheese",
+   "c": "cheese",
+   "n": [
+    "جبنة رومي قديمة",
+    "Aged roumi cheese"
+   ],
+   "pr": 120,
+   "sd": 260,
+   "age": 28,
+   "feat": true,
+   "stock": 22,
+   "tg": "جبنة, رومي, cheese",
+   "o": [
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "ربع كيلو",
+       "250 g"
+      ],
+      [
+       "نص كيلو",
+       "500 g"
+      ],
+      [
+       "كيلو",
+       "1 kg"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    120,
+    230,
+    450
+   ],
+   "im": [
+    "proumi-cheese"
+   ],
+   "x": {
+    "from": [
+     "دمياط",
+     "Damietta"
+    ],
+    "ing": [
+     "لبن بقري، ملح، منفحة.",
+     "Cow milk, salt, rennet."
+    ],
+    "keep": [
+     "في التلاجة ملفوفة في ورق زبدة.",
+     "In the fridge, wrapped in baking paper."
+    ],
+    "life": [
+     "شهرين",
+     "Two months"
+    ]
+   },
+   "d": [
+    "رومي مخزّن سنة، ناشف وطعمه حادّ، بيتقطع شرايح أو يتبشر.",
+    "Roumi aged for a year: dry and sharp, for slicing or grating."
+   ]
+  },
+  {
+   "s": "feta-cheese",
+   "c": "cheese",
+   "n": [
+    "جبنة فيتا بالزيت",
+    "Feta in oil"
+   ],
+   "pr": 70,
+   "sd": 150,
+   "age": 18,
+   "stock": 30,
+   "tg": "جبنة, فيتا, feta",
+   "o": [
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "ربع كيلو",
+       "250 g"
+      ],
+      [
+       "نص كيلو",
+       "500 g"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    70,
+    135
+   ],
+   "im": [
+    "pfeta-cheese"
+   ],
+   "x": {
+    "from": [
+     "الإسكندرية",
+     "Alexandria"
+    ],
+    "ing": [
+     "لبن بقري، ملح، زيت زيتون، زعتر.",
+     "Cow milk, salt, olive oil, thyme."
+    ],
+    "keep": [
+     "في التلاجة، وبعد الفتح يتاكل في أسبوع.",
+     "In the fridge; once open, eat it within a week."
+    ],
+    "life": [
+     "شهر في التلاجة",
+     "A month in the fridge"
+    ]
+   },
+   "d": [
+    "مكعبات فيتا في زيت زيتون وزعتر، للسلطة والساندوتشات.",
+    "Feta cubes in olive oil and thyme, for salads and sandwiches."
+   ]
+  },
+  {
+   "s": "white-cheese",
+   "c": "cheese",
+   "n": [
+    "جبنة بيضا شرايح",
+    "Sliced white cheese"
+   ],
+   "pr": 65,
+   "old": 75,
+   "sd": 110,
+   "age": 9,
+   "stock": 16,
+   "tg": "جبنة, بيضا, cheese",
+   "im": [
+    "pwhite-cheese"
+   ],
+   "x": {
+    "nat": [
+     "home",
+     "nopres"
+    ],
+    "net": [
+     "400 جم",
+     "400 g"
+    ],
+    "ing": [
+     "لبن بقري، ملح، منفحة.",
+     "Cow milk, salt, rennet."
+    ],
+    "keep": [
+     "في التلاجة، وبعد الفتح يتاكل في أسبوع.",
+     "In the fridge; once open, eat it within a week."
+    ],
+    "life": [
+     "10 أيام في التلاجة",
+     "Ten days in the fridge"
+    ],
+    "use": [
+     "على العيش المحمّص، أو في الساندوتشات.",
+     "On toast, or in sandwiches."
+    ]
+   },
+   "d": [
+    "جبنة بيضا طرية ملحها خفيف، متقطّعة شرايح وجاهزة للفطار.",
+    "Soft, lightly salted white cheese, sliced and ready for breakfast."
+   ]
+  },
+  {
+   "s": "olive-oil",
+   "c": "oils",
+   "n": [
+    "زيت زيتون بكر ممتاز",
+    "Extra virgin olive oil"
+   ],
+   "pr": 280,
+   "sd": 300,
+   "age": 45,
+   "feat": true,
+   "stock": 35,
+   "tg": "زيت, زيتون, olive oil",
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "نص لتر",
+       "500 ml"
+      ],
+      [
+       "لتر",
+       "1 litre"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    280,
+    540
+   ],
+   "im": [
+    "polive-oil"
+   ],
+   "x": {
+    "nat": [
+     "nat"
+    ],
+    "from": [
+     "سيوة",
+     "Siwa"
+    ],
+    "ing": [
+     "زيت زيتون بكر ممتاز، عصرة أولى على البارد.",
+     "Extra virgin olive oil, first cold press."
+    ],
+    "keep": [
+     "بعيد عن النور والحرارة، والإزازة مقفولة.",
+     "Away from light and heat, bottle closed."
+    ],
+    "life": [
+     "سنة ونص",
+     "A year and a half"
+    ],
+    "use": [
+     "على السلطة والفول والجبنة.",
+     "On salads, foul and cheese."
+    ]
+   },
+   "d": [
+    "زيت زيتون من مزارع سيوة، لونه أخضر وطعمه فيه حرارة خفيفة.\n- نص لتر أو لتر في إزاز غامق",
+    "Olive oil from Siwa farms: green, with a light peppery finish.\n- 500 ml or 1 litre in dark glass"
+   ]
+  },
+  {
+   "s": "sesame-oil",
+   "c": "oils",
+   "n": [
+    "زيت سمسم (سيرج)",
+    "Sesame oil"
+   ],
+   "pr": 95,
+   "sd": 95,
+   "age": 60,
+   "stock": 24,
+   "tg": "زيت, سمسم, سيرج",
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "250 مل",
+       "250 ml"
+      ],
+      [
+       "نص لتر",
+       "500 ml"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    95,
+    180
+   ],
+   "im": [
+    "psesame-oil"
+   ],
+   "x": {
+    "nat": [
+     "nat"
+    ],
+    "ing": [
+     "سمسم محمّص معصور.",
+     "Pressed toasted sesame."
+    ],
+    "keep": [
+     "بعيد عن الشمس.",
+     "Out of the sun."
+    ],
+    "life": [
+     "سنة",
+     "A year"
+    ]
+   },
+   "d": [
+    "سيرج معصور من سمسم محمّص، للطحينة والفول والطبيخ.",
+    "Oil pressed from toasted sesame, for tahini, foul and cooking."
+   ]
+  },
+  {
+   "s": "green-olives",
+   "c": "oils",
+   "n": [
+    "زيتون أخضر مخلل",
+    "Pickled green olives"
+   ],
+   "pr": 55,
+   "sd": 140,
+   "age": 30,
+   "stock": 40,
+   "tg": "زيتون, مخلل, olives",
+   "o": [
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "نص كيلو",
+       "500 g"
+      ],
+      [
+       "كيلو",
+       "1 kg"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    55,
+    100
+   ],
+   "im": [
+    "pgreen-olives"
+   ],
+   "x": {
+    "from": [
+     "مطروح",
+     "Matrouh"
+    ],
+    "ing": [
+     "زيتون أخضر، مية، ملح، ليمون.",
+     "Green olives, water, salt, lemon."
+    ],
+    "keep": [
+     "في مية التخليل والبرطمان مقفول.",
+     "In its brine, jar closed."
+    ],
+    "life": [
+     "6 شهور",
+     "Six months"
+    ]
+   },
+   "d": [
+    "زيتون تفاحي مخلل في البيت بالليمون، مقرمش.",
+    "Crunchy olives pickled at home with lemon."
+   ]
+  },
+  {
+   "s": "tahini",
+   "c": "pantry",
+   "n": [
+    "طحينة سمسم",
+    "Tahini"
+   ],
+   "pr": 90,
+   "sd": 200,
+   "age": 25,
+   "stock": 30,
+   "tg": "طحينة, سمسم, tahini",
+   "im": [
+    "ptahini"
+   ],
+   "x": {
+    "nat": [
+     "nat",
+     "nopres"
+    ],
+    "net": [
+     "400 جم",
+     "400 g"
+    ],
+    "ing": [
+     "سمسم مقشّر مطحون.",
+     "Ground hulled sesame."
+    ],
+    "keep": [
+     "في مكان بارد. لو الزيت طلع فوق قلّبها.",
+     "Somewhere cool. If the oil rises, stir it back."
+    ],
+    "life": [
+     "سنة",
+     "A year"
+    ]
+   },
+   "d": [
+    "طحينة ناعمة من سمسم مقشّر بس، من غير أي إضافات.",
+    "Smooth tahini of hulled sesame and nothing else."
+   ]
+  },
+  {
+   "s": "molasses",
+   "c": "pantry",
+   "n": [
+    "عسل أسود",
+    "Sugarcane molasses"
+   ],
+   "pr": 75,
+   "old": 85,
+   "sd": 180,
+   "age": 40,
+   "stock": 28,
+   "tg": "عسل اسود, قصب, molasses",
+   "im": [
+    "pmolasses"
+   ],
+   "x": {
+    "net": [
+     "1 كيلو",
+     "1 kg"
+    ],
+    "from": [
+     "قنا",
+     "Qena"
+    ],
+    "ing": [
+     "عصير قصب مطبوخ.",
+     "Cooked sugarcane juice."
+    ],
+    "keep": [
+     "في مكان ناشف بعيد عن الشمس. لو العسل اتجمّد حط البرطمان في مية دافية.",
+     "Somewhere dry, out of the sun. If the honey sets, stand the jar in warm water."
+    ],
+    "life": [
+     "سنة",
+     "A year"
+    ],
+    "use": [
+     "بالطحينة والعيش.",
+     "With tahini and bread."
+    ]
+   },
+   "d": [
+    "عسل أسود من معاصر القصب في الصعيد، تقيل وطعمه زي الكراميل.",
+    "Molasses from Upper Egypt's cane presses: thick, caramel-like."
+   ]
+  },
+  {
+   "s": "dried-dates",
+   "c": "pantry",
+   "n": [
+    "بلح سيوي ناشف",
+    "Dried Siwa dates"
+   ],
+   "pr": 70,
+   "sd": 160,
+   "age": 30,
+   "stock": 30,
+   "tg": "بلح, تمر, dates",
+   "o": [
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "نص كيلو",
+       "500 g"
+      ],
+      [
+       "كيلو",
+       "1 kg"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    70,
+    130
+   ],
+   "im": [
+    "pdried-dates"
+   ],
+   "x": {
+    "from": [
+     "سيوة",
+     "Siwa"
+    ],
+    "ing": [
+     "بلح سيوي ناشف بنواه.",
+     "Dried Siwa dates, with their stones."
+    ],
+    "keep": [
+     "في مكان ناشف ومقفول.",
+     "Somewhere dry, closed."
+    ],
+    "life": [
+     "سنة",
+     "A year"
+    ]
+   },
+   "d": [
+    "بلح ناشف من نخل سيوة، طعمه عسلي، يتاكل كده أو مع اللبن.",
+    "Dried dates from Siwa's palms, honey-sweet, on their own or with milk."
+   ]
+  },
+  {
+   "s": "apricot-jam",
+   "c": "pantry",
+   "n": [
+    "مربى مشمش بيتي",
+    "Homemade apricot jam"
+   ],
+   "pr": 80,
+   "sd": 90,
+   "age": 15,
+   "stock": 14,
+   "tg": "مربى, مشمش, jam",
+   "im": [
+    "papricot-jam"
+   ],
+   "x": {
+    "nat": [
+     "home",
+     "nopres"
+    ],
+    "net": [
+     "450 جم",
+     "450 g"
+    ],
+    "ing": [
+     "مشمش، سكر، ليمون.",
+     "Apricots, sugar, lemon."
+    ],
+    "keep": [
+     "بعد الفتح في التلاجة.",
+     "Once open, in the fridge."
+    ],
+    "life": [
+     "سنة مقفولة",
+     "A year unopened"
+    ]
+   },
+   "d": [
+    "مربى بقطع المشمش، متطبوخة في حلة صغيرة.",
+    "Jam with apricot pieces, cooked in a small pot."
+   ]
+  }
+ ],
+ "tiers": [
+  {
+   "n": [
+    "خد أكتر ووفّر",
+    "Buy more, save more"
+   ],
+   "p": [
+    "clover-honey",
+    "dried-dates"
+   ],
+   "t": [
+    [
+     3,
+     5
+    ],
+    [
+     6,
+     10
+    ]
+   ]
+  }
+ ],
+ "packs": [
+  {
+   "n": [
+    "بوكس الفطار",
+    "Breakfast box"
+   ],
+   "p": [
+    "cottage-cheese",
+    "citrus-honey",
+    "farm-butter"
+   ],
+   "price": 285
+  },
+  {
+   "n": [
+    "بوكس العسل والسمنة",
+    "Honey & ghee box"
+   ],
+   "p": [
+    "sidr-honey",
+    "buffalo-ghee"
+   ],
+   "price": 495
+  },
+  {
+   "n": [
+    "بوكس المونة",
+    "Pantry box"
+   ],
+   "p": [
+    "tahini",
+    "molasses",
+    "green-olives"
+   ],
+   "price": 195
+  }
+ ],
+ "credits": {
+  "psidr-honey": "cc0 https://commons.wikimedia.org/wiki/File:Small_Honey_Jar_with_Honeycomb.jpg",
+  "pcitrus-honey": "cc0 https://commons.wikimedia.org/wiki/File:Honey_and_Clementines_(Unsplash).jpg",
+  "pclover-honey": "cc0 https://commons.wikimedia.org/wiki/File:Honey_dripper_load.jpg",
+  "phoneycomb": "cc0 https://commons.wikimedia.org/wiki/File:Perfect_honeycomb_-_Taiwan.jpg",
+  "pblackseed-honey": "cc0 https://commons.wikimedia.org/wiki/File:Jars_of_Honey.jpg",
+  "pbuffalo-ghee": "cc0 https://commons.wikimedia.org/wiki/File:%D8%B3%D9%85%D9%86_%D8%A8%D9%84%D8%AF%D9%89_(%D9%85%D9%86%D8%AA%D8%AC_%D8%AD%D9%8A%D9%88%D8%A7%D9%86%D9%89).jpg",
+  "pcountry-cream": "cc0 https://commons.wikimedia.org/wiki/File:Classic_cream_tea_-_Nymans_Garden_Riding_House.jpg",
+  "pfarm-butter": "cc0 https://commons.wikimedia.org/wiki/File:Bread_and_butter_-_Boston,_MA_-_01.jpg",
+  "pcottage-cheese": "cc0 https://commons.wikimedia.org/wiki/File:Queso_llanero.jpg",
+  "proumi-cheese": "cc0 https://commons.wikimedia.org/wiki/File:Cut_wheels_of_cheese_(Unsplash).jpg",
+  "pfeta-cheese": "cc0 https://commons.wikimedia.org/wiki/File:Cheese_from_village.jpg",
+  "pwhite-cheese": "cc0 https://commons.wikimedia.org/wiki/File:Moscow,_Perekryostok_private-label_suluguni_cheese,_Nov_2026_03.jpg",
+  "polive-oil": "cc0 https://commons.wikimedia.org/wiki/File:Bottle_of_olive_oil.jpg",
+  "psesame-oil": "cc0 https://commons.wikimedia.org/wiki/File:Toasted_sesame_seeds_1.jpg",
+  "pgreen-olives": "cc0 https://commons.wikimedia.org/wiki/File:Green_olives_(pitted)_-_Massachusetts.jpg",
+  "ptahini": "cc0 https://commons.wikimedia.org/wiki/File:Tahini_with_oil.JPG",
+  "pmolasses": "cc0 https://commons.wikimedia.org/wiki/File:Mielpeniko(deSonjaL).jpg",
+  "pdried-dates": "cc0 https://commons.wikimedia.org/wiki/File:%D8%A8%D9%84%D8%AD_%D8%B3%D9%88%D8%AF%D8%A7%D9%86%D9%8A.jpg",
+  "papricot-jam": "cc0 https://commons.wikimedia.org/wiki/File:H%C3%A1zi_k%C3%A9sz%C3%ADt%C3%A9s%C5%B1_s%C3%A1rgabarack_lekv%C3%A1r.JPG",
+  "hhero": "cc0 https://commons.wikimedia.org/wiki/File:MD.ST.Lozova_-_Codru_scientific_reserve_(apiary)_-_may_2017_-_53.jpg",
+  "hmhero": "cc0 https://commons.wikimedia.org/wiki/File:MD.ST.Lozova_-_Codru_scientific_reserve_(apiary)_-_may_2017_-_53.jpg",
+  "hhero2": "cc0 https://commons.wikimedia.org/wiki/File:Pouring_Honey_-_50994373166.jpg",
+  "hmhero2": "cc0 https://commons.wikimedia.org/wiki/File:Pouring_Honey_-_50994373166.jpg",
+  "choney": "cc0 https://commons.wikimedia.org/wiki/File:Small_Honey_Jar_with_Honeycomb_-_51331363379.jpg",
+  "cghee": "cc0 https://commons.wikimedia.org/wiki/File:Fresh_Bread_and_Butter_(Unsplash).jpg",
+  "ccheese": "cc0 https://commons.wikimedia.org/wiki/File:Meule_du_Plateau_cheese_wheels_in_the_ripening_cellar,_Terre_de_fromages,_Herve,_2025.jpg",
+  "coils": "cc0 https://commons.wikimedia.org/wiki/File:Olive-oil-1412361_1920.jpg",
+  "cpantry": "cc0 https://commons.wikimedia.org/wiki/File:Jam_and_jelly_jars.jpg"
+ }
+}
