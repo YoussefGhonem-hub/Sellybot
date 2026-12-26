@@ -917,7 +917,7 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
             if (!secret && s.Slug == SiteBot.Slug) AdVisits.Seen(c, key, text);          // «… كود SB-48213» from the ads' page for services
             string shown = secret ? WaSignup.Hidden : text.Length > 0 ? text : WaImages.Placeholder;
             if (ConfirmAnswers.Intercept(c, s, key, m.Chat, text, row.Value)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "confirm", "رد على رسالة تأكيد أوردر"); return true; } // "1"/"2" answering an order confirmation: Shopify, EasyOrders or the store's own page (works with the bot off too)
-            if (Shops.Ready && ShopRevs.Intercept(c, s, key, m.Chat, text)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "review", "رد على أسئلة التقييم بعد الاستلام"); return true; }   // «5 حلو جدًا» after «قيّمه من 1 لـ 5» (ShopRevs.cs)
+            if (Shops.Ready && ShopRevs.Intercept(c, s, key, m.Chat, text)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "review", "رد على أسئلة التقييم بعد الاستلام"); return true; }   // «5 حلو جدًا» after «التقييم من 1 لـ 5» (ShopRevs.cs)
             if (WaSignup.Intercept(c, s, key, m.Chat, text, line)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "signup", "رد على أسئلة إنشاء الحساب"); return true; }   // Sellybot's own number: a new account here (WaSignup.cs)
             if (WaFilesLink.Intercept(c, s, key, m.Chat, text, line)) return true;   // «📲 ابعت ملفاتك على الواتساب»: the account's code from the dashboard, or who he is first (WaFilesLink.cs)
             if (WaVerify.Intercept(c, s, key, m.Chat, text, line)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "sb_verify", "رد على ربط رقم تاني بكود"); return true; }   // Sellybot's own number: a second number for an account, proved by a code (WaVerify.cs)
@@ -1075,10 +1075,12 @@ SELECT CASE WHEN (@here = 1 AND (@first = 1 OR @same >= 1)) OR @same >= 2 THEN 1
                     if (BotStop.On(c, storeId)) { why("bot_stop", "صاحب المتجر موقّف ردود المساعد («وقّف ردود المساعد»)"); return; }
                     if (Inbox.Quiet(c, storeId, Inbox.WaChan(line), chatKey)) { why("bot_quiet", "«🤖 المساعد ساكت هنا» متشغّلة في «محادثاتي» للمحادثة دي"); return; }   // «وقّف المساعد هنا» in SellyChat
                     // another bot on the other side (BotLoop.cs): stop here before two bots spend the month's balance on each other
-                    var loop = BotLoop.Seen(rows.Select(x => new BotLoop.Msg { Customer = x.Customer, Owner = x.Owner, Body = x.Body, At = x.At }).ToList(), DateTime.UtcNow);
+                    // (on Sellybot's own number one long message right after ours is enough: before «جاري رفع الداتا», the answer and a ticket)
+                    s = Db.StoreById(c, storeId);
+                    var loop = BotLoop.Seen(rows.Select(x => new BotLoop.Msg { Customer = x.Customer, Owner = x.Owner, Body = x.Body, At = x.At }).ToList(), DateTime.UtcNow, s != null && s.Slug == SiteBot.Slug);
+                    if (loop == "auto") { Inbox.Flag(c, storeId, Inbox.WaChan(line), chatKey); why("bot_loop", "رسالة طويلة وصلت بعد رسالتنا بأقل من 20 ثانية، ومحدش بيكتب كده بالسرعة دي (غالبًا رد آلي من رقم التاجر)، فسيلّي ماردّش عليها ومابعتش «جاري رفع الداتا». أي رسالة عادية بعدها بيرد عليها"); return; }
                     if (loop != null) { Inbox.Flag(c, storeId, Inbox.WaChan(line), chatKey); why("bot_loop", "اللي بيكلّمنا شكله بوت (" + loop + ")، فالمساعد ماردّش على الرسالة دي، وهيرد عادي لو كتب تاني بعد نص ساعة"); return; }
 
-                    s = Db.StoreById(c, storeId);
                     if (s == null || s.Status != "active" || !s.WaEnabled || string.IsNullOrEmpty(s.WaInstance)) { why("store_off", s == null ? "المتجر مش موجود" : s.Status != "active" ? "المتجر متوقف" : !s.WaEnabled ? "المساعد مقفول على الواتساب" : "مفيش رقم واتساب مربوط"); return; }
                     from = WaLines.InstanceOf(c, s, line);
                     if (string.IsNullOrEmpty(from)) { why("no_line", "الرقم اللي الرسالة وصلت عليه مش مربوط دلوقتي"); return; }
@@ -1095,8 +1097,9 @@ SELECT CASE WHEN (@here = 1 AND (@first = 1 OR @same >= 1)) OR @same >= 2 THEN 1
                     bool freeWa = WaAccount.InFree(s) && Billing.OnTrial(s) && Billing.TrialUsed(c, s) < Billing.FreeMessages(c);
                     if (!freeWa && Billing.LimitReached(c, s)) { SetStatus(c, s.Id, Billing.OverStatus(s, "الواتساب")); why("limit", Billing.OnTrial(s) ? "التجربة المجانية خلصت (أيامها أو رسايلها)" : "رصيد الشهر خلص"); return; }
                     if (!Web.Allow("wa-chat:" + s.Id + ":" + chatKey, 30, TimeSpan.FromHours(1))) { why("rate_limited", "الزبون ده بعت أكتر من 30 رسالة في ساعة"); return; }   // one customer can't burn the quota
-                    // a merchant pasted his data on Sellybot's number: «جاري رفع الداتا» at once, then سيلّي adds it and its answer confirms (OwnerFiles.AckData)
-                    if (s.Slug == SiteBot.Slug && rows[0].Customer && !rows[0].Owner && (rows[0].Body ?? "").Length >= OwnerFiles.DataLen
+                    // a merchant pasted his data on Sellybot's number: «جاري رفع الداتا» at once, then سيلّي adds it and its answer confirms (OwnerFiles.AckData);
+                    // only when it looks like data (OwnerFiles.LooksLikeData, 2026-12-26)
+                    if (s.Slug == SiteBot.Slug && rows[0].Customer && !rows[0].Owner && (rows[0].Body ?? "").Length >= OwnerFiles.DataLen && OwnerFiles.LooksLikeData(rows[0].Body)
                         && OwnerFiles.StoresOf(c, s.Id, WaChat.Digits(chatKey) ?? KnownPhone(storeId, line, chatKey)).Count > 0) OwnerFiles.AckData(storeId, chatKey, chat, line, rowId);
                     try { Shopify.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
                     try { EasyOrders.RefreshIfOld(s); WooCommerce.RefreshIfOld(s); Zid.RefreshIfOld(s); Salla.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
@@ -1214,6 +1217,14 @@ SELECT CASE WHEN (@here = 1 AND (@first = 1 OR @same >= 1)) OR @same >= 2 THEN 1
                 {
                     ChatPhotos.Drop("wa:" + chatKey);
                     using (var c = Db.Open()) { Db.AddUsage(c, s.Id, 0, res.In, res.CacheRead, res.CacheWrite, res.Out); WaTrace.Add(c, s.Id, line, chatKey, null, answer, "merged", "الزبون بعت رسالة تانية والمساعد بيكتب، فالرد ده اتلغى والمساعد بيرد على رسايله كلها مع بعض"); }
+                    return;
+                }
+                // the very same reply was already sent in this chat lately (Turns.Repeat, 2026-12-26): not again. The assistant's own words only
+                // (ready = a fixed text), and not when this reply carries product pictures
+                if (!empty && ready == null && !ChatPhotos.Has("wa:" + chatKey)
+                    && Turns.Repeat(answer, rows.Where(x => !x.Customer && !x.Owner && x.At > DateTime.UtcNow.AddHours(-Turns.RepeatHours)).Select(x => x.Body)))
+                {
+                    using (var c = Db.Open()) { Db.AddUsage(c, s.Id, 0, res.In, res.CacheRead, res.CacheWrite, res.Out); WaTrace.Add(c, s.Id, line, chatKey, null, answer, "repeat", Turns.RepeatWhy); }
                     return;
                 }
                 if (empty) answer = await EmptyReply.Text(s, "wa", chatKey, line, rows[0].Body, res.Why);

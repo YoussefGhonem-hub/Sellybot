@@ -249,17 +249,21 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Source, CheckoutId, Phone, Customer, Item
         }
 
         static string Message(StoreInfo s, Due d) { return Message(s, d, s.Name, s.CartCoupon); }
+        // 2026-12-26, daily review: many stores' customers are women, and «كنت بتطلب… ولسه ماكمّلتش… لو مش عايز» was masculine. The
+        // automatic messages to customers are written with no gendered verb at all (no «حضرتك عايز/عايزة» either); the same in Browse,
+        // Restock, ShopRevs, ShopReturns, ShopPay, ExtInvoices, Delivery and the parcels' rescue messages (CarrierTrack, CarrierOuter).
+        internal const string StopLine = "_ولو الرسايل دي مش مناسبة، كلمة «وقف» هنا بتوقفها._";
         static string Message(StoreInfo s, Due d, string shop, string coupon)
         {
             var sb = new StringBuilder();
             sb.Append("أهلًا").Append(string.IsNullOrWhiteSpace(d.Customer) ? "" : " " + d.Customer).Append(" 👋\n");
-            sb.Append("شفنا إنك كنت بتطلب من *").Append(shop).Append("* ولسه ماكمّلتش:\n");
+            sb.Append("شفنا إن طلبك من *").Append(shop).Append("* لسه ماكملش:\n");
             sb.Append("🛒 ").Append(d.Items).Append('\n');
             if (!string.IsNullOrEmpty(d.Total)) sb.Append("💰 الإجمالي: *").Append(d.Total).Append("*\n");
-            sb.Append("\nطلبك محفوظ، وتقدر تكمّله من هنا في دقيقة 👇\n").Append(d.Url).Append('\n');
-            if (!string.IsNullOrWhiteSpace(coupon)) sb.Append("\n🎁 ولو كمّلته دلوقتي، استخدم كود *").Append(coupon.Trim()).Append("*\n");
-            sb.Append("\nلو عندك أي سؤال عن المقاس أو الشحن، ابعتلنا هنا وهنرد عليك على طول.\n");
-            sb.Append("_لو مش عايز رسايل زي دي، ابعت «وقف»._");
+            sb.Append("\nطلبك محفوظ، وتكملته من هنا بتاخد دقيقة 👇\n").Append(d.Url).Append('\n');
+            if (!string.IsNullOrWhiteSpace(coupon)) sb.Append("\n🎁 كود خصم لو الطلب اتكمّل دلوقتي: *").Append(coupon.Trim()).Append("*\n");
+            sb.Append("\nلو عندك أي سؤال عن المقاس أو الشحن، إحنا هنا وهنرد عليك على طول.\n");
+            sb.Append(StopLine);
             return sb.ToString();
         }
 

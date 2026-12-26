@@ -36,11 +36,20 @@ namespace RiwaqChat
         // 2026-12-22, Lavin: «[تحذير: الرد ده مش مبني على تعليمات واضحة…]» and «[الرد هنا بيتكتب بالعربي المصري…]» reached customers: the model copied
         // OwnerMark's [ ] form to write itself a note. A whole line in [ ] is dropped (a [text](link) is not a whole line).
         static readonly System.Text.RegularExpressions.Regex NoteLine = new System.Text.RegularExpressions.Regex(@"^[ \t]*\[[^\]\n]{4,300}\][ \t]*(\r?\n|$)", System.Text.RegularExpressions.RegexOptions.Multiline);
+        // 2026-12-26, daily review: an English note to itself in ( ) inside an Arabic reply reached a customer, and a reply that was only
+        // «[» went out. A ( ) with nothing but ASCII inside, 3 words or more and a word about the reply or the chat itself
+        // (response, owner, tool, context…) is the model talking to itself: dropped. Product words in brackets stay («(Free Size)», «(XL)»,
+        // «(Oversize Fit)»: fewer words, no such word). Whatever is left with no letter or digit is no reply at all, "" (a reply that was only
+        // a note too, which used to go out as it was): the empty-reply path asks again (EmptyReply.cs).
+        static readonly System.Text.RegularExpressions.Regex NoteParen = new System.Text.RegularExpressions.Regex(@"[ \t]*\(([\x20-\x27\x2A-\x7E]{3,300})\)");
+        static readonly System.Text.RegularExpressions.Regex NoteWord = new System.Text.RegularExpressions.Regex(@"\b(respon\w*|repl(y|ies|ied|ying)\b|acknowledg\w*|notes?\b|customers?\b|owners?\b|assistants?\b|tools?\b|internal\w*|needed\b|context\w*|translat\w*)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         public static string Tidy(string t)
         {
             t = (t ?? "").Replace(OwnerMark, "");
             var u = NoteLine.Replace(t, "");
-            return (u.Trim().Length > 0 ? u : t).Trim();
+            var v = NoteParen.Replace(u, m => System.Text.RegularExpressions.Regex.Matches(m.Groups[1].Value, "[A-Za-z]{2,}").Count >= 3 && NoteWord.IsMatch(m.Groups[1].Value) ? "" : m.Value);
+            if (v != u) u = System.Text.RegularExpressions.Regex.Replace(v, @"(\r?\n[ \t]*){3,}", "\n\n");   // a note on its own line leaves no hole
+            return u.Any(char.IsLetterOrDigit) ? u.Trim() : "";
         }
 
         // Customer care, the same rules on every channel. In Lavin's 377 chats (2026-12-11) the assistant told customers on the store's own
@@ -469,7 +478,7 @@ namespace RiwaqChat
                 result.Add(resp, used); all += "+" + used;
                 if (toolResults.Count == 0)
                 {
-                    var final = text.ToString().Trim();
+                    var final = Tidy(text.ToString());   // a reply that was only a note or «[» is no words too (2026-12-26)
                     if (final.Length == 0 && !retried) { retried = again = true; round--; continue; }
                     // 2026-12-25, Lavin: «اتضافت القاعدة لتعليمات مساعدك» with no tool called, so nothing was saved
                     if (selly && !claimed && ShopByChat.SaidSaved(final, all))
@@ -481,7 +490,7 @@ namespace RiwaqChat
                     }
                     result.Text = Tidy(final.Length > 0 ? final : said); return result;
                 }
-                if (text.ToString().Trim().Length > 0) said = text.ToString().Trim();
+                if (Tidy(text.ToString()).Length > 0) said = text.ToString().Trim();
                 msgs.Add(new AssistantMessageParam { Content = assistant });
                 msgs.Add(new UserMessageParam { Content = toolResults });
             }

@@ -195,7 +195,7 @@ IF OBJECT_ID('dbo.ExtShipTells') IS NULL
                 if (why != null) return;
                 var t = new StringBuilder("📦 أوردرك ").Append(orderName ?? "").Append(" من *").Append(s.Name).Append("* اتشحن.");
                 if (!string.IsNullOrWhiteSpace(tracking)) t.Append("\nرقم التتبع: *").Append(tracking.Trim()).Append("*").Append(string.IsNullOrWhiteSpace(company) ? "" : " (" + company.Trim() + ")");
-                if (!string.IsNullOrWhiteSpace(url) && url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) t.Append("\nتابعه من هنا: ").Append(url.Trim());
+                if (!string.IsNullOrWhiteSpace(url) && url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) t.Append("\nالمتابعة من هنا: ").Append(url.Trim());   // no gendered verb (Carts.StopLine)
                 var err = await WaNotify.ToCustomer(c, s, phone, t.ToString(), "sb-ext-ship-" + src + "-" + orderId);
                 if (err != null) using (var cmd = Db.Cmd(c, "UPDATE dbo.ExtShipTells SET Status='failed', Note=@n WHERE StoreId=@s AND Src=@x AND OrderId=@o", "@n", Cut(err, 300), "@s", s.Id, "@x", src, "@o", Cut(orderId, 64))) cmd.ExecuteNonQuery();
             }

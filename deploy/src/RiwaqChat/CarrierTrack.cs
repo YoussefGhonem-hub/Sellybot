@@ -71,7 +71,7 @@ namespace RiwaqChat
             if (to != null && moves)
             {
                 // the company's first word is «خرج للتوصيل» (or a failed attempt): pass by «اتشحن» first, so the customer still gets that
-                // message with the tracking number and the «تابعه من هنا» link (the delivery-day message has neither)
+                // message with the tracking number and the «المتابعة من هنا» link (the delivery-day message has neither)
                 if (to == "out" && (o.Status == "new" || o.Status == "noreply" || o.Status == "confirmed") && ShopOrders.SetStatus(c, storeId, oid, "shipped", "carrier", null, false) == null)
                     o = ShopOrders.ById(c, storeId, oid);
                 string no = null; for (int i = 0; i < 3; i++) { no = ShopOrders.SetStatus(c, storeId, oid, to, "carrier", to == "returned" ? "رجع من " + co.Name + (string.IsNullOrEmpty(x.ReasonText) ? "" : " (" + x.ReasonText + ")") : null, false); if (no == null) break; o = ShopOrders.ById(c, storeId, oid); to = Next(ours, o.Status); if (to == null) break; }
@@ -158,12 +158,12 @@ namespace RiwaqChat
                 }
             }
             string a = "أهلًا " + first + " 👋\nبخصوص أوردرك *" + o.NoText + "* من *" + store + "*: ";
-            switch (kind)
+            switch (kind)   // no gendered verb (2026-12-26, Carts.StopLine); the same words in CarrierOuter.OuterRescueText
             {
-                case "where": return a + "مندوب " + company + " حاول يوصّله ومالقاكش في العنوان.\n\n📍 " + addr + "\n\nالعنوان ده صح؟ لو محتاج تعديل أو علامة مميزة أو رقم تاني نكلّمك عليه، ابعته هنا والمندوب يجيلك تاني 🙏";
-                case "when": return a + (reason == "later" ? "التسليم اتأجّل." : "مندوب " + company + " كلّمك ومقدرش يوصلك.") + "\n\nتحب يجيلك امتى؟ اكتب اليوم والوقت المناسب، وخلّي موبايلك جنبك 🙏";
-                case "why": return a + (reason == "open" ? "المندوب بيقول إنك عايز تفتح الشحنة قبل ما تستلم." : "المندوب بلّغنا إن الاستلام اترفض.") + "\n\nلو فيه حاجة مش مظبوطة في المنتج أو السعر أو التوصيل، قولّنا هنا وهنحاول نحلّها قبل ما يرجع 🙏";
-                default: return a + "مندوب " + company + " حاول يوصّله ومقدرش.\n\nتحب يجيلك امتى؟ ولو العنوان محتاج تعديل ابعته هنا 🙏\n📍 " + addr;
+                case "where": return a + "مندوب " + company + " حاول يوصّله ومالقاش حد في العنوان.\n\n📍 " + addr + "\n\nالعنوان ده صح؟ أي تعديل أو علامة مميزة أو رقم تاني نكلّمك عليه، هنا في الشات، والمندوب يجيلك تاني 🙏";
+                case "when": return a + (reason == "later" ? "التسليم اتأجّل." : "مندوب " + company + " كلّمك ومقدرش يوصلك.") + "\n\nإيه اليوم والوقت اللي يناسبوك؟ ويا ريت الموبايل يكون جنبك 🙏";
+                case "why": return a + (reason == "open" ? "المندوب بيقول إن فيه طلب بفتح الشحنة قبل الاستلام." : "المندوب بلّغنا إن الاستلام اترفض.") + "\n\nلو فيه حاجة مش مظبوطة في المنتج أو السعر أو التوصيل، إحنا هنا وهنحاول نحلّها قبل ما يرجع 🙏";
+                default: return a + "مندوب " + company + " حاول يوصّله ومقدرش.\n\nإيه الميعاد اللي يناسبك؟ ولو العنوان محتاج تعديل، التعديل هنا في الشات 🙏\n📍 " + addr;
             }
         }
         // the messages that waited for the morning

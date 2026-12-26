@@ -481,11 +481,12 @@ namespace RiwaqChat
                     if (img != null) imgs[x.Id] = img;
                 }
 
-                ChatHandler.LoopResult res;
+                ChatHandler.LoopResult res; bool fixedText;
                 try
                 {
                     ChatHandler.Prepared prep = null;
                     var ready = s.Slug == SiteBot.Slug && Details.First(rows.Select(x => new KeyValuePair<bool, string>(x.Customer, x.Body)).Where(x => !(x.Key && (x.Value ?? "").StartsWith("/start")))) ? Details.Overview() : null;   // Details.cs
+                    fixedText = ready != null;
                     if (ready == null) using (var c = Db.Open())
                         prep = ChatHandler.Prepare(c, s, MetaBot.History(rows, imgs, s.Id + ":" + Tg.Ch + ":" + chat), Tg.Ch + ":" + chat, ChannelNote + ChatHandler.CareNote(s, extra) + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : ""), extra);
                     res = ready ?? await ChatHandler.Run(prep);
@@ -502,6 +503,13 @@ namespace RiwaqChat
                 if (Turns.Stale(turn, rowId))
                 {
                     using (var c = Db.Open()) { Db.AddUsage(c, s.Id, 0, res.In, res.CacheRead, res.CacheWrite, res.Out); }
+                    return;
+                }
+                // the very same reply was already sent in this chat lately (Turns.Repeat, 2026-12-26): not again (see WhatsAppBot.Reply)
+                if (!fixedText && !string.IsNullOrWhiteSpace(res.Text)
+                    && Turns.Repeat(answer, rows.Where(x => !x.Customer && !x.Owner && x.At > DateTime.UtcNow.AddHours(-Turns.RepeatHours)).Select(x => x.Body)))
+                {
+                    using (var c = Db.Open()) { Db.AddUsage(c, s.Id, 0, res.In, res.CacheRead, res.CacheWrite, res.Out); WaTrace.Add(c, s.Id, 0, Tg.Ch + ":" + chat, null, answer, "repeat", Turns.RepeatWhy); }
                     return;
                 }
                 if (string.IsNullOrWhiteSpace(res.Text)) answer = await EmptyReply.Text(s, Tg.Ch, chat, 0, rows[0].Body, res.Why);   // no words, twice

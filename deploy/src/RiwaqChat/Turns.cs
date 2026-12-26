@@ -4,9 +4,17 @@
 // purchase price, then a second answer to both). Now each run marks its message here when it starts, and checks right before it
 // saves and sends: a newer message's run is on its way, so this answer is dropped and that run answers all the pieces together.
 // In memory only: a restart loses the waiting runs as well.
+//
+// The same reply again (2026-12-26, daily review: one waiting line went out again and again in a chat while the customer waited for
+// the owner). Right before it is sent, the assistant's own reply is held up against what the store already sent in this chat in the
+// last RepeatHours (Repeat): the very same words, with case, Arabic letter forms, emoji, punctuation and spaces aside, are not sent
+// again, and the channel keeps why (WaTrace "repeat"). The owner's own messages are not counted, a reply that carries product pictures
+// still goes, and the fixed messages (the welcome, «تفاصيل», the empty-reply line, order confirmations…) never come here.
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace RiwaqChat
 {
@@ -22,5 +30,21 @@ namespace RiwaqChat
 
         // at the end of the run: forget it, unless a newer one took its place
         public static void Done(string chat, long rowId) { ((ICollection<KeyValuePair<string, long>>)newest).Remove(new KeyValuePair<string, long>(chat, rowId)); }
+
+        public const int RepeatHours = 6;
+        public const string RepeatWhy = "المساعد كتب نفس الرد اللي اتبعت في المحادثة دي في آخر 6 ساعات، فماتبعتش تاني";
+        // earlier = the store's messages in this chat in the last RepeatHours (not the owner's)
+        public static bool Repeat(string answer, IEnumerable<string> earlier)
+        {
+            var a = Plain(answer);
+            return a.Length > 0 && earlier != null && earlier.Any(e => Plain(e) == a);
+        }
+        public static string Plain(string t)
+        {
+            t = Crm.Fold(t ?? "");
+            t = Regex.Replace(Regex.Replace(t, @"[\p{Mn}\uFE0F\u200D\u20E3]", ""), @"[\p{Cs}\p{So}\p{Sk}]", " ");   // emoji
+            t = Regex.Replace(t, @"\p{P}", " ");
+            return Regex.Replace(t, @"\s+", " ").Trim();
+        }
     }
 }

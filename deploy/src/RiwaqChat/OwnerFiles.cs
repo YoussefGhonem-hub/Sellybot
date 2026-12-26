@@ -652,6 +652,19 @@ INSERT INTO dbo.OwnerFileAsks(SiteId, ChatId, Chat, Line, StoreId, FileName, Ext
         }
         // a long text from a merchant (his data pasted in the chat, WhatsAppBot.Reply): the same line before سيلّي reads and adds it
         internal const int DataLen = 300;
+        // 2026-12-26, daily review: the line went out for long texts that were no data at all (a merchant's WhatsApp Business auto-reply,
+        // a restaurant's greeting, an assistant reply he pasted to complain about it), and سيلّي then had to say nothing was uploaded.
+        // It goes only for a text that looks like data: DataLines lines or more that each carry a number (a price, a count: a phone
+        // number's long run of digits doesn't count), start like a list item (- • * ■ 1.) or read «label: value». A greeting, a
+        // complaint or a question has one or two such lines at most, however long it is.
+        const int DataLines = 3;
+        static readonly Regex DataLine = new Regex(@"^([-–•*·■□▪◾◼●○◦✓✔➖]|\d{1,3}\s*[.)\-]\s)|(?<!\d)\d{1,6}(?!\d)|^(?!https?:)[^:\n]{2,30}:\s*\S");
+        public static bool LooksLikeData(string text)
+        {
+            int n = 0;
+            foreach (var l in (text ?? "").Split('\n')) if (l.Trim().Length >= 3 && DataLine.IsMatch(ShopifyAdmin.ToLatinDigits(l.Trim())) && ++n >= DataLines) return true;
+            return false;
+        }
         public static void AckData(int siteId, string key, string chat, int line, long rowId)
         {
             HostingEnvironment.QueueBackgroundWorkItem(ct => Send(siteId, key, chat, line, AckText, "sb-data-ack-" + siteId + "-" + rowId));

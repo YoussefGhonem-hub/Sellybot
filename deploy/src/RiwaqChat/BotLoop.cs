@@ -14,6 +14,10 @@
 // reads first), or more than 30 whatever it looks like. (2026-11-30: «more than 14» alone silenced a real merchant signing up.)
 // A message that repeats an earlier one with other numbers is a person correcting it, not a bot (2026-12-13, the user: a merchant sent
 // «سعر الشحن للدلتا … 7», then pasted it again with 70 five seconds after our reply, and every message after it went unanswered).
+// On Sellybot's own number one message is enough (own, 2026-12-26, daily review: a merchant's number with a WhatsApp Business AI on it
+// answered our welcome messages with long replies in the same minute, and سيلّي answered it four times, said «جاري رفع الداتا» and opened
+// a support ticket): a long message (AutoLen letters or more) less than FastSecs after one of ours can't be typed by a person ("auto").
+// Only that message is skipped, as above: the next one is read afresh.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -30,13 +34,19 @@ namespace RiwaqChat
         const double InstantSecs = 3;
         const double FastSecs = 20;         // a paste after this long is a person
         const double SameShare = 0.6;
+        public const int AutoLen = 200;
 
-        // newestFirst: the chat's messages, newest first. Returns why it looks like a bot, or null.
-        public static string Seen(List<Msg> newestFirst, DateTime nowUtc)
+        // newestFirst: the chat's messages, newest first; own = Sellybot's own number. Returns why it looks like a bot, or null.
+        public static string Seen(List<Msg> newestFirst, DateTime nowUtc, bool own = false)
         {
             var list = newestFirst.Where(m => m.At > nowUtc.AddMinutes(-30)).Reverse().ToList();   // oldest first
             int ours = list.Count(m => !m.Customer && !m.Owner);
             if (ours == 0) return null;
+            if (own && list[list.Count - 1].Customer && (list[list.Count - 1].Body ?? "").Trim().Length >= AutoLen)
+            {
+                var last = list[list.Count - 1]; var mine = list.Take(list.Count - 1).LastOrDefault(m => !m.Customer && !m.Owner);
+                if (mine != null && (last.At - mine.At).TotalSeconds < FastSecs) return "auto";
+            }
             if (ours > MaxRepliesAny) return "replies";
             int fast = 0, same = 0, fastSame = 0, instant = 0;
             var before = new List<KeyValuePair<HashSet<string>, string>>();   // an earlier message's words, and its numbers

@@ -88,6 +88,8 @@ namespace RiwaqChat
             lock (w) return w.Urls.Count == 0 ? null : w.Urls.ToList();
         }
         public static void Drop(string ip) { Pending w; if (ip != null) Waiting.TryRemove(ip, out w); }   // the reply was thrown away
+        // this reply picked pictures to send (only a look: Take still takes them); a reply with pictures is never «the same reply again» (Turns.Repeat)
+        public static bool Has(string ip) { Pending w; if (ip == null || !Waiting.TryGetValue(ip, out w) || DateTime.UtcNow - w.At > TimeSpan.FromMinutes(5)) return false; lock (w) return w.Urls.Count > 0; }
         public static void Shown(string ip, string url)
         {
             Sent[ip + "|" + url] = DateTime.UtcNow;

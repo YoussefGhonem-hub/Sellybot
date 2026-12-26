@@ -303,9 +303,9 @@ namespace RiwaqChat
         {
             var sb = new StringBuilder("🔔 خبر حلو! *").Append(w.Product).Append(string.IsNullOrEmpty(w.Variant) ? "" : " (" + w.Variant + ")")
                 .Append("* رجع تاني في *").Append(s.Name).Append("* 🎉\n");
-            if (!string.IsNullOrEmpty(w.Url)) sb.Append("\nاطلبه من هنا قبل ما يخلص تاني 👇\n").Append(w.Url).Append('\n');
-            else sb.Append("\nابعتلنا هنا لو عايز تطلبه.\n");
-            sb.Append("\n_لو مش عايز رسايل زي دي، ابعت «وقف»._");
+            if (!string.IsNullOrEmpty(w.Url)) sb.Append("\nوالطلب من هنا قبل ما يخلص تاني 👇\n").Append(w.Url).Append('\n');   // no gendered verb (Carts.StopLine)
+            else sb.Append("\nولطلبه، رسالة هنا كفاية.\n");
+            sb.Append("\n").Append(Carts.StopLine);
             return sb.ToString();
         }
 

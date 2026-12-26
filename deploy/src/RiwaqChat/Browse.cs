@@ -265,10 +265,10 @@ ORDER BY v.LastAt", "@u", Usual, "@h", LeftHours, "@o", OldDays))
             sb.Append("أهلًا").Append(string.IsNullOrWhiteSpace(name) ? "" : " " + name).Append(" 👋\n");
             sb.Append("شكل *").Append(title).Append("* عاجبك 👀").Append(string.IsNullOrWhiteSpace(shop) ? "" : "\nإحنا *" + shop + "*،").Append(" وحبينا نقولك إنه لسه متاح");
             sb.Append(string.IsNullOrWhiteSpace(price) ? "." : " بـ *" + price + "*.").Append('\n');
-            sb.Append("\nلو محتار في المقاس أو اللون أو عندك سؤال عن الشحن، ابعتلنا هنا ونرد عليك على طول.\n");
-            if (!string.IsNullOrWhiteSpace(coupon)) sb.Append("\n🎁 ولو طلبته النهارده، استخدم كود *").Append(coupon.Trim()).Append("*\n");
-            if (!string.IsNullOrWhiteSpace(url)) sb.Append("\nتقدر تطلبه من هنا 👇\n").Append(url).Append('\n');
-            sb.Append("\n_لو مش عايز رسايل زي دي، ابعت «وقف»._");
+            sb.Append("\nلو فيه حيرة في المقاس أو اللون أو سؤال عن الشحن، إحنا هنا ونرد عليك على طول.\n");   // no gendered verb (Carts.StopLine)
+            if (!string.IsNullOrWhiteSpace(coupon)) sb.Append("\n🎁 كود خصم لو الطلب النهارده: *").Append(coupon.Trim()).Append("*\n");
+            if (!string.IsNullOrWhiteSpace(url)) sb.Append("\nوالطلب من هنا 👇\n").Append(url).Append('\n');
+            sb.Append("\n").Append(Carts.StopLine);
             return sb.ToString();
         }
         static string Message(string shop, Cand d, string coupon) { return Message(shop, d.Name, d.Title, d.Price, d.Url, coupon); }

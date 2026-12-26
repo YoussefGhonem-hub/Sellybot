@@ -196,12 +196,13 @@ namespace RiwaqChat
             sb.Append("أهلًا").Append(string.IsNullOrWhiteSpace(d.First) ? "" : " " + d.First).Append(" 👋\n");
             // Shopify's "out for delivery" is today; EasyOrders' "in delivery" only says the shipping company has it
             if (d.Today) sb.Append("طلبك *").Append(d.Name).Append("* من *").Append(s.Name).Append("* خرج مع المندوب، وهيوصلك النهارده").Append(d.Part == "am" ? " الصبح زي ما اخترت" : d.Part == "pm" ? " بالليل زي ما اخترت" : "").Append(" 🚚\n\n");
-            else sb.Append("طلبك *").Append(d.Name).Append("* من *").Append(s.Name).Append("* خرج مع شركة الشحن وفي الطريق ليك 🚚\n\n");
+            else sb.Append("طلبك *").Append(d.Name).Append("* من *").Append(s.Name).Append("* خرج مع شركة الشحن وفي الطريق 🚚\n\n");
             if (!string.IsNullOrEmpty(d.Who)) sb.Append(d.Who).Append("\n\n");   // «بوصّل بنفسي»: who it is, and the store's line
-            if (d.Due != null) sb.Append("💵 جهّز *").Append(d.Due).Append("* كاش للمندوب\n");
-            else if (d.Paid) sb.Append("💳 طلبك مدفوع، مش هتدفع حاجة للمندوب\n");
-            sb.Append("📱 خلّي موبايلك جنبك ورد على المندوب لما يكلّمك\n\n");
-            sb.Append("لو مش هتكون موجود أو محتاج تغيّر العنوان أو الميعاد، ابعتلنا هنا 🙏");
+            // no gendered verb (2026-12-26, Carts.StopLine)
+            if (d.Due != null) sb.Append("💵 المطلوب للمندوب: *").Append(d.Due).Append("* كاش\n");
+            else if (d.Paid) sb.Append("💳 طلبك مدفوع، ومفيش أي حاجة تتدفع للمندوب\n");
+            sb.Append("📱 يا ريت الموبايل يكون جنبك عشان مكالمة المندوب\n\n");
+            sb.Append("ولو فيه تغيير في العنوان أو الميعاد، أو مش هيبقى فيه حد موجود، إحنا هنا 🙏");
             return sb.ToString();
         }
 

@@ -350,7 +350,7 @@ IF COL_LENGTH('dbo.ShopRevAsks', 'RemindedAt') IS NULL ALTER TABLE dbo.ShopRevAs
                 ? "Hi " + first + " 👋\nYour order " + o.NoText + " from *" + name + "* arrived. Your opinion matters to us 🙏\n\n🛍️ *" + it.Name + "*" + (string.IsNullOrEmpty(it.Opts) ? "" : " (" + it.Opts + ")") +
                   "\nRate it from 1 to 5 ⭐ and write what you think in the same message, e.g. *5 great quality*" + (items.Count > 1 ? "\nThen we'll ask about the rest of your order." : "") + "\n\nTo add pictures: " + link + "\n\n_Reply “stop” if you don't want such messages._"
                 : "أهلًا " + first + " 👋\nأوردرك " + o.NoText + " من *" + name + "* وصلك. يهمنا رأيك 🙏\n\n🛍️ *" + it.Name + "*" + (string.IsNullOrEmpty(it.Opts) ? "" : " (" + it.Opts + ")") +
-                  "\nقيّمه من 1 لـ 5 ⭐ واكتب رأيك في نفس الرسالة، مثلًا: *5 الخامة حلوة والمقاس مظبوط*" + (items.Count > 1 ? "\nوبعده هنسألك عن باقي أوردرك." : "") + "\n\nولو حابب تضيف صور: " + link + "\n\n_لو مش عايز رسايل زي دي، ابعت «وقف»._";
+                  "\nالتقييم من 1 لـ 5 ⭐ ومعاه رأيك في نفس الرسالة، مثلًا: *5 الخامة حلوة والمقاس مظبوط*" + (items.Count > 1 ? "\nوبعده هنسألك عن باقي أوردرك." : "") + "\n\nولإضافة صور: " + link + "\n\n" + Carts.StopLine;   // no gendered verb (Carts.StopLine)
         }
         public static List<ShopOrderItem> AskItems(ShopOrder o) { return o.Items.Where(i => i.ProductId > 0 && i.Qty > i.Returned).GroupBy(i => i.ProductId).Select(g => g.First()).Take(MaxAskItems).ToList(); }
         public static void Asked(SqlConnection c, ShopOrder o, List<ShopOrderItem> items)
@@ -380,7 +380,7 @@ IF COL_LENGTH('dbo.ShopRevAsks', 'RemindedAt') IS NULL ALTER TABLE dbo.ShopRevAs
                 bool en = o.Lang == "en"; string first = o.Name.Trim().Split(' ')[0];
                 string text = en
                     ? "Hi " + first + " 👋 a small reminder: how was *" + it.Name + "*? Rate it from 1 to 5 ⭐ and write a word if you like, e.g. *5 great*\n\n_Reply “stop” if you don't want such messages._"
-                    : "أهلًا " + first + " 👋 فكرة صغيرة: إيه رأيك في *" + it.Name + "*؟ قيّمه من 1 لـ 5 ⭐ واكتب كلمة لو حابب، مثلًا: *5 حلو جدًا*\n\n_لو مش عايز رسايل زي دي، ابعت «وقف»._";
+                    : "أهلًا " + first + " 👋 فكرة صغيرة: إيه رأيك في *" + it.Name + "*؟ التقييم من 1 لـ 5 ⭐، ومعاه كلمة لو فيه، مثلًا: *5 حلو جدًا*\n\n" + Carts.StopLine;
                 var why = await WaNotify.ToCustomer(c, s, o.Phone, text, "sb-shop-rvrem-" + id);
                 if (why == null) ShopOrders.Log_(c, null, sid, oid, "system", "اتبعتله تذكير بالتقييم على الواتساب");
             }
@@ -433,11 +433,11 @@ IF COL_LENGTH('dbo.ShopRevAsks', 'RemindedAt') IS NULL ALTER TABLE dbo.ShopRevAs
             // the next question, or thanks
             bool en = o.Lang == "en"; int next = a.Step + 1; string say;
             string store = en && !string.IsNullOrEmpty(sh.NameEn) ? sh.NameEn : sh.Name;
-            string got = text2.Length == 0 && stars.Value >= 4 ? (en ? "Thanks 🙏 Anything you'd add about it? Just write it any time.\n\n" : "شكرًا 🙏 لو حابب تكتب رأيك بالكلام كمان ابعته في أي وقت.\n\n") : (en ? "Thanks 🙏\n\n" : "شكرًا 🙏\n\n");
+            string got = text2.Length == 0 && stars.Value >= 4 ? (en ? "Thanks 🙏 Anything you'd add about it? Just write it any time.\n\n" : "شكرًا 🙏 ولو فيه رأي بالكلام كمان، مستنيينه هنا في أي وقت.\n\n") : (en ? "Thanks 🙏\n\n" : "شكرًا 🙏\n\n");
             if (next < a.Items.Count)
             {
                 var nx = o.Items.FirstOrDefault(i => i.ProductId == a.Items[next]);
-                say = got + (en ? "And *" + (nx == null ? "the next product" : nx.Name) + "*: from 1 to 5 ⭐ and what you think?" : "وإيه رأيك في *" + (nx == null ? "المنتج اللي بعده" : nx.Name) + "*؟ من 1 لـ 5 ⭐ واكتب رأيك.");
+                say = got + (en ? "And *" + (nx == null ? "the next product" : nx.Name) + "*: from 1 to 5 ⭐ and what you think?" : "وإيه رأيك في *" + (nx == null ? "المنتج اللي بعده" : nx.Name) + "*؟ من 1 لـ 5 ⭐ ومعاه كلمة عنه.");
             }
             else if (next == a.Items.Count && StoreOn(sh)) say = got + (en ? "Last one: how was *" + store + "* itself (dealing and delivery), from 1 to 5 ⭐?" : "وآخر سؤال: تقييمك لـ *" + store + "* نفسه (التعامل والتوصيل) من 1 لـ 5 ⭐؟");
             else say = en ? "Thank you " + first + " for your opinion 🙏 It shows in the store once the store reviews it." : "شكرًا يا " + first + " على رأيك 🙏 هيظهر في المتجر بعد ما يتراجع.";
