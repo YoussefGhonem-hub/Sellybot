@@ -10,6 +10,10 @@
 // Who asked (the user, 2026-12-07: «لو الرساله دي جت من الواتس او الماسنجر نذكر اسم الشخص»): every chat is numbered for Claude, which
 // says which ones asked each question (dbo.KbGapAsks). The owner sees their names (InboxChats: the name found for them, else the one
 // their own WhatsApp shows), each opening the chat in «محادثاتي»; Messenger / Instagram names are asked of Meta right then.
+// Sooner when the assistant said it didn't know (the user, 2026-12-26, «زين باي»: «مش متأكد… هتأكد من الإدارة وأرجعلك» at 23:38 waited for
+// the next 12-hourly read; «في حاله شبه دي لازم يتضاف في الاسئله اللي البوت معرفش يرد عليها»): a reply of the assistant's with words like
+// «مش متأكد» / «معنديش معلومة» / «هتأكد وأرجعلك» makes the store due again SoonMin after its last read, once the chat has been quiet
+// SettleMin (the owner may still answer it by hand, and that answer is kept too).
 // The owner hears of them (the user, 2026-12-12: «عايز اي تاجر يتعدى 2 اسئله تبعتله رساله واتس تنبهه ان فيه اسئله البوت ماردش عليها
 // وتبعتله اللينك»): Tell, below.
 // «المساعد بيتعلم منك» (the user, 2026-12-18: «هل فيه طريقه نخليه يتعلم»): the same read also finds what the owner answered by hand
@@ -33,7 +37,16 @@ namespace RiwaqChat
     public static class Gaps
     {
         public const string ItemTitle = "❓ أسئلة الزباين وإجاباتها";
-        const int ScanHours = 12, BackDays = 3, MaxOpen = 60, PerRun = 4, MaxAskers = 20, ShowAskers = 6;
+        const int ScanHours = 12, BackDays = 3, MaxOpen = 60, PerRun = 4, MaxAskers = 20, ShowAskers = 6, SoonMin = 30, SettleMin = 10;
+        // words of a reply that had no answer (the assistant's own lines only, never the owner's «owner:…»)
+        static readonly string[] UnsureWords = { "مش متأكد", "مش متأكّد", "مش عارف", "معرفش", "مااعرفش", "ماعرفش", "معنديش معلوم", "ماعنديش معلوم", "مش عندي معلوم",
+            "مش عندي تفاصيل", "معنديش تفاصيل", "مفيش عندي معلوم", "هتأكد", "هتأكّد", "هاتأكد", "أرجعلك", "ارجعلك", "هرجعلك", "مش متوفر عندي" };
+        static string Unsure(string alias) { return "(" + string.Join(" OR ", UnsureWords.Select(w => alias + ".Body LIKE N'%" + w + "%'")) + ")"; }
+        static readonly string SoonSql = @"(g.ScannedAt < DATEADD(MINUTE, -" + SoonMin + @", SYSUTCDATETIME()) AND (
+                    EXISTS (SELECT 1 FROM dbo.WaMessages w WHERE w.StoreId=s.Id AND w.FromCustomer=0 AND (w.MsgId IS NULL OR w.MsgId NOT LIKE 'owner:%') AND w.CreatedAt > g.UpTo AND " + Unsure("w") + @")
+                    OR EXISTS (SELECT 1 FROM dbo.MetaMessages m WHERE m.StoreId=s.Id AND m.FromCustomer=0 AND m.Channel<>'fbc' AND (m.MsgId IS NULL OR m.MsgId NOT LIKE 'owner:%') AND m.CreatedAt > g.UpTo AND " + Unsure("m") + @"))
+                  AND NOT EXISTS (SELECT 1 FROM dbo.WaMessages w WHERE w.StoreId=s.Id AND w.CreatedAt > DATEADD(MINUTE, -" + SettleMin + @", SYSUTCDATETIME()))
+                  AND NOT EXISTS (SELECT 1 FROM dbo.MetaMessages m WHERE m.StoreId=s.Id AND m.Channel<>'fbc' AND m.CreatedAt > DATEADD(MINUTE, -" + SettleMin + @", SYSUTCDATETIME())))";
 
         const string Schema = @"
 IF OBJECT_ID('dbo.KbGaps') IS NULL
@@ -73,7 +86,7 @@ IF COL_LENGTH('dbo.KbGaps', 'Src') IS NULL ALTER TABLE dbo.KbGaps ADD Src NVARCH
         {
             var due = new List<Tuple<int, DateTime>>();
             using (var cmd = Db.Cmd(c, @"SELECT TOP (@n) s.Id, ISNULL(g.UpTo, DATEADD(DAY, -@b, SYSUTCDATETIME())) AS Since FROM dbo.Stores s LEFT JOIN dbo.KbGapScan g ON g.StoreId=s.Id
-                WHERE s.Status='active' AND s.IsAdmin=0 AND (g.ScannedAt IS NULL OR g.ScannedAt < DATEADD(HOUR, -@h, SYSUTCDATETIME()))
+                WHERE s.Status='active' AND s.IsAdmin=0 AND (g.ScannedAt IS NULL OR g.ScannedAt < DATEADD(HOUR, -@h, SYSUTCDATETIME()) OR " + SoonSql + @")
                   AND (EXISTS (SELECT 1 FROM dbo.WaMessages w WHERE w.StoreId=s.Id AND w.FromCustomer=1 AND w.CreatedAt > ISNULL(g.UpTo, DATEADD(DAY, -@b, SYSUTCDATETIME())))
                     OR EXISTS (SELECT 1 FROM dbo.MetaMessages m WHERE m.StoreId=s.Id AND m.FromCustomer=1 AND m.Channel<>'fbc' AND m.CreatedAt > ISNULL(g.UpTo, DATEADD(DAY, -@b, SYSUTCDATETIME()))))
                 ORDER BY g.ScannedAt", "@n", PerRun, "@b", BackDays, "@h", ScanHours))
