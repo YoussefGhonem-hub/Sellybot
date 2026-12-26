@@ -294,7 +294,7 @@ class _PlanScreenState extends State<PlanScreen> {
               const SizedBox(height: 8),
               ..._acts(context, c),
               if (_rentShown(c)) _rent(context, c),
-              if (c.referral != null && c.referral!.n('pct') > 0) ...[const SizedBox(height: 12), _ref(context, c)],
+              if (c.referral != null && c.referral!.n('egp') > 0) ...[const SizedBox(height: 12), _ref(context, c)],
               const SizedBox(height: 18),
               KeyedSubtree(
                 key: tabsKey,
@@ -824,7 +824,7 @@ class _PlanScreenState extends State<PlanScreen> {
   // ---------- «دعوة تاجر» (renderRef) ----------
   Widget _ref(BuildContext context, PlanCtx c) {
     final s = Sb.of(context), r = c.referral!;
-    final pct = '${nf(r.n('pct'))}%';
+    final each = '${nf(r.n('egp'))} جنيه';
     final nd = c.plans.where((x) => x.b('noDiscounts')).firstOrNull;
     final noDiscName = nd?.s('name') ?? '';
     final text = 'جرّب Sellybot: مساعد ذكي بيرد على زباين متجرك 24 ساعة على موقعك والواتساب والمسنجر والإنستجرام. جرّبه 3 أيام ببلاش ومن غير كارت:\n${r.s('link')}';
@@ -843,12 +843,13 @@ class _PlanScreenState extends State<PlanScreen> {
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('🎁', style: TextStyle(fontSize: 26)),
+          Icon(Icons.group_rounded, size: 28, color: s.brand),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [const Text('دعوة تاجر', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)), const SizedBox(width: 6), Pill('جديد', color: s.brand, solid: true)]),
-              Text('كل تاجر يسجّل من لينكك ويشترك في أي باقة، ليك شهر بخصم $pct. يعني 10 اشتركوا = 10 شهور بخصم $pct، شهر ورا شهر.', style: TextStyle(color: s.muted, fontSize: 13, height: 1.55)),
+              Text('$each عن كل تاجر تدعوه للتطبيق', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: s.brand, height: 1.5)),
+              Text('كل تاجر يسجّل من لينكك ويشترك في أي باقة، ليك $each خصم من اشتراكك. يعني 10 اشتركوا = ${nf(r.n('egp') * 10)} جنيه خصم.', style: TextStyle(color: s.muted, fontSize: 13, height: 1.55)),
             ]),
           ),
         ]),
@@ -865,31 +866,14 @@ class _PlanScreenState extends State<PlanScreen> {
           Expanded(child: FilledButton.icon(onPressed: () => shareText(context, text), icon: const Icon(Icons.share_rounded, size: 18), label: const Text('شارك'))),
         ]),
         const SizedBox(height: 8),
-        InkWell(
-          onTap: () => openUrl(context, '${Config.base}/reels.html#invite'),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(children: [
-              Icon(Icons.play_circle_fill_rounded, color: s.brand),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('اتفرج على الشرح خطوة بخطوة', style: TextStyle(fontWeight: FontWeight.w600)),
-                  Text('فيديو الحلقة 9 في الريلز: إزاي تبعت لينكك والخصم بيتخصم إزاي', style: TextStyle(color: s.muted, fontSize: 12)),
-                ]),
-              ),
-            ]),
-          ),
-        ),
-        const SizedBox(height: 8),
         Row(children: [
           stat(fmt(r.i('joined')), 'سجّلوا من لينكك'),
           const SizedBox(width: 6),
           stat(fmt(r.i('paid')), 'اشتركوا'),
           const SizedBox(width: 6),
-          stat(fmt(r.i('available')), '${r.i('available') == 1 ? 'شهر' : 'شهور'} بخصم $pct مستنياك', hot: true),
+          stat(nf(r.i('available') * r.n('egp')), 'جنيه خصم مستنياك', hot: true),
           const SizedBox(width: 6),
-          stat(fmt(r.i('used')), 'اتخصموا من تجديداتك'),
+          stat(fmt(r.i('used')), 'دعوات اتخصمت من تجديداتك'),
         ]),
         if (list.isNotEmpty) ...[
           const SizedBox(height: 10),
@@ -899,7 +883,7 @@ class _PlanScreenState extends State<PlanScreen> {
             row: (context, x) => Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Builder(builder: (_) {
-                final t = x.s('state') == 'ready' ? ('🎁', 'اشترك · شهر بخصم $pct مستنيك') : (st[x.s('state')] ?? st['joined']!);
+                final t = x.s('state') == 'ready' ? ('🎁', 'اشترك · $each خصم مستنياك') : (st[x.s('state')] ?? st['joined']!);
                 return Row(children: [
                   Text(t.$1),
                   const SizedBox(width: 8),
@@ -916,9 +900,9 @@ class _PlanScreenState extends State<PlanScreen> {
         ],
         const SizedBox(height: 10),
         Text(
-            'الخصم بيتخصم لوحده لما تبعت طلب اشتراك أو تجديد: شهر بخصم في كل شهر بتدفعه، لحد ما شهورك تخلص. '
+            'الخصم بيتخصم لوحده لما تبعت طلب اشتراك أو تجديد: كل اللي مستنيك مرة واحدة لحد سعر الباقة، واللي يزيد يستناك للطلب اللي بعده. '
             'بيتحسب لما التاجر يدفع أول باقة (مش بالتسجيل بس)، وعلى الباقة بس: مش على الواتساب ولا الرسايل الإضافية'
-            '${noDiscName.isNotEmpty ? '، ومش على باقة «$noDiscName» لأن سعرها ثابت: شهورك بتستناك لحد ما تشترك في باقة أعلى' : ''}.',
+            '${noDiscName.isNotEmpty ? '، ومش على باقة «$noDiscName» لأن سعرها ثابت: خصمك بيستناك لحد ما تشترك في باقة تانية' : ''}.',
             style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.6)),
       ]),
     );

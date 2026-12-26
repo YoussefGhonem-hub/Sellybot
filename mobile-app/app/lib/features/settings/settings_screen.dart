@@ -31,7 +31,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final pay = TextEditingController(), payNum = TextEditingController();
   final adminPh = TextEditingController();   // «رقم واتساب التنبيهات (الأدمن)» (AppSettings AdminPhone, WaBridge.ToAdmin)
   final d4 = TextEditingController(), d6 = TextEditingController(), d12 = TextEditingController();
-  final oldMonths = TextEditingController(), refPct = TextEditingController();
+  final oldMonths = TextEditingController(), refEgp = TextEditingController();
   String oldDay = '';
   Json? d;
 
@@ -43,7 +43,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Json? jobs;
   bool canLock = false;
 
-  List<TextEditingController> get _all => [rate, wa, adminPh, us, um, ul, pay, payNum, d4, d6, d12, oldMonths, refPct];
+  List<TextEditingController> get _all => [rate, wa, adminPh, us, um, ul, pay, payNum, d4, d6, d12, oldMonths, refEgp];
 
   @override
   void initState() {
@@ -92,7 +92,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     d12.text = pd.s('12', '0');
     oldDay = s.s('oldPriceUntil');
     oldMonths.text = s.has('oldPriceMonths') ? s.s('oldPriceMonths') : '6';
-    refPct.text = s.has('referralPct') ? s.s('referralPct') : '50';
+    refEgp.text = s.has('referralEgp') ? s.s('referralEgp') : '50';
     _takeQr(s.s('payQr'));
   }
 
@@ -112,7 +112,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       'periodDiscounts': {'4': orZero(d4), '6': orZero(d6), '12': orZero(d12)},
       'oldPriceUntil': oldDay,
       'oldPriceMonths': numOrZero(oldMonths),
-      'referralPct': numOrZero(refPct),
+      'referralEgp': numOrZero(refEgp),
     });
     if (!mounted) return;
     setState(() => _take(r));
@@ -276,7 +276,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           gap(6),
           hint('اللي يدفع لباقة لحد آخر اليوم ده بيجدد بنفس السعر لحد ما يكمّل أول الشهور دي فيها. فاضي أو 0 = مقفول.'),
           gap(16),
-          Field(refPct, '🎁 دعوة تاجر: الخصم %', keyboard: TextInputType.number, dir: TextDirection.ltr),
+          Field(refEgp, '🎁 دعوة تاجر: جنيه خصم لكل تاجر يشترك', keyboard: TextInputType.number, dir: TextDirection.ltr),
           gap(6),
           hint('كل تاجر يسجّل من لينك تاجر تاني ويدفع أول باقة = شهر بالخصم ده للي دعاه، شهر في كل تجديد. 0 = مقفول.'),
         ]),

@@ -74,13 +74,16 @@ class PlanCtx {
     return v < 0 ? 0 : v;
   }
 
-  /// «دعوة تاجر»: what the earned invite months take off N months of [plan] (Referral.Off on the server)
-  double refOff(double total, int months, Json? plan) {
+  /// «دعوة تاجر»: how many earned invites [plan]'s price takes, r.egp pounds each, as many as the price holds (Referral.Take on the server)
+  int refTake(double total, Json? plan) {
     final r = referral;
-    if (r == null || r.n('pct') <= 0 || r.i('available') <= 0 || months <= 0 || (plan != null && plan.b('noDiscounts'))) return 0;
-    final k = months < r.i('available') ? months : r.i('available');
-    return (total * k / months * r.n('pct') / 100).roundToDouble();
+    if (r == null || r.n('egp') <= 0 || r.i('available') <= 0 || total <= 0 || (plan != null && plan.b('noDiscounts'))) return 0;
+    final fit = (total / r.n('egp')).floor();
+    return fit < r.i('available') ? fit : r.i('available');
   }
+
+  /// «دعوة تاجر»: the pounds those invites take off
+  double refOff(double total, Json? plan) => refTake(total, plan) * (referral?.n('egp') ?? 0).toDouble();
 
   /// THIS store's data size, on the server's steps (Billing.UnitsPerMsg): small / medium / large
   String dataSize() {

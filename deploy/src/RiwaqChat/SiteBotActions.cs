@@ -64,7 +64,7 @@ namespace RiwaqChat
                          "الفورم هو اللي بيسأله الأسئلة واحدة واحدة: انت ماتسألش أسئلته بنفسك، وماتطلبش باسورد أو رقم تحويل في الشات أبدًا. " +
                          "لما تفتح فورم، ردك سطر واحد قصير يمهّد له (مثلًا «تمام، هسألك كام سؤال سريع 👇»). " +
                          "لو الزائر معاه كوبون خصم وعايز يشترك، افتحله فورم plan وابعت الكود في coupon؛ الفورم بيتأكد منه ويخصمه. انت ماتقولش إن الكوبون شغال أو قيمته كام قبل ما الفورم يتأكد." +
-                         (myName != null ? "\n- الزائر ده مسجّل دخول على Sellybot بحساب متجر «" + myName + "». لو سأل عن حسابه (باقته، رسايله، طلباته، الواتساب، لينك «دعوة تاجر» بتاعه وشهور الخصم، سعره القديم) استخدم أداة " + AccountToolName + "."
+                         (myName != null ? "\n- الزائر ده مسجّل دخول على Sellybot بحساب متجر «" + myName + "». لو سأل عن حسابه (باقته، رسايله، طلباته، الواتساب، لينك «دعوة تاجر» بتاعه والخصم اللي مستنيه، سعره القديم) استخدم أداة " + AccountToolName + "."
                                          : "\n- الزائر ده مش مسجّل دخول على Sellybot في المتصفح ده. لو سأل عن حسابه، اعرض عليه يسجّل دخول من الشات."),
             });
             if (myId.HasValue)
@@ -73,7 +73,7 @@ namespace RiwaqChat
                     Def = new Tool
                     {
                         Name = AccountToolName,
-                        Description = "بيجيب بيانات حساب الزائر نفسه على Sellybot: باقته وميعاد انتهائها أو التجربة، الرسايل اللي فاضلة (في الشهر، أو في رصيد «عرض الشهرين» الواحد)، خدمة الواتساب، وآخر طلباته وردود الإدارة، ولينك «دعوة تاجر» بتاعه (مين سجّل واشترك منه، وكام شهر بخصم مستنيه)، وسعره القديم وفاضله كام شهر بيه.",
+                        Description = "بيجيب بيانات حساب الزائر نفسه على Sellybot: باقته وميعاد انتهائها أو التجربة، الرسايل اللي فاضلة (في الشهر، أو في رصيد «عرض الشهرين» الواحد)، خدمة الواتساب، وآخر طلباته وردود الإدارة، ولينك «دعوة تاجر» بتاعه (مين سجّل واشترك منه، وكام جنيه خصم مستنيه: egp جنيه عن كل تاجر اشترك)، وسعره القديم وفاضله كام شهر بيه.",
                         InputSchema = new InputSchema { Properties = new Dictionary<string, JsonElement>(), Required = new List<string>() },
                     },
                     Run = tu => Task.FromResult(Account(myId.Value)),
@@ -119,8 +119,8 @@ namespace RiwaqChat
                         { "plan", d["plan"] }, { "usageThisMonth", d["usage"] }, { "whatsappService", d.ContainsKey("waService") ? d["waService"] : null },
                         { "shopifyLinked", PlanGate.ShopifyLinked(s) }, { "easyordersLinked", EasyOrders.Connected(s) }, { "woocommerceLinked", WooCommerce.Connected(s) },
                         { "pendingRequest", d.ContainsKey("pendingRequest") ? d["pendingRequest"] : "" }, { "latestRequests", requests },
-                        // «دعوة تاجر»: his link, who signed up / subscribed from it, and the months at the discount waiting for his renewals
-                        // (state: joined = signed up only, ready = subscribed and its month is waiting, held = in his pending request, used = taken off a renewal)
+                        // «دعوة تاجر»: his link, who signed up / subscribed from it, and the invites waiting for his renewals, egp pounds each
+                        // (state: joined = signed up only, ready = subscribed and its pounds are waiting, held = in his pending request, used = taken off a renewal)
                         { "inviteMerchant", Referral.OwnerJson(c, "https://sellybot.online", s) },
                         // «السعر القديم»: the price he keeps and how many months are left at it (null = none)
                         { "oldPrice", oldPrice },

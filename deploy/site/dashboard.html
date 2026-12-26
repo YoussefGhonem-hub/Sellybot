@@ -534,10 +534,10 @@
   .pa[data-act=renew]{--c:#3b82f6}.pa[data-act=upgrade]{--c:#7c5cff}.pa[data-act=topup]{--c:#0ea5a4}.pa[data-act=wa]{--c:#1fae55}.pa[data-act=plans]{--c:var(--brand)}.pa[data-act=next]{--c:var(--brand)}
   /* higher plans, side by side with the current one */
   .up-panel{margin-top:14px;border:2px solid #7c5cff;animation:fadeUp .35s both}
-  /* «دعوة تاجر»: the invite link and how many months at the discount are waiting */
+  /* «دعوة تاجر»: the invite link and how much discount is waiting (50 pounds for each merchant who subscribes) */
   .ref-card{margin-top:14px;border:1px solid rgba(232,119,74,.35);background:linear-gradient(135deg,rgba(232,119,74,.10),rgba(245,162,93,.04)),var(--card)}
   .ref-head{display:flex;gap:12px;align-items:flex-start}.ref-head h3{margin:0}.ref-head .sub{margin:4px 0 0}
-  .ref-ic{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:var(--brand);color:#fff}
+  .ref-ic{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:var(--brand);color:#fff}.ref-ic .ni{width:22px;height:22px}
   .ref-link{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ref-link input{flex:1 1 220px;min-width:0;margin:0}
   .ref-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
   .ref-stats div{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--soft);text-align:center}
@@ -6130,7 +6130,7 @@
     </div>
     <!-- «متجري» free for its first month with any plan (RentGift.cs) and the trial's length now (renderPerks) -->
     <div class="card pk-card" id="pkCard" hidden></div>
-    <!-- «دعوة تاجر»: each store that subscribes from this link = one month at the discount (Referral.cs) -->
+    <!-- «دعوة تاجر»: each store that subscribes from this link = 50 pounds off (Referral.cs) -->
     <div class="card ref-card" id="refCard" hidden></div>
     </div>
     <!-- every plan: the whole page for a new account, or opened from «⬆️ رقّي باقتك» -->
@@ -7722,32 +7722,31 @@
     return Math.max(0, Math.round((o.price * k + o.regular * (q.months - k)) * (1 - (q.pct || 0) / 100)));
   }
 
-  // «دعوة تاجر»: what the store's earned invite months take off N months of a plan (the same sum as Referral.Off on the server)
-  function refOff(total, months) {
-    var r = mine.referral; if (!r || !r.pct || !r.available || !months || (rq.plan && rq.plan.noDiscounts)) return 0;
-    var k = Math.min(months, r.available);
-    return Math.round(total * k / months * r.pct / 100);
+  // «دعوة تاجر»: how many earned invites a plan's price takes, r.egp pounds each, as many as the price holds (Referral.Take on the server)
+  function refTake(total) {
+    var r = mine.referral; if (!r || !r.egp || !r.available || !(total > 0) || (rq.plan && rq.plan.noDiscounts)) return 0;
+    return Math.min(r.available, Math.floor(total / r.egp));
   }
+  function refMoney(n) { return egp(n) + (abroad() ? " دولار" : " جنيه"); }
   function renderRef() {
     var r = mine.referral, el = $("refCard");
     if (!el) return;
-    if (!r || !r.pct || nothingYet()) { el.hidden = true; return; }   // «دعوة تاجر» once the owner has started (a plan or «المجانية»)
-    var pct = fmt(r.pct) + "%";
+    if (!r || !r.egp || nothingYet()) { el.hidden = true; return; }   // «دعوة تاجر» once the owner has started (a plan or «المجانية»)
+    var each = refMoney(r.egp);
     // a plan with no discounts («الاقتصادية», a fixed price) doesn't take the invite months
     var ndp = plansData && plansData.plans ? plansData.plans.filter(function (x) { return x.noDiscounts; }) : [], noDiscName = ndp.map(function (x) { return x.name; }).join("» و«");
     var wa = "https://wa.me/?text=" + encodeURIComponent("جرّب Sellybot: مساعد ذكي بيرد على زباين متجرك 24 ساعة على موقعك والواتساب والمسنجر والإنستجرام. جرّبه 3 أيام ببلاش ومن غير كارت:\n" + r.link);
-    var ST = { joined: ["⏳", "سجّل، ولسه ماشتركش"], ready: ["🎁", "اشترك · شهر بخصم " + pct + " مستنيك"], held: ["📨", "اشترك · خصمه في طلبك اللي بيتراجع"], used: ["✅", "اشترك · خصمه اتخصم من تجديدك"] };
-    el.innerHTML = '<div class="ref-head"><span class="ref-ic" aria-hidden="true">🎁</span><div class="grow"><h3>دعوة تاجر <span class="new-tag">جديد</span></h3>' +
-        '<p class="sub">كل تاجر يسجّل من لينكك ويشترك في أي باقة، ليك شهر بخصم ' + pct + '. يعني 10 اشتركوا = 10 شهور بخصم ' + pct + '، شهر ورا شهر.</p></div></div>' +
+    var ST = { joined: ["⏳", "سجّل، ولسه ماشتركش"], ready: ["🎁", "اشترك · " + each + " خصم مستنياك"], held: ["📨", "اشترك · خصمه في طلبك اللي بيتراجع"], used: ["✅", "اشترك · خصمه اتخصم من تجديدك"] };
+    el.innerHTML = '<div class="ref-head"><span class="ref-ic" aria-hidden="true"><svg class="ni"><use href="#ni-users"/></svg></span><div class="grow"><h3>دعوة تاجر <span class="new-tag">جديد</span></h3>' +
+        '<p class="sub"><b>' + each + ' عن كل تاجر تدعوه للتطبيق.</b> كل تاجر يسجّل من لينكك ويشترك في أي باقة، ليك ' + each + ' خصم من اشتراكك. يعني ' + fmt(10) + ' اشتركوا = ' + refMoney(r.egp * 10) + ' خصم.</p></div></div>' +
       '<div class="ref-link"><input type="text" class="ltr" id="refLink" readonly aria-label="لينك الدعوة بتاعك"><button type="button" class="btn sm" id="refCopy">نسخ اللينك</button>' +
         '<a class="btn sm wa-btn" target="_blank" rel="noopener" id="refWa">ابعته على واتساب</a></div>' +
-      '<a class="mt-reel" href="reels.html#invite" target="_blank" rel="noopener"><span class="mt-reel-ic" aria-hidden="true">▶</span><span><b>اتفرج على الشرح خطوة بخطوة</b><small>فيديو الحلقة 9 في الريلز: إزاي تبعت لينكك والخصم بيتخصم إزاي</small></span></a>' +
       '<div class="ref-stats"><div><b>' + fmt(r.joined) + '</b><small>سجّلوا من لينكك</small></div><div><b>' + fmt(r.paid) + '</b><small>اشتركوا</small></div>' +
-        '<div class="hot"><b>' + fmt(r.available) + '</b><small>' + (r.available === 1 ? "شهر" : "شهور") + ' بخصم ' + pct + ' مستنياك</small></div><div><b>' + fmt(r.used) + '</b><small>اتخصموا من تجديداتك</small></div></div>' +
+        '<div class="hot"><b>' + egp(r.available * r.egp) + '</b><small>' + (abroad() ? "دولار" : "جنيه") + ' خصم مستنياك</small></div><div><b>' + fmt(r.used) + '</b><small>دعوات اتخصمت من تجديداتك</small></div></div>' +
       (r.list && r.list.length ? '<ul class="ref-list" id="refList"></ul>' : '') +
-      '<p class="hint" style="margin:12px 0 0">الخصم بيتخصم لوحده لما تبعت طلب اشتراك أو تجديد: شهر بخصم في كل شهر بتدفعه، لحد ما شهورك تخلص. ' +
+      '<p class="hint" style="margin:12px 0 0">الخصم بيتخصم لوحده لما تبعت طلب اشتراك أو تجديد: كل اللي مستنيك مرة واحدة لحد سعر الباقة، واللي يزيد يستناك للطلب اللي بعده. ' +
         'بيتحسب لما التاجر يدفع أول باقة (مش بالتسجيل بس)، وعلى الباقة بس: مش على الواتساب ولا الرسايل الإضافية' +
-        (noDiscName ? '، ومش على باقة «' + esc(noDiscName) + '» لأن سعرها ثابت: شهورك بتستناك لحد ما تشترك في باقة أعلى' : '') + '.</p>';
+        (noDiscName ? '، ومش على باقة «' + esc(noDiscName) + '» لأن سعرها ثابت: خصمك بيستناك لحد ما تشترك في باقة تانية' : '') + '.</p>';
     // who signed up from the link, 10 a page
     if (r.list && r.list.length) (function fill() {
       var ul = $("refList"); if (!ul) return;
@@ -8275,7 +8274,7 @@
       if (q.soon) return '<button type="button" class="per locked" disabled aria-disabled="true" title="هيكون متاح قريب"><span class="soon">قريبًا</span>' +
         '<b>' + monthsAr(q.months) + '</b><div class="pp">🔒</div><small>' + (q.pct ? "بخصم " + fmt(q.pct) + "%" : "") + '</small></button>';
       return '<button type="button" class="per" role="radio" data-m="' + q.months + '">' + (q.pct ? '<span class="off">وفّر ' + fmt(q.pct) + '%</span>' : '') +
-        '<b>' + (q.months === 1 ? durAr(rq.plan.durationDays) : monthsAr(q.months)) + '</b><div class="pp">' + egp(storeTotal(q, rq.plan.id) - refOff(storeTotal(q, rq.plan.id), q.months)) + ' <small style="display:inline">' + CU() + '</small></div>' +
+        '<b>' + (q.months === 1 ? durAr(rq.plan.durationDays) : monthsAr(q.months)) + '</b><div class="pp">' + egp(storeTotal(q, rq.plan.id) - refTake(storeTotal(q, rq.plan.id)) * ((mine.referral || {}).egp || 0)) + ' <small style="display:inline">' + CU() + '</small></div>' +
         '<small>' + (q.months > 1 ? "≈ " + egp(q.perMonth) + " " + CU() + " في الشهر" : rq.plan.once ? "مرة واحدة ومابتتجددش" : "بتتجدد كل " + durAr(rq.plan.durationDays)) + '</small></button>';
     }).join("");
     $("rqPeriods").querySelectorAll(".per:not(.locked)").forEach(function (b) { b.onclick = function () { pickPeriod(+b.dataset.m); }; });
@@ -8288,10 +8287,10 @@
     var q = rq.plan.periods.filter(function (x) { return x.months === m; })[0];
     $("rqPeriods").querySelectorAll(".per").forEach(function (b) { var on = +b.dataset.m === m; b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); });
     var tot = storeTotal(q, rq.plan.id), o = oldPriceOf(rq.plan.id), offer = plansData.oldOffer, lk = mine.priceLock;
-    var off = refOff(tot, m), rr = mine.referral;   // «دعوة تاجر»: the earned invite months, one per month
+    var rr = mine.referral, rk = refTake(tot), off = rk * (rr ? rr.egp || 0 : 0);   // «دعوة تاجر»: the earned invites, as many as the price holds
     $("rqRefOff").hidden = !off;
-    if (off) $("rqRefOff").textContent = "🎁 خصم دعوة تاجر " + fmt(rr.pct) + "%: −" + egp(off) + " " + CU() + " من " + egp(tot) + " · " +
-      (Math.min(m, rr.available) === 1 ? "شهر" : monthsAr(Math.min(m, rr.available))) + " من اللي عندك (" + fmt(rr.available) + ")";
+    if (off) $("rqRefOff").textContent = "🎁 خصم دعوة تاجر: −" + egp(off) + " " + CU() + " عن " + (rk === 1 ? "تاجر واحد اشترك" : fmt(rk) + " تجار اشتركوا") + " من لينكك" +
+      (rr.available > rk ? "، وفاضلك " + egp((rr.available - rk) * rr.egp) + " " + CU() + " للطلب اللي بعده" : "");
     tot -= off;
     tot = cpPaint(tot);   // «كوبون خصم»
     payAmt(tot);

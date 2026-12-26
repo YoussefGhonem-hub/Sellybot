@@ -619,8 +619,8 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
         '🔒 السعر القديم في ${lk.s('plan')}: ${money(lk.n('price'))} · '
             '${lk.i('left') > 0 && (parseIso(lk.s('expiresAt'))?.isAfter(DateTime.now()) ?? false) ? 'فاضل ${fmt(lk.i('left'))} من ${fmt(lk.i('months'))} شهور · لحد ${date(lk.s('expiresAt'))}' : 'خلص'}',
       if (rf != null && rf.i('joined') > 0)
-        '🎁 دعا ${fmt(rf.i('joined'))} · اشترك ${fmt(rf.i('paid'))} · ليه ${fmt(rf.i('available'))} شهر بخصم ${fmt(rf.i('pct'))}%${rf.i('used') > 0 ? ' · اتخصم ${fmt(rf.i('used'))}' : ''}',
-      if (by0 != null) '🤝 اتدعى من ${by0.s('name')} ${ltr(by0.s('slug'))}${by0.s('paidAt').isNotEmpty ? ' · ادّاله شهر خصم' : ''}',
+        '🎁 دعا ${fmt(rf.i('joined'))} · اشترك ${fmt(rf.i('paid'))} · ليه ${money(rf.i('available') * rf.n('egp'))} خصم${rf.i('used') > 0 ? ' · اتخصم ${fmt(rf.i('used'))}' : ''}',
+      if (by0 != null) '🤝 اتدعى من ${by0.s('name')} ${ltr(by0.s('slug'))}${by0.s('paidAt').isNotEmpty ? ' · ادّاله خصمه' : ''}',
     ];
 
     // 10 a page; each page starts with its month

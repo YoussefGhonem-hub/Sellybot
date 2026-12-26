@@ -7,20 +7,21 @@ using System.Web;
 
 namespace RiwaqChat
 {
-    // «دعوة تاجر» (2026-11-22, the user's rule): every store has an invite link (start.html?ref=<its slug>). Each store that signs up
-    // from it and pays for a plan gives the inviter ONE month at ReferralPct% off (default 50). The months are used one by one:
-    // 10 paying stores = 10 months at half price, never two in the same month (a plan request of N months uses up to N of them).
-    // The discount is on the plan's months only: not the WhatsApp service, not extra messages, not an upgrade's price difference.
-    // It's taken off what the store pays for that month (its old price too). The admin sees it on the request, with the stores behind it.
+    // «دعوة تاجر»: every store has an invite link (start.html?ref=<its slug>). Each store that signs up from it and pays for a plan
+    // gives the inviter ReferralEgp pounds off (default 50; the user, 2026-12-26: «خليها 50ج لكل دعوة للتاجر»; it was one month at
+    // 50% off from 2026-11-22). They add up: 10 paying stores = 500 off, and the next plan request takes as many as its price holds
+    // (never below 0; the ones it can't hold wait for the next one). The discount is on a plan's price only: not the WhatsApp service,
+    // not extra messages, not an upgrade's price difference. The admin sees it on the request, with the stores behind it.
     // dbo.Referrals: one row per invited store (Db.cs).
     public static class Referral
     {
         public const string Cookie = "sb_ref";   // set by ref.js from ?ref=, read at sign-up
 
-        // ReferralPct setting: 0..100, 0 = off
-        public static int Pct(SqlConnection c)
+        public const int MaxEgp = 5000;
+        // ReferralEgp setting: pounds off for each invited store that pays, 0..MaxEgp, 0 = off
+        public static int Egp(SqlConnection c)
         {
-            int p; return int.TryParse(Billing.Get(c, "ReferralPct"), out p) && p >= 0 && p <= 100 ? p : 50;
+            int p; return int.TryParse(Billing.Get(c, "ReferralEgp"), out p) && p >= 0 && p <= MaxEgp ? p : 50;
         }
 
         public static string Link(HttpRequest req, StoreInfo s) { return Link(WaAccount.Origin(req), s); }
@@ -43,14 +44,14 @@ namespace RiwaqChat
                 cmd.ExecuteNonQuery();
         }
 
-        // A plan was paid for this store (a request approved, or recorded by the admin) with money: its inviter earns its month, once
+        // A plan was paid for this store (a request approved, or recorded by the admin) with money: its inviter earns its pounds, once
         public static void Paid(SqlConnection c, int storeId, decimal paid)
         {
             if (paid <= 0) return;
             using (var cmd = Db.Cmd(c, "UPDATE dbo.Referrals SET PaidAt=SYSUTCDATETIME() WHERE StoreId=@s AND PaidAt IS NULL", "@s", storeId)) cmd.ExecuteNonQuery();
         }
 
-        // Months this store can still use (earned, not held by a request, not used)
+        // Invites this store can still use (earned, not held by a request, not used)
         public static int Available(SqlConnection c, int referrerId)
         {
             using (var cmd = Db.Cmd(c, @"SELECT COUNT(*) FROM dbo.Referrals f JOIN dbo.Stores s ON s.Id = f.StoreId
@@ -58,14 +59,15 @@ namespace RiwaqChat
                 return (int)cmd.ExecuteScalar();
         }
 
-        // The discount on a plan request: k of its months at pct% off what those months cost (the dashboard does the same sum)
-        public static decimal Off(decimal planTotal, int months, int k, int pct)
+        // How many earned invites a plan's price takes, each worth egp pounds: all of them, as long as the price holds them whole
+        // (the dashboard and the app do the same sum)
+        public static int Take(decimal planTotal, int available, int egp)
         {
-            if (k <= 0 || months <= 0 || pct <= 0 || planTotal <= 0) return 0;
-            return Math.Round(planTotal * Math.Min(k, months) / months * pct / 100m, 0, MidpointRounding.AwayFromZero);
+            if (available <= 0 || egp <= 0 || planTotal <= 0) return 0;
+            return (int)Math.Min(available, Math.Floor(planTotal / egp));
         }
 
-        // The request takes its months (the oldest earned first); cancelling or rejecting it gives them back; approving it uses them
+        // The request takes its invites (the oldest earned first); cancelling or rejecting it gives them back; approving it uses them
         public static void Hold(SqlConnection c, int referrerId, int requestId, int k)
         {
             using (var cmd = Db.Cmd(c, @"WITH x AS (SELECT TOP (@k) * FROM dbo.Referrals WHERE ReferrerId=@r AND PaidAt IS NOT NULL AND RequestId IS NULL ORDER BY PaidAt, Id)
@@ -91,21 +93,21 @@ namespace RiwaqChat
         }
 
         // For the admin's request cards: who invited each of these stores (by the invited store's id), and when that store's first
-        // paid plan earned the inviter its month (empty = not yet: approving its first paid plan will)
+        // paid plan earned the inviter its pounds (empty = not yet: approving its first paid plan will)
         public static Dictionary<int, Dictionary<string, object>> InvitedBy(SqlConnection c, IEnumerable<int> storeIds)
         {
             var map = new Dictionary<int, Dictionary<string, object>>();
             var ids = string.Join(",", storeIds.Distinct().Select(i => i.ToString(CultureInfo.InvariantCulture)));
             if (ids.Length == 0) return map;
-            int pct = Pct(c);
+            int egp = Egp(c);
             using (var cmd = Db.Cmd(c, "SELECT f.StoreId, s.Name, s.Slug, f.PaidAt FROM dbo.Referrals f JOIN dbo.Stores s ON s.Id = f.ReferrerId WHERE f.StoreId IN (" + ids + ")"))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
-                    map[(int)r["StoreId"]] = new Dictionary<string, object> { { "name", r["Name"] }, { "slug", r["Slug"] }, { "paidAt", Billing.Iso(r["PaidAt"]) }, { "pct", pct } };
+                    map[(int)r["StoreId"]] = new Dictionary<string, object> { { "name", r["Name"] }, { "slug", r["Slug"] }, { "paidAt", Billing.Iso(r["PaidAt"]) }, { "egp", egp } };
             return map;
         }
 
-        // Every store this one invited, newest first: signed up / paid / its month held or used
+        // Every store this one invited, newest first: signed up / paid / its pounds held or used
         static List<Dictionary<string, object>> Invited(SqlConnection c, int referrerId, bool forAdmin)
         {
             var list = new List<Dictionary<string, object>>();
@@ -142,7 +144,7 @@ namespace RiwaqChat
         {
             var list = Invited(c, s.Id, false);
             var d = Counts(list);
-            d["link"] = Link(origin, s); d["pct"] = Pct(c); d["list"] = list;
+            d["link"] = Link(origin, s); d["egp"] = Egp(c); d["list"] = list;
             return d;
         }
 
@@ -155,7 +157,7 @@ namespace RiwaqChat
                 if (r.Read()) by = new Dictionary<string, object> { { "id", r["Id"] }, { "name", r["Name"] }, { "slug", r["Slug"] }, { "paidAt", Billing.Iso(r["PaidAt"]) } };
             var list = Invited(c, storeId, true);
             var d = Counts(list);
-            d["by"] = by; d["list"] = list; d["pct"] = Pct(c);
+            d["by"] = by; d["list"] = list; d["egp"] = Egp(c);
             return d;
         }
     }

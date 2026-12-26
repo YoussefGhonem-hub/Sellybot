@@ -174,7 +174,7 @@ List<RqLine> rqBill(Json r) {
     out.add(('💎 ${r.s('plan')}${kind == 'upgrade' ? ' · فرق السعر' : ' · ${monthsAr(r.i('months'))}'}', money(r.n('price') - r.n('waAmount')), 0));
     final other = r.n('discount') - r.n('refAmount') - r.n('couponAmount'); // «دعوة تاجر» and the coupon are shown on their own lines
     if (other > 0) out.add(('🏷️ خصم', '− ${money(other)}', 1));
-    if (r.n('refAmount') > 0) out.add(('🎁 خصم دعوة تاجر · ${monthsAr(r.i('refMonths'))}', '− ${money(r.n('refAmount'))}', 1));
+    if (r.n('refAmount') > 0) out.add(('🎁 خصم دعوة تاجر · ${r.i('refMonths') == 1 ? 'دعوة واحدة' : '${fmt(r.i('refMonths'))} دعوات'}', '− ${money(r.n('refAmount'))}', 1));
     if (r.n('couponAmount') > 0) out.add(('${r.s('couponApp').isNotEmpty ? '🎁 كود هدية الأبلكيشن' : '🎟️ كوبون'} ${r.s('couponCode')}', '− ${money(r.n('couponAmount'))}', 1));
     if (r.b('wa')) {
       out.add(('📱 الواتساب · شهر', money(r.n('waAmount')), 0));

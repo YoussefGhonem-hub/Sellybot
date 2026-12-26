@@ -127,7 +127,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_PlanRequests_XpSession
         {
             int n;
             using (var cmd = Db.Cmd(c, "UPDATE dbo.PlanRequests SET Status='dropped', DecidedAt=SYSUTCDATETIME() WHERE Id=@id AND Status='paying'", "@id", requestId)) n = cmd.ExecuteNonQuery();
-            if (n > 0) Referral.Release(c, requestId);   // its invite months go back
+            if (n > 0) Referral.Release(c, requestId);   // its invites go back
         }
 
         // the store starts another request: the payment page it left open is closed at XPay too, so it can't be paid twice. When XPay says the

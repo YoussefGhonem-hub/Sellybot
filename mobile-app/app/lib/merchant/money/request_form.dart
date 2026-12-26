@@ -165,7 +165,7 @@ class _RequestScreenState extends State<RequestScreen> {
     return q == null ? 0 : c.storeTotal(q, plan!.i('id'));
   }
 
-  double get _refOff => kind == 'plan' ? c.refOff(_planTotal, months, plan) : 0;
+  double get _refOff => kind == 'plan' ? c.refOff(_planTotal, plan) : 0;
 
   double get _base => switch (kind) {
         'plan' => _planTotal - _refOff,
@@ -469,8 +469,10 @@ class _RequestScreenState extends State<RequestScreen> {
   String get _refLine {
     final off = _refOff, r = c.referral;
     if (off <= 0 || r == null) return '';
-    final k = months < r.i('available') ? months : r.i('available');
-    return '🎁 خصم دعوة تاجر ${nf(r.n('pct'))}%: −${nf(off)} ج.م من ${nf(_planTotal)} · ${k == 1 ? 'شهر' : monthsAr(k)} من اللي عندك (${fmt(r.i('available'))})';
+    final k = c.refTake(_planTotal, plan);
+    final left = r.i('available') - k;
+    return '🎁 خصم دعوة تاجر: −${nf(off)} ج.م عن ${k == 1 ? 'تاجر واحد اشترك' : '${fmt(k)} تجار اشتركوا'} من لينكك'
+        '${left > 0 ? '، وفاضلك ${nf(left * r.n('egp'))} ج.م للطلب اللي بعده' : ''}';
   }
 
   // ---------- the screen ----------
@@ -552,7 +554,7 @@ class _RequestScreenState extends State<RequestScreen> {
               on: q.i('months') == months,
               badge: q.n('pct') > 0 ? 'وفّر ${nf(q.n('pct'))}%' : '',
               title: _perName(p, q.i('months')),
-              value: egp(c.storeTotal(q, p.i('id')) - c.refOff(c.storeTotal(q, p.i('id')), q.i('months'), p)),
+              value: egp(c.storeTotal(q, p.i('id')) - c.refOff(c.storeTotal(q, p.i('id')), p)),
               sub: p.b('once')
                   ? '🔁 مرة واحدة، مابتتجددش'
                   : q.i('months') > 1

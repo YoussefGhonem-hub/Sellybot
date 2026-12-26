@@ -203,17 +203,17 @@ class _RequestScreenState extends State<RequestScreen> {
   String _refText(Json r) {
     final m = r.i('refMonths');
     final st = r.ls('refStores');
-    return '🎁 ${rqBold('عليه خصم «دعوة تاجر»:')} −${money(r.n('refAmount'))} على ${m == 1 ? 'شهر' : monthsAr(m)}، والإجمالي اللي فوق بعد الخصم. '
+    return '🎁 ${rqBold('عليه خصم «دعوة تاجر»:')} −${money(r.n('refAmount'))} من ${m == 1 ? 'دعوة واحدة' : '${fmt(m)} دعوات'}، والإجمالي اللي فوق بعد الخصم. '
         '${st.isNotEmpty ? 'بسبب ${st.length == 1 ? 'تاجر اشترك' : 'تجار اشتركوا'} فعلًا من لينك الدعوة بتاعه: ${st.map((x) => '${rqBold(x.s('name'))} ${rqLtr(x.s('slug'))} (دفع ${date(x.s('paidAt'))})').join('، ')}' : ''}';
   }
 
-  /// this store signed up from another store's link; approving its first paid plan gives that store its month
+  /// this store signed up from another store's link; approving its first paid plan gives that store its pounds off
   String _invText(Json r, Json inv) {
     final pend = r.s('status') == 'pending', k = r.s('kind');
     final head = '🤝 ${rqBold('المتجر ده سجّل من «دعوة تاجر»:')} دعاه ${rqBold(inv.s('name'))} ${rqLtr(inv.s('slug'))}';
-    if (inv.s('paidAt').isNotEmpty) return '$head. ودفع أول باقة يوم ${date(inv.s('paidAt'))}، فاللي دعاه خد شهر الخصم بتاعه خلاص.';
+    if (inv.s('paidAt').isNotEmpty) return '$head. ودفع أول باقة يوم ${date(inv.s('paidAt'))}، فاللي دعاه خد خصمه خلاص.';
     if (pend && (k == 'plan' || k == 'upgrade')) {
-      return '$head. ${rqBold('لو وافقت')} على الطلب ده بمبلغ مدفوع، دي أول باقة ليه، فـ ${inv.s('name')} هياخد شهر بخصم ${pct(inv.n('pct'))} يتخصم في تجديده الجاي.';
+      return '$head. ${rqBold('لو وافقت')} على الطلب ده بمبلغ مدفوع، دي أول باقة ليه، فـ ${inv.s('name')} هياخد ${money(inv.n('egp'))} خصم يتخصم في تجديده الجاي.';
     }
     return '$head. لسه مدفعش أول باقة، فاللي دعاه لسه ماخدش خصم.';
   }

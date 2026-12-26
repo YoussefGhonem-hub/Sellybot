@@ -53,8 +53,8 @@ namespace RiwaqChat
             { "PeriodDiscounts", "4:5,6:10,12:20" },
             // «السعر القديم»: who pays for a plan by the end of this day keeps that price for its first OldPriceMonths months on it ("" = off)
             { "OldPriceUntil", "2026-12-10" }, { "OldPriceMonths", "6" },
-            // «دعوة تاجر» (Referral.cs): each invited store that pays for a plan = one month at this % off for the store that invited it (0 = off)
-            { "ReferralPct", "50" },
+            // «دعوة تاجر» (Referral.cs): each invited store that pays for a plan = this many pounds off for the store that invited it (0 = off)
+            { "ReferralEgp", "50" },
             // the number owners send the money to (shown with InstaPay's QR in the plan request form)
             { "PayNumber", "01229391155" },
             // «ضيفنا على صفحتك» (Meta.cs MetaEasy): the personal Facebook account owners add to their Page (the user, 2026-11-23)
@@ -953,7 +953,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                 { "waCount", r["WaCount"] is int ? (int)r["WaCount"] : 0 },
                 // its type when it was sent (new / renew / upgrade / downgrade / wa-new / wa-renew / topup); extra messages: how many, and how we worked them out
                 { "what", r["What"] as string ?? "" }, { "msgs", r["Msgs"] == DBNull.Value ? 0 : (int)r["Msgs"] }, { "calc", r["Calc"] as string ?? "" },
-                // «دعوة تاجر»: how many of its months are at the invite discount, and how much it took off (Referral.cs)
+                // «دعوة تاجر»: how many invites it took (RefMonths, the name from when each was a month), and how much it took off (Referral.cs)
                 // «كوبون خصم» (PlanCoupons.cs): its code and how much it took off
                 { "couponCode", r["CouponCode"] as string ?? "" }, { "couponAmount", r["CouponEgp"] == DBNull.Value ? 0m : (decimal)r["CouponEgp"] },
                 // «🎁 هدية الأبلكيشن» (AppGift.cs): the code was the owner's own app gift: the phone and app version ("ios 1.1.1"), and when it was made
@@ -2051,7 +2051,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             {
                 if (string.IsNullOrWhiteSpace(adminNote)) return No(400, "need_reason", "اكتب سبب الرفض عشان يظهر لصاحب المتجر.");
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.PlanRequests SET Status='rejected', AdminNote=@n, DecidedAt=SYSUTCDATETIME() WHERE Id=@id AND Status='pending'", "@n", adminNote, "@id", id.Value)) cmd.ExecuteNonQuery();
-                Referral.Release(c, id.Value);   // its invite months go back to the store
+                Referral.Release(c, id.Value);   // its invites go back to the store
                 return Decided(c, id.Value, new Dictionary<string, object> { { "ok", true } });
             }
 
@@ -2114,8 +2114,8 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             var end = kind == "upgrade" ? Billing.Upgrade(c, s, p, price, paid, method, notes, out subId)
                                         : Billing.Activate(c, s, p, months, price, paid, method, notes, out subId, out start);
             Billing.AfterPlanPayment(c, s, p, old, start);   // keep, start or drop the store's old price
-            Referral.Use(c, id.Value);                       // the invite months this request took are used
-            Referral.Paid(c, s.Id, paid);                    // the store that invited this one earns its month (its first paid plan)
+            Referral.Use(c, id.Value);                       // the invites this request took are used
+            Referral.Paid(c, s.Id, paid);                    // the store that invited this one earns its pounds (its first paid plan)
             // after the plan (a plan that can't start leaves the service alone): a month from today, or after the running service
             if (waAddon && waEgp > 0)   // always one month: it renews on its own
             {
@@ -2303,7 +2303,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                 { "payNumber", Billing.Get(c, "PayNumber") ?? "" }, { "payQr", Billing.PayQrVersion(c) },
                 { "periodDiscounts", Billing.PeriodDiscounts(c).Where(kv => kv.Key > 1).ToDictionary(kv => kv.Key.ToString(CultureInfo.InvariantCulture), kv => (object)kv.Value) },
                 // «السعر القديم»: the last day to pay at today's price ("" = off), and for how many first months
-                { "oldPriceUntil", Billing.OldPriceCutoff(c).HasValue ? Billing.Get(c, "OldPriceUntil") : "" }, { "oldPriceMonths", Billing.OldPriceMonths(c) }, { "referralPct", Referral.Pct(c) },
+                { "oldPriceUntil", Billing.OldPriceCutoff(c).HasValue ? Billing.Get(c, "OldPriceUntil") : "" }, { "oldPriceMonths", Billing.OldPriceMonths(c) }, { "referralEgp", Referral.Egp(c) },
             };
         }
 
@@ -2374,12 +2374,12 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                 if (oldMonths < 0 || oldMonths > 24) { Web.Error(res, 400, "bad_months", "عدد الشهور بالسعر القديم من 0 لـ 24."); return; }
                 save.Add(() => Billing.SetOldPriceMonths(c, oldMonths.Value));
             }
-            if (typedWrong("referralPct") || notWhole("referralPct")) { Web.Error(res, 400, "bad_ref_pct", "خصم الدعوة رقم صحيح من 0 لـ 100%."); return; }
-            var refPct = Web.Int(b, "referralPct");   // «دعوة تاجر»: % off a month for each invited store that pays (0 = off)
-            if (refPct != null)
+            if (typedWrong("referralEgp") || notWhole("referralEgp")) { Web.Error(res, 400, "bad_ref_egp", "خصم الدعوة رقم صحيح بالجنيه من 0 لـ " + Referral.MaxEgp + "."); return; }
+            var refEgpSet = Web.Int(b, "referralEgp");   // «دعوة تاجر»: pounds off for each invited store that pays (0 = off)
+            if (refEgpSet != null)
             {
-                if (refPct < 0 || refPct > 100) { Web.Error(res, 400, "bad_ref_pct", "خصم الدعوة من 0 لـ 100%."); return; }
-                save.Add(() => Billing.Set(c, "ReferralPct", refPct.Value.ToString(CultureInfo.InvariantCulture)));
+                if (refEgpSet < 0 || refEgpSet > Referral.MaxEgp) { Web.Error(res, 400, "bad_ref_egp", "خصم الدعوة من 0 لـ " + Referral.MaxEgp + " جنيه."); return; }
+                save.Add(() => Billing.Set(c, "ReferralEgp", refEgpSet.Value.ToString(CultureInfo.InvariantCulture)));
             }
             if (b.ContainsKey("paymentInfo"))
             {
@@ -2555,7 +2555,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                 int n;
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.PlanRequests SET Status='cancelled', DecidedAt=SYSUTCDATETIME() WHERE Id=@id AND StoreId=@s AND Status='pending'", "@id", id ?? 0, "@s", s.Id)) n = cmd.ExecuteNonQuery();
                 if (n == 0) { Web.Error(res, 404, "not_found", "مالقيناش طلب مستني مراجعة نلغيه."); return; }
-                Referral.Release(c, id.Value);   // its invite months go back
+                Referral.Release(c, id.Value);   // its invites go back
                 Web.Json(res, 200, new { ok = true });
                 return;
             }
@@ -2564,7 +2564,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             // dry: only what it comes to (Sellybot's own chat says it before the owner transfers, sitebot-flows.js); nothing is saved
             object dryAsk; bool dry = b.TryGetValue("dry", out dryAsk) && dryAsk is bool && (bool)dryAsk;
             if (!Web.Allow((dry ? "planquote:" : "planreq:") + s.Id, dry ? 40 : 6, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "بعت طلبات كتير، استنى شوية."); return; }
-            // a payment page left open is closed first (its invite months go back before this one is priced); paid meanwhile, it counts and this request isn't sent
+            // a payment page left open is closed first (its invites go back before this one is priced); paid meanwhile, it counts and this request isn't sent
             if (!dry && XPay.PutAway(c, s)) { Web.Error(res, 409, "just_paid", "دفعتك اللي فاتت وصلت وباقتك اتفعّلت. حدّث الصفحة."); return; }
             bool topup = (Web.Str(b, "kind", 10) ?? "") == "topup";
             PlanInfo p; int months; Billing.Quote q; long units = 0; string kind = topup ? "topup" : "plan";
@@ -2659,13 +2659,13 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                     q = Billing.QuoteFor(c, p, months, old);
                 }
             }
-            // «دعوة تاجر»: months of a plan (new / renew / lower plan later) use the store's earned invite months, one per month,
-            // at ReferralPct% off those months (not the WhatsApp service added below, not an upgrade's difference)
-            int refK = 0; decimal refEgp = 0;
+            // «دعوة تاجر»: a plan (new / renew / lower plan later) takes the store's earned invites, ReferralEgp pounds each, as many as
+            // its price holds (not the WhatsApp service added below, not an upgrade's difference)
+            int refK = 0, refEach = Referral.Egp(c); decimal refEgp = 0;
             if (kind == "plan" && !p.NoDiscounts)   // a plan with no discounts doesn't take them: they wait for a plan that does
             {
-                refK = Math.Min(months, Referral.Available(c, s.Id));
-                refEgp = Referral.Off(q.Total, months, refK, Referral.Pct(c));
+                refK = Referral.Take(q.Total, Referral.Available(c, s.Id), refEach);
+                refEgp = refK * (decimal)refEach;
                 if (refEgp <= 0) refK = 0; else { q.Discount += refEgp; q.Total -= refEgp; }
             }
             // «كوبون خصم» (PlanCoupons.cs): the admin's fixed amount off a plan (new / renewal / later / upgrade), after the invite discount,
@@ -2714,7 +2714,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             {
                 bool pl = kind == "plan" || kind == "upgrade";
                 Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "dry", true }, { "kind", kind }, { "total", q.Total }, { "planName", pl ? p.Name : "" }, { "includesWa", pl && p.IncludesWa },
-                    { "regular", pl ? (object)Billing.FinalPrice(p) : null }, { "oldPrice", pl && old != null ? (object)old.Price : null }, { "refAmount", refEgp }, { "refPct", refK > 0 ? Referral.Pct(c) : 0 }, { "couponCode", cp != null ? cp.Code : "" }, { "couponAmount", cpEgp }, { "couponValue", cp != null ? cp.Amount : 0m },
+                    { "regular", pl ? (object)Billing.FinalPrice(p) : null }, { "oldPrice", pl && old != null ? (object)old.Price : null }, { "refAmount", refEgp }, { "refCount", refK }, { "refEach", refK > 0 ? refEach : 0 }, { "couponCode", cp != null ? cp.Code : "" }, { "couponAmount", cpEgp }, { "couponValue", cp != null ? cp.Amount : 0m },
                     { "waAmount", waEgp }, { "waCount", waQ != null ? waQ.Count : 0 }, { "waUnit", waQ != null ? waQ.Unit : 0 }, { "waDays", waQ != null ? waQ.Days : 0 }, { "waTotal", waQ != null ? waQ.Total : 0 }, { "waAdd", waQ != null && waQ.Add } });
                 return;
             }

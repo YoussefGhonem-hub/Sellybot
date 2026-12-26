@@ -1497,7 +1497,7 @@
               <div class="hint" style="align-self:end;margin:0 0 10px">اللي يدفع لباقة لحد آخر اليوم ده بيجدد بنفس السعر لحد ما يكمّل أول الشهور دي فيها. فاضي أو 0 = مقفول.</div>
             </div>
             <div class="cols3">
-              <div><label for="sRefPct">🎁 دعوة تاجر: الخصم %</label><input type="number" id="sRefPct" class="ltr" min="0" max="100" step="1"></div>
+              <div><label for="sRefEgp">🎁 دعوة تاجر: جنيه خصم لكل تاجر يشترك</label><input type="number" id="sRefEgp" class="ltr" min="0" max="5000" step="1"></div>
               <div class="hint" style="align-self:end;margin:0 0 10px;grid-column:span 2">كل تاجر يسجّل من لينك تاجر تاني ويدفع أول باقة = شهر بالخصم ده للي دعاه، شهر في كل تجديد. 0 = مقفول.</div>
             </div>
             <div class="calc"><div class="r"><span>1 دولار في Claude</span><b>10,000,000 وحدة</b></div><div class="r"><span>باقة التجربة المجانية (للمتاجر الجديدة)</span><b id="sFree">—</b></div></div>
@@ -2908,7 +2908,7 @@
       h += ln("💎 " + esc(r.plan) + (r.kind === "upgrade" ? " · فرق السعر" : " · " + monthsAr(r.months)), money(r.price - r.waAmount));
       var other = r.discount - (r.refAmount || 0) - (r.couponAmount || 0);   // «دعوة تاجر» and the coupon are shown on their own lines
       if (other > 0) h += ln("🏷️ خصم", "− " + money(other), "off");
-      if (r.refAmount > 0) h += ln("🎁 خصم دعوة تاجر · " + monthsAr(r.refMonths), "− " + money(r.refAmount), "off");
+      if (r.refAmount > 0) h += ln("🎁 خصم دعوة تاجر · " + (r.refMonths === 1 ? "دعوة واحدة" : fmt(r.refMonths) + " دعوات"), "− " + money(r.refAmount), "off");
       if (r.couponAmount > 0) h += ln((r.couponApp ? "🎁 كود هدية الأبلكيشن " : "🎟️ كوبون ") + '<span class="ltr">' + esc(r.couponCode) + "</span>", "− " + money(r.couponAmount), "off");
       if (r.wa) h += ln("📱 باقة الواتساب · شهر", money(r.waAmount));
       else if (r.waInPlan) h += ln("📱 الواتساب", "جوه الباقة");
@@ -2989,13 +2989,13 @@
         (r.couponAmount > 0 && r.couponApp ? '<div class="rq-calc rq-app">📱 <b>كود خصم صحيح ✅ عشان نزّل الأبلكيشن:</b> <span class="ltr">' + esc(r.couponCode) + '</span> قيمته ' + money(r.couponAmount) +
           '. الكود ده اتعمله لوحده لما دخل من أبلكيشن Sellybot على <b>' + appPhone(r.couponApp) + '</b>' + (r.couponAppAt ? ' يوم ' + date(r.couponAppAt) : "") + '، وبيتستخدم مرة واحدة بس لحسابه. الإجمالي اللي فوق بعد الخصم.</div>' : "") +
         (r.couponAmount > 0 && !r.couponApp ? '<div class="rq-calc rq-refd">🎟️ <b>بعت كوبون خصم <span class="ltr">' + esc(r.couponCode) + '</span> قيمته ' + money(r.couponAmount) + '</b>، والإجمالي اللي فوق بعد الخصم.</div>' : '') +
-        (r.refMonths > 0 ? '<div class="rq-calc rq-refd">🎁 <b>عليه خصم «دعوة تاجر»:</b> −' + money(r.refAmount) + ' على ' + (r.refMonths === 1 ? 'شهر' : monthsAr(r.refMonths)) +
+        (r.refMonths > 0 ? '<div class="rq-calc rq-refd">🎁 <b>عليه خصم «دعوة تاجر»:</b> −' + money(r.refAmount) + ' من ' + (r.refMonths === 1 ? 'دعوة واحدة' : fmt(r.refMonths) + ' دعوات') +
           '، والإجمالي اللي فوق بعد الخصم. ' + (r.refStores && r.refStores.length ? 'بسبب ' + (r.refStores.length === 1 ? 'تاجر اشترك' : 'تجار اشتركوا') + ' فعلًا من لينك الدعوة بتاعه: ' +
           r.refStores.map(function (x) { return '<b>' + esc(x.name) + '</b> <span class="slug ltr">' + esc(x.slug) + '</span> (دفع ' + date(x.paidAt) + ')'; }).join('، ') : '') + '</div>' : '') +
-        // «دعوة تاجر»: this store signed up from another store's link; approving its first paid plan gives that store its month
+        // «دعوة تاجر»: this store signed up from another store's link; approving its first paid plan gives that store its pounds off
         (r.invitedBy ? '<div class="rq-calc rq-inv">🤝 <b>المتجر ده سجّل من «دعوة تاجر»:</b> دعاه <b>' + esc(r.invitedBy.name) + '</b> <span class="slug ltr">' + esc(r.invitedBy.slug) + '</span>' +
-          (r.invitedBy.paidAt ? '. ودفع أول باقة يوم ' + date(r.invitedBy.paidAt) + '، فاللي دعاه خد شهر الخصم بتاعه خلاص.'
-            : pend && (r.kind === "plan" || r.kind === "upgrade") ? '. <b>لو وافقت</b> على الطلب ده بمبلغ مدفوع، دي أول باقة ليه، فـ ' + esc(r.invitedBy.name) + ' هياخد شهر بخصم ' + fmt(r.invitedBy.pct) + '% يتخصم في تجديده الجاي.'
+          (r.invitedBy.paidAt ? '. ودفع أول باقة يوم ' + date(r.invitedBy.paidAt) + '، فاللي دعاه خد خصمه خلاص.'
+            : pend && (r.kind === "plan" || r.kind === "upgrade") ? '. <b>لو وافقت</b> على الطلب ده بمبلغ مدفوع، دي أول باقة ليه، فـ ' + esc(r.invitedBy.name) + ' هياخد ' + money(r.invitedBy.egp) + ' خصم يتخصم في تجديده الجاي.'
             : '. لسه مدفعش أول باقة، فاللي دعاه لسه ماخدش خصم.') + '</div>' : '') +
         (pend ? rqNow(r) : '') +
         (r.blocked && pend ? '<p class="msg err" style="display:block">' + esc(r.blocked) + '</p>' : '') +
@@ -3019,9 +3019,9 @@
       (by("rejected") ? '<span class="pill err">✕ ' + fmt(by("rejected")) + ' اترفض</span>' : '') + '<span class="pill brand">💳 ' + fmt(subs.length) + ' دفعة · ' + money(paid) + '</span>' +
       (d.priceLock ? '<span class="pill ' + (d.priceLock.holds ? "ok" : "") + '">🔒 السعر القديم في ' + esc(d.priceLock.plan) + ': ' + money(d.priceLock.price) + ' · ' +
         (d.priceLock.left > 0 && new Date(d.priceLock.expiresAt) > new Date() ? 'فاضل ' + fmt(d.priceLock.left) + ' من ' + fmt(d.priceLock.months) + ' شهور · لحد ' + date(d.priceLock.expiresAt) : 'خلص') + '</span>' : '') +
-      (d.referral && d.referral.joined ? '<span class="pill brand">🎁 دعا ' + fmt(d.referral.joined) + ' · اشترك ' + fmt(d.referral.paid) + ' · ليه ' + fmt(d.referral.available) + ' شهر بخصم ' + fmt(d.referral.pct) + '%' +
+      (d.referral && d.referral.joined ? '<span class="pill brand">🎁 دعا ' + fmt(d.referral.joined) + ' · اشترك ' + fmt(d.referral.paid) + ' · ليه ' + money(d.referral.available * d.referral.egp) + ' خصم' +
         (d.referral.used ? ' · اتخصم ' + fmt(d.referral.used) : '') + '</span>' : '') +
-      (d.referral && d.referral.by ? '<span class="pill">🤝 اتدعى من ' + esc(d.referral.by.name) + ' <span class="ltr">' + esc(d.referral.by.slug) + '</span>' + (d.referral.by.paidAt ? ' · ادّاله شهر خصم' : '') + '</span>' : '') + '</div>';
+      (d.referral && d.referral.by ? '<span class="pill">🤝 اتدعى من ' + esc(d.referral.by.name) + ' <span class="ltr">' + esc(d.referral.by.slug) + '</span>' + (d.referral.by.paidAt ? ' · ادّاله خصمه' : '') + '</span>' : '') + '</div>';
     var mon = "", h = "", pages = Math.max(1, Math.ceil(items.length / 10));
     page = Math.max(1, Math.min(page || 1, pages));
     items.slice((page - 1) * 10, page * 10).forEach(function (it) {
@@ -4783,7 +4783,7 @@
     try {
       var s = await api("settings");
       $("sRate").value = s.usdRate; $("sWa").value = s.whatsapp; $("sAdminPh").value = s.adminPhone || ""; $("sUs").value = s.unitsSmall; $("sUm").value = s.unitsMedium; $("sUl").value = s.unitsLarge;
-      $("sPay").value = s.paymentInfo || ""; var pd = s.periodDiscounts || {}; $("sD4").value = pd["4"] || 0; $("sD6").value = pd["6"] || 0; $("sD12").value = pd["12"] || 0; $("sOldDay").value = s.oldPriceUntil || ""; $("sOldMonths").value = s.oldPriceMonths != null ? s.oldPriceMonths : 6; $("sRefPct").value = s.referralPct != null ? s.referralPct : 50;
+      $("sPay").value = s.paymentInfo || ""; var pd = s.periodDiscounts || {}; $("sD4").value = pd["4"] || 0; $("sD6").value = pd["6"] || 0; $("sD12").value = pd["12"] || 0; $("sOldDay").value = s.oldPriceUntil || ""; $("sOldMonths").value = s.oldPriceMonths != null ? s.oldPriceMonths : 6; $("sRefEgp").value = s.referralEgp != null ? s.referralEgp : 50;
       $("sFree").textContent = fmt(s.freeMessages) + " رسالة لأول " + fmt(s.freeDays) + " يوم من التسجيل (مرة واحدة)";
       $("sPayNum").value = s.payNumber || ""; showPayQr(s.payQr);
     } catch (e) { toast(e.message, true); }
@@ -4813,7 +4813,7 @@
     try {
       await api("settings", { usdRate: $("sRate").value, whatsapp: $("sWa").value, adminPhone: $("sAdminPh").value, unitsSmall: $("sUs").value, unitsMedium: $("sUm").value, unitsLarge: $("sUl").value,
         paymentInfo: $("sPay").value, payNumber: $("sPayNum").value, periodDiscounts: { "4": $("sD4").value || 0, "6": $("sD6").value || 0, "12": $("sD12").value || 0 },
-        oldPriceUntil: $("sOldDay").value || "", oldPriceMonths: $("sOldMonths").value === "" ? 0 : +$("sOldMonths").value, referralPct: $("sRefPct").value === "" ? 0 : +$("sRefPct").value });
+        oldPriceUntil: $("sOldDay").value || "", oldPriceMonths: $("sOldMonths").value === "" ? 0 : +$("sOldMonths").value, referralEgp: $("sRefEgp").value === "" ? 0 : +$("sRefEgp").value });
       setMsg($("sMsg"), "اتحفظت الإعدادات ✓", true); toast("اتحفظت الإعدادات");
       unitsP = Promise.resolve({ small: +$("sUs").value, medium: +$("sUm").value, large: +$("sUl").value });
     } catch (err) { setMsg($("sMsg"), err.message); }

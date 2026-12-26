@@ -272,7 +272,7 @@
     return false;
   }
 
-  // what a request comes to, from the server (the same sum that will be recorded): the old price, «دعوة تاجر» months, the WhatsApp numbers
+  // what a request comes to, from the server (the same sum that will be recorded): the old price, «دعوة تاجر» pounds, the WhatsApp numbers
   async function quote(h, body) {
     h.busy(true);
     var r = await h.api("api/plans.ashx?action=request", Object.assign({ dry: true }, body));
@@ -286,7 +286,7 @@
   function why(q) {
     var l = [];
     if (q.oldPrice != null && q.regular > q.oldPrice) l.push("🔒 بسعرك القديم " + fmt(q.oldPrice) + " ج.م بدل " + fmt(q.regular));
-    if (q.refAmount > 0) l.push("🎁 خصم دعوة تاجر " + fmt(q.refPct) + "%: −" + fmt(q.refAmount) + " ج.م");
+    if (q.refAmount > 0) l.push("🎁 خصم دعوة تاجر: −" + fmt(q.refAmount) + " ج.م");
     if (q.couponValue > 0) l.push("🎟️ كوبون " + q.couponCode + ": −" + fmt(q.couponValue) + " ج.م");
     if (q.waAmount > 0) l.push("📱 الواتساب: " + (q.waAdd ? numbersAr(q.waCount) + " × " + fmt(q.waUnit) + " ج.م × " + fmt(q.waDays) + " يوم من 30 = " + fmt(q.waAmount) + " ج.م"
       : q.waCount > 1 || q.waTotal > 1 ? numbersAr(q.waCount) + " × " + fmt(q.waUnit) + " = " + fmt(q.waAmount) + " ج.م في الشهر" : fmt(q.waAmount) + " ج.م في الشهر"));
