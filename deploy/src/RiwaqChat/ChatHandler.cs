@@ -47,9 +47,11 @@ namespace RiwaqChat
         {
             t = (t ?? "").Replace(OwnerMark, "");
             var u = NoteLine.Replace(t, "");
-            var v = NoteParen.Replace(u, m => System.Text.RegularExpressions.Regex.Matches(m.Groups[1].Value, "[A-Za-z]{2,}").Count >= 3 && NoteWord.IsMatch(m.Groups[1].Value) ? "" : m.Value);
+            var v = NoteParen.Replace(u, m => m.Groups[1].Value.IndexOf('/') < 0 && m.Groups[1].Value.IndexOf("www.", StringComparison.OrdinalIgnoreCase) < 0   // a link in ( ) stays, whatever words its path has
+                && System.Text.RegularExpressions.Regex.Matches(m.Groups[1].Value, "[A-Za-z]{2,}").Count >= 3 && NoteWord.IsMatch(m.Groups[1].Value) ? "" : m.Value);
             if (v != u) u = System.Text.RegularExpressions.Regex.Replace(v, @"(\r?\n[ \t]*){3,}", "\n\n");   // a note on its own line leaves no hole
-            return u.Any(char.IsLetterOrDigit) ? u.Trim() : "";
+            // an emoji alone («🌷» to a thank-you) is a reply; only brackets, dots and spaces are not
+            return u.Any(ch => char.IsLetterOrDigit(ch) || char.IsSurrogate(ch) || char.GetUnicodeCategory(ch) == System.Globalization.UnicodeCategory.OtherSymbol) ? u.Trim() : "";
         }
 
         // Customer care, the same rules on every channel. In Lavin's 377 chats (2026-12-11) the assistant told customers on the store's own
