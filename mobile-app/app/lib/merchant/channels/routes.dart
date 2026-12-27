@@ -5,7 +5,7 @@
 //   /m/growth        مميزات الواتساب (growth.ashx)
 //   /m/meta          مسنجر وإنستجرام (meta.ashx): «ضيفنا على صفحتك» and the two channels
 //   /m/tg            تيليجرام (telegram.ashx)
-//   /m/data          علّم مساعدك (knowledge.ashx) in tabs: ضيف داتا · ملفاتك · أسئلة (?tab=add|items|ask); /m/data/:id one part (0 = a new
+//   /m/data          علّم مساعدك (knowledge.ashx) in tabs: ملفاتك · أسئلة · معلومات (?tab=items|ask|guide; add = ملفاتك + the «ضيف داتا» sheet); /m/data/:id one part (0 = a new
 //                    text, ?tpl=ship = EasyOrders' shipping template)
 //   /m/shopify       Shopify in tabs: the link · the chat on the store · orders · shipping (?tab=chat|orders|ship)
 //   /m/easyorders    EasyOrders, the same tabs (easyorders.ashx)

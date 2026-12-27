@@ -51,6 +51,7 @@
 
 ## المساعد وداتا متجره
 - «علّم مساعدك» (يرفع ملفاته أو يكتب نصوص): https://sellybot.online/dashboard.html#data
+- شرح «علّم مساعدك» (إزاي يكتب الداتا، وإزاي المساعد بيتعلم منه، وإعدادات المساعد): https://sellybot.online/dashboard.html#data/guide
 - «المساعد» (اسمه وأسلوب كلامه وتعليماته): https://sellybot.online/dashboard.html#settings
 - «شكل الشات» (شكل الفقاعة ولونها): https://sellybot.online/dashboard.html#look
 

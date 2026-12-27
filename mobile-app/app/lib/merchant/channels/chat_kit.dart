@@ -84,6 +84,7 @@ class _PfTabLabel extends StatelessWidget {
     'add': Icons.add_circle_outline_rounded,
     'items': Icons.folder_outlined,
     'ask': Icons.help_outline_rounded,
+    'guide': Icons.info_outline_rounded,
   };
   static final _lead = RegExp(r'^[^\p{L}\p{N}]+', unicode: true);
   @override

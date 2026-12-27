@@ -1,15 +1,14 @@
 // «علّم مساعدك» (api/knowledge.ashx, KnowledgeHandler.cs), the web's data-panel="data": the tab (MDataScreen, when «متجري» isn't open)
-// and /m/data on top. Everything the assistant knows about the store, in three tabs (the user, 2026-12-13; the web's #ddData + #dataTabs):
-// «ضيف داتا» (add), «ملفاتك» (items: his files and texts), «أسئلة» (ask: the questions + the things written two ways, with their number)
-//   (2026-12-02, the user) the owner's own files and texts only, the web's way: «➕ ضيف داتا جديدة» = the data's size, then two ways in
-//   - «ارفع ملف»: a file from the phone's files / iCloud / Drive (upload, multipart
-//     "file" + "title"): txt, md, csv always, pdf / docx / xlsx when the plan has «files», up to 10 MB
-//   - the list; a part opens in /m/data/:id to read, edit (update {id, title, content}) or delete (delete {id}, red)
-//   - «اكتب نص» (add {title, content}), or from a ready shape (_tpls: ?tpl=ship|ret|faq|info)
-//   - Shopify / EasyOrders / WooCommerce are in «ربط بحساباتك» (/m/shopify, /m/easyorders, /m/woocommerce, each with the parts pulled
-//     from it: SyncedParts, types shopify / easyorders / woo); here
-//     only a line that says so when one is linked
-//   - when «متجري» is open, one line says the server leaves the Shopify / EasyOrders data out meanwhile (the web doesn't say it)
+// and /m/data on top. The user, 2026-12-27 («ابسطها خاااالص»): three tabs, the web's #ddData + #dataTabs —
+//   - «ملفاتك» (items): his files and texts as one list (the web's table) and «ضيف داتا», a sheet with the two ways in (the web's #dnAdd):
+//     «ارفع ملف» from the phone's files / iCloud / Drive (upload, multipart "file" + "title"): txt, md, csv always, pdf / docx / xlsx when the
+//     plan has «files», up to 10 MB; «اكتب نص» (add {title, content}) or a ready shape (_tpls: ?tpl=products|ship|ret|faq|info). A file's
+//     result shows on top of the list. A part opens in /m/data/:id to read, edit (update {id, title, content}) or delete (delete {id})
+//   - «أسئلة» (ask): the questions + the things written two ways, with their number
+//   - «معلومات» (guide): how to teach the assistant, how it learns from the owner, and «إعدادات المساعد» — the web's data-pfp="guide", a
+//     fact changed there changes here. Sellybot's WhatsApp for files is a line in it (its card left the page, the user, 2026-12-27)
+//   - Shopify / EasyOrders / WooCommerce are in «ربط بحساباتك» (SyncedParts, types shopify / easyorders / woo); here only a line that says so
+//   - ?tab=add (the old «ضيف داتا» tab) = «ملفاتك» with the sheet open
 // /m/data/:id (0 = a new text; ?tpl= a ready shape) is the web's #editor.
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,8 +21,17 @@ import '../crm/paged_rows.dart';
 import 'chat_kit.dart';
 import 'common.dart';
 
-const _icon = {'text': '📝', 'txt': '📄', 'pdf': '📕', 'docx': '📘', 'xlsx': '📗', 'shopify': '🛍️', 'easyorders': '🟢', 'woo': '🟣', 'salla': '🛒', 'zid': '🛍️'};
 bool _synced(String type) => type == 'shopify' || type == 'easyorders' || type == 'woo' || type == 'salla' || type == 'zid';
+
+/// what a part is, in the list's words (the web's dnKind)
+String _kind(Json it) => switch (it.s('type')) {
+      'text' => 'نص كتبته',
+      'pdf' => 'PDF',
+      'docx' => 'Word',
+      'xlsx' => 'Excel',
+      'txt' => it.s('fileName').toLowerCase().endsWith('.csv') ? 'CSV' : 'ملف نص',
+      _ => 'ملف',
+    };
 
 /// a name that doesn't say what's inside ("file1.pdf", "مستند جديد"): the web's vagueName
 bool vagueName(String t) {
@@ -35,7 +43,7 @@ bool vagueName(String t) {
       .hasMatch(v);
 }
 
-/// «علّم مساعدك»: the bar's tab (MDataScreen in routes.dart, with its back) and /m/data (?tab=add|items|ask)
+/// «علّم مساعدك»: the bar's tab (MDataScreen in routes.dart, with its back) and /m/data (?tab=items|ask|guide, add = items + the sheet)
 class DataScreen extends StatelessWidget {
   final String? tab;
   final Widget? leading;
@@ -48,14 +56,14 @@ class DataScreen extends StatelessWidget {
           return PfPage(
             title: 'علّم مساعدك',
             leading: leading,
-            tab: tab,
+            tab: tab == 'add' ? 'items' : tab,
             onRefresh: () async {},
             tabs: [
-              ('add', 'ضيف داتا', (_) => const <Widget>[]),
               ('items', 'ملفاتك', (_) => const <Widget>[]),
               ('ask', n > 0 ? 'أسئلة (${fmt(n)})' : 'أسئلة', (_) => const <Widget>[]),
+              ('guide', 'معلومات', (_) => const <Widget>[]),
             ],
-            views: const DataBody(),
+            views: DataBody(openAdd: tab == 'add'),
           );
         },
       );
@@ -63,7 +71,8 @@ class DataScreen extends StatelessWidget {
 
 /// the three tabs' views: one load of the parts for all of them
 class DataBody extends StatefulWidget {
-  const DataBody({super.key});
+  final bool openAdd;
+  const DataBody({super.key, this.openAdd = false});
   @override
   State<DataBody> createState() => _DataBodyState();
 }
@@ -72,8 +81,14 @@ class _DataBodyState extends State<DataBody> {
   final key = GlobalKey<LoadViewState<Json>>();
   final upTitle = TextEditingController();
   String upMsg = '';
-  bool upOk = false, uploading = false, upDone = false;   // upDone: «📁 شوفه في «ملفاتك»» under the result
+  bool upOk = false, uploading = false;
   double? progress;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.openAdd) WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _addSheet(); });
+  }
 
   @override
   void dispose() {
@@ -82,7 +97,7 @@ class _DataBodyState extends State<DataBody> {
   }
 
   Future<Json> _load() async {
-    // the parts, and "me" again for the use and the data's size on top (its failure doesn't stop the list)
+    // the parts, and "me" again for the data's size on top (its failure doesn't stop the list)
     final r = await Future.wait<dynamic>([Api.I.get('knowledge.ashx'), Me.I.reload().catchError((_) => <String, dynamic>{})]);
     return asJson(r[0]);
   }
@@ -93,11 +108,75 @@ class _DataBodyState extends State<DataBody> {
     if (changed == true && id == 0 && mounted) pfGo(context, 'items');   // a new text: there it is, in «ملفاتك»
   }
 
-  void _upSay(String t, [bool ok = false, bool done = false]) => setState(() {
+  void _upSay(String t, [bool ok = false]) => setState(() {
         upMsg = t;
         upOk = ok;
-        upDone = done;
       });
+
+  /// «ضيف داتا»: the two ways in (the web's #dnAdd window); a file picked here shuts the sheet and its result shows over the list
+  Future<void> _addSheet() async {
+    final files = Me.I.can('files');
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sc) {
+        final s = Sb.of(sc);
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.of(sc).viewInsets.bottom),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('ضيف داتا لمساعدك', key: ValueKey('dn-add-sheet'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              Text('اختار طريقة: ارفع ملف عندك، أو اكتب المعلومة بنفسك.', style: TextStyle(color: s.muted, height: 1.5)),
+              const SizedBox(height: 12),
+              _way(sc, Icons.upload_file_rounded, 'ارفع ملف',
+                  files ? 'PDF وWord وExcel وCSV وTXT، لحد 10 ميجا، من ملفات الموبايل أو iCloud أو Drive' : 'CSV وTXT بس، لحد 10 ميجا، من ملفات الموبايل أو iCloud أو Drive', [
+                Field(upTitle, 'اسم واضح للملف (اختياري)', hint: 'مثلًا: كتالوج المنتجات والأسعار 2026', maxLength: 200, helper: 'لو فاضي هنستخدم اسم الملف'),
+                FilledButton.icon(
+                    onPressed: () {
+                      Navigator.pop(sc);
+                      _upload();
+                    },
+                    icon: const Icon(Icons.attach_file_rounded),
+                    label: const Text('اختار ملف')),
+              ]),
+              const SizedBox(height: 10),
+              _way(sc, Icons.edit_outlined, 'اكتب نص', 'معلومة مش في ملف؟ اكتبها بنفسك، أو ابدأ من نموذج جاهز.', [
+                FilledButton.tonal(
+                    onPressed: () {
+                      Navigator.pop(sc);
+                      _open(0);
+                    },
+                    child: const Text('اكتب نص جديد')),
+                const SizedBox(height: 10),
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  for (final t in _tpls.entries)
+                    ActionChip(
+                        label: Text(t.value.$1.replaceFirst(RegExp(r'^[^\p{L}]+', unicode: true), '')),
+                        onPressed: () {
+                          Navigator.pop(sc);
+                          _open(0, tpl: t.key);
+                        }),
+                ]),
+              ]),
+              const SizedBox(height: 10),
+              Text('ملف شحنات من شركة شحن مش مربوطة معانا (زي Hashtag Express)؟ ارفعه هنا زي ما نزّلته منها: المساعد بيرد منه على «الأوردر بتاعي فين؟» لصاحب الشحنة بس، ومش بيتحط في معلوماته.',
+                  style: TextStyle(color: s.muted, fontSize: 12, height: 1.5)),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                    onPressed: () {
+                      Navigator.pop(sc);
+                      pfGo(context, 'guide');
+                    },
+                    child: const Text('إزاي تكتب داتا المساعد يفهمها ويرد منها صح؟ ←')),
+              ),
+            ]),
+          ),
+        );
+      },
+    );
+  }
 
   Future<void> _upload() async {
     final files = Me.I.can('files');
@@ -111,13 +190,14 @@ class _DataBodyState extends State<DataBody> {
       f = await pickFile(context, maxMB: 10);
     }
     if (f == null || !mounted) return;
+    pfGo(context, 'items');   // the result shows over the list
     final ext = f.name.contains('.') ? f.name.split('.').last.toLowerCase() : '';
     if (!const ['txt', 'md', 'csv', 'pdf', 'docx', 'xlsx'].contains(ext)) {
       _upSay('نوع الملف مش مدعوم. المسموح: txt, md, csv, pdf, docx, xlsx');
       return;
     }
     if (!files && const ['pdf', 'docx', 'xlsx'].contains(ext)) {
-      _upSay('باقتك بترفع ملفات TXT و CSV، أو اكتب النص بنفسك من «✍️ اكتب نص جديد».');
+      _upSay('باقتك بترفع ملفات TXT و CSV، أو اكتب النص بنفسك من «اكتب نص جديد».');
       return;
     }
     Json? old;
@@ -133,7 +213,7 @@ class _DataBodyState extends State<DataBody> {
           content: Text('«${old!.s('title')}» اترفع قبل كده من ملف بنفس الاسم. لو الأسعار أو المعلومات اتغيرت، بدّله عشان المساعد مايقراش نسختين مختلفين.', style: TextStyle(color: Sb.of(c).muted, height: 1.6)),
           actionsAlignment: MainAxisAlignment.start,
           actions: [
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('🔄 بدّله بالجديد')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('بدّله بالجديد')),
             TextButton(onPressed: () => Navigator.pop(c, false), child: Text('ضيفه جنبه', style: TextStyle(color: Sb.of(c).muted))),
           ],
         ),
@@ -141,6 +221,11 @@ class _DataBodyState extends State<DataBody> {
       if (r == null || !mounted) return;
       if (!r) old = null;
     }
+    await _send(f, ext, old);
+  }
+
+  /// the upload itself; [old] = the part this file takes the place of («نسخة جديدة» on a row, or the same name answered «بدّله»)
+  Future<void> _send(({List<int> bytes, String name}) f, String ext, Json? old) async {
     setState(() {
       uploading = true;
       progress = null;
@@ -165,13 +250,14 @@ class _DataBodyState extends State<DataBody> {
       }
       // a long PDF is read in parts in the background (PdfReads.cs): a notice comes when it's in
       if (it.b('pending')) {
-        _upSay('⏳ "${it.s('title')}" كبير وبيتقري على أجزاء، وده بياخد كام دقيقة. هيوصلك إشعار أول ما يخلص. 💡 لو الملف أصله Excel أو Word، ارفعه هو بدل الـ PDF: بيتقري كله في ساعتها.', true, true);
+        _upSay('⏳ "${it.s('title')}" كبير وبيتقري على أجزاء، وده بياخد كام دقيقة. هيوصلك إشعار أول ما يخلص. لو الملف أصله Excel أو Word، ارفعه هو بدل الـ PDF: بيتقري كله في ساعتها.', true);
+        await key.currentState?.reload();
         return;
       }
       final note = it.s('partial').isNotEmpty
           ? ' ⚠️ بس اتضاف ناقص: ${it.s('partial')}'
-          : vagueName(it.s('title')) ? ' 💡 الاسم "${it.s('title')}" مش واضح، افتحه وسمّيه باسم بيوصف محتواه.' : ' افتحه وراجع النص لو حابب.';
-      _upSay('${old != null && it.b('replaced') ? '✅ اتبدّل "${it.s('title')}" بالنسخة الجديدة' : '✅ اتضاف "${it.s('title')}"'} (${fmt(it.i('chars'))} حرف).$note', it.s('partial').isEmpty, true);
+          : vagueName(it.s('title')) ? ' الاسم "${it.s('title')}" مش واضح، افتحه وسمّيه باسم بيوصف محتواه.' : ' افتحه وراجع النص لو حابب.';
+      _upSay('${old != null && it.b('replaced') ? '✅ اتبدّل "${it.s('title')}" بالنسخة الجديدة' : '✅ اتضاف "${it.s('title')}"'} (${fmt(it.i('chars'))} حرف).$note', it.s('partial').isEmpty);
       await key.currentState?.reload();
     } catch (e) {
       if (mounted) _upSay(errText(e));
@@ -184,6 +270,25 @@ class _DataBodyState extends State<DataBody> {
         });
       }
     }
+  }
+
+  /// «نسخة جديدة» on a file's row: a file in its place, same title
+  Future<void> _replace(Json it) async {
+    final files = Me.I.can('files');
+    ({List<int> bytes, String name})? f;
+    try {
+      f = await pickFile(context, exts: files ? const ['txt', 'md', 'csv', 'pdf', 'docx', 'xlsx'] : const ['txt', 'md', 'csv'], maxMB: 10);
+    } catch (_) {
+      if (!mounted) return;
+      f = await pickFile(context, maxMB: 10);
+    }
+    if (f == null || !mounted) return;
+    final ext = f.name.contains('.') ? f.name.split('.').last.toLowerCase() : '';
+    if (!const ['txt', 'md', 'csv', 'pdf', 'docx', 'xlsx'].contains(ext) || (!files && const ['pdf', 'docx', 'xlsx'].contains(ext))) {
+      _upSay(files ? 'نوع الملف مش مدعوم. المسموح: txt, md, csv, pdf, docx, xlsx' : 'باقتك بترفع ملفات TXT و CSV بس.');
+      return;
+    }
+    await _send(f, ext, it);
   }
 
   static String _mime(String ext) => switch (ext) {
@@ -202,32 +307,12 @@ class _DataBodyState extends State<DataBody> {
       load: _load,
       refresh: false,   // each tab pulls to refresh by itself (pfPane)
       builder: (context, d, reload) => TabBarView(children: [
-            pfPane('add', reload, (context) => _addTab(context, d)),
             pfPane('items', reload, (context) => _itemsTab(context, d)),
             pfPane('ask', reload, (context) => _askTab(context, d)),
+            pfPane('guide', reload, (context) => _guideTab(context)),
           ]));
 
-  /// «ضيف داتا»: what to do first, Sellybot's WhatsApp, and the two ways in
-  List<Widget> _addTab(BuildContext context, Json d) {
-    final s = Sb.of(context);
-    final me = Me.I.value;
-    final items = d.ls('items');
-    return [
-      Text('ملفاتك والنصوص اللي بتكتبها: منتجات، أسعار، شحن، أسئلة شائعة. المساعد بيرد منها على زباينك، ولو زبون سأل حاجة مش هنا هتلاقيها في «أسئلة» عشان تكتب إجابتها.', style: TextStyle(color: s.muted, height: 1.5)),
-      // nothing here yet: the one thing to do first (the web's dnMust, the CRO review)
-      if (items.isEmpty && me.m('shop').s('status') != 'live')
-        Note('⚠️ المساعد مابيعرفش أي حاجة عن متجرك غير اللي هنا. ابدأ بمنتجاتك وأسعارها، وبعدها الشحن والاسترجاع والمواعيد.', color: s.warn,
-            action: TextButton(onPressed: () => _open(0, tpl: 'products'), child: const Text('🛍️ ابدأ بمنتجاتك وأسعارها'))),
-      // files sent to Sellybot's own WhatsApp go in here by themselves (OwnerFiles.cs)
-      if (me.s('filesWa').isNotEmpty)
-        Note('📲 أسهل من الموبايل: ابعت ملفاتك (Excel أو PDF أو Word أو نص) على واتساب Sellybot من رقمك اللي سجّلت بيه، وهيسألك تتضاف هنا بس ولا منتجاتها تترفع على «متجري» كمان، ويوصلك رد بالنتيجة.',
-            action: TextButton(onPressed: () => openWhatsApp(context, me.s('filesWa'), (me.s('filesText').isNotEmpty ? me.s('filesText') : 'عايز أبعت ملفات لمساعد متجري «${me.s('name')}»')), child: const Text('ابعتها على الواتساب'))),
-      ?shopNote(context),
-      _add(context, me),
-    ];
-  }
-
-  /// «ملفاتك»: what he added, and where a linked store's products are
+  /// «ملفاتك»: the data's size and «ضيف داتا», a file's result, a linked store's line, and his files and texts (the web's table)
   List<Widget> _itemsTab(BuildContext context, Json d) {
     final s = Sb.of(context);
     final me = Me.I.value;
@@ -236,24 +321,47 @@ class _DataBodyState extends State<DataBody> {
     final shop = items.where((it) => it.s('type') == 'shopify').length;
     final eoItems = items.where((it) => it.s('type') == 'easyorders').length;
     final wcItems = items.where((it) => it.s('type') == 'woo').length;
+    final kn = me.m('knowledge');
+    final dpct = kn.n('maxChars') > 0 ? (kn.n('chars') * 100 / kn.n('maxChars')).round().clamp(0, 100) : 0;
     return [
+      Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Text('حجم الداتا ', style: TextStyle(color: s.muted, fontSize: 13)),
+              Text(kn.n('chars') <= 0 ? 'لسه فاضية' : kn.n('chars') <= 40000 ? 'صغيرة' : kn.n('chars') <= 150000 ? 'متوسطة' : 'كبيرة', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+            ]),
+            const SizedBox(height: 4),
+            UsageBar(dpct.toDouble()),
+          ]),
+        ),
+        const SizedBox(width: 12),
+        FilledButton.icon(key: const ValueKey('dn-add'), onPressed: uploading ? null : _addSheet, icon: const Icon(Icons.add_rounded), label: const Text('ضيف داتا')),
+      ]),
+      if (uploading) LinearProgressIndicator(value: progress != null && progress! < 1 ? progress : null),
+      if (upMsg.isNotEmpty) Msg(upMsg, ok: upOk),
+      ?shopNote(context),
       ?_linked(context, me, shop, eoItems, wcItems),
-      Section(
-        title: '📁 الداتا اللي ضفتها${files.isNotEmpty ? ' (${fmt(files.length)})' : ''}',
-        sub: files.isNotEmpty ? 'دوس على أي ملف أو نص عشان تشوفه أو تعدّله' : null,
-        children: files.isEmpty
-            ? [
-                CardBox(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(
-                      'لسه مفيش ملفات. ارفع ملف أو اكتب نص فيه المنتجات والأسعار والشحن والأسئلة الشائعة، والمساعد هيرد منها.${shop > 0 ? ' (المساعد بيرد دلوقتي من داتا Shopify بس.)' : eoItems > 0 ? ' (المساعد بيرد دلوقتي من داتا EasyOrders بس.)' : wcItems > 0 ? ' (المساعد بيرد دلوقتي من داتا WooCommerce بس.)' : ''}',
-                      style: TextStyle(color: s.muted, height: 1.55)),
-                  const SizedBox(height: 6),
-                  TextButton(onPressed: () => pfGo(context, 'add'), child: const Text('➕ ضيف داتا')),
-                ])),
-              ]
-            : [PagedCards(items: files, card: _item, say: (n) => '${fmt(n)} ملف ونص')],
-      ),
+      if (files.isEmpty)
+        CardBox(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('لسه مفيش داتا.', style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text(
+              'المساعد مابيعرفش عن متجرك غير اللي هنا: ابدأ بمنتجاتك وأسعارها، وبعدها الشحن والاسترجاع والمواعيد.${shop > 0 ? ' (المساعد بيرد دلوقتي من داتا Shopify بس.)' : eoItems > 0 ? ' (المساعد بيرد دلوقتي من داتا EasyOrders بس.)' : wcItems > 0 ? ' (المساعد بيرد دلوقتي من داتا WooCommerce بس.)' : ''}',
+              style: TextStyle(color: s.muted, height: 1.55)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            FilledButton(onPressed: () => _open(0, tpl: 'products'), child: const Text('ابدأ بمنتجاتك وأسعارها')),
+            OutlinedButton(onPressed: _addSheet, child: const Text('ارفع ملف')),
+          ]),
+        ]))
+      else
+        Section(
+          title: 'الداتا اللي ضفتها (${fmt(files.length)})',
+          sub: 'دوس على أي ملف أو نص عشان تشوفه أو تعدّله',
+          children: [PagedCards(items: files, card: _item, say: (n) => '${fmt(n)} ملف ونص')],
+        ),
     ];
   }
 
@@ -263,6 +371,146 @@ class _DataBodyState extends State<DataBody> {
         ConflictsCard(onAnswered: () => key.currentState?.reload()),
         GapsCard(hasData: true, onAnswered: () => key.currentState?.reload()),
       ];
+
+  /// «معلومات» (the user, 2026-12-27): the web's data-pfp="guide", the same words
+  List<Widget> _guideTab(BuildContext context) {
+    final s = Sb.of(context);
+    final me = Me.I.value;
+    Widget dot(String t) => Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(padding: const EdgeInsets.only(top: 9), child: Container(width: 5, height: 5, decoration: BoxDecoration(color: s.brand, shape: BoxShape.circle))),
+            const SizedBox(width: 10),
+            Expanded(child: Text(t, style: const TextStyle(height: 1.7, fontSize: 14))),
+          ]),
+        );
+    Widget step(int n, String b, String t) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            CircleAvatar(radius: 13, backgroundColor: s.brand, child: Text('$n', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700))),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(b, style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(t, style: TextStyle(color: s.muted, fontSize: 13, height: 1.65)),
+              ]),
+            ),
+          ]),
+        );
+    Widget ex(bool good, String tag, String t) => Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: s.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: s.line)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tag, style: TextStyle(color: good ? s.ok : s.err, fontWeight: FontWeight.w700, fontSize: 12)),
+            const SizedBox(height: 4),
+            Text(t, style: const TextStyle(height: 1.7, fontSize: 13)),
+          ]),
+        );
+    Widget sub(String title, List<Widget> children) => Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(14), border: Border.all(color: s.line)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+            const SizedBox(height: 4),
+            ...children,
+          ]),
+        );
+    final p = TextStyle(color: s.muted, fontSize: 13.5, height: 1.75);
+    return [
+      Panel(title: 'المساعد بيعرف إيه عن متجرك؟', children: [
+        dot('بيعرف اللي انت بتعلّمهوله بس: الملفات والنصوص اللي في «ملفاتك»، ومنتجات متجرك لو ربطته من «ربط بحساباتك»، ومنتجات «متجري» لو متجرك مفتوح.'),
+        dot('مابيألّفش سعر ولا عرض ولا ميعاد. لو المعلومة مش عنده، بيقول للزبون إنه هيتأكدله، والسؤال بيوصلك في «أسئلة».'),
+        dot('لو نفس المعلومة مكتوبة هنا وفي متجرك المربوط ومختلفة، بياخد بكلام ملفاتك ونصوصك.'),
+      ]),
+      Panel(title: 'ابدأ بالحاجات دي', sub: 'كل واحدة ليها نموذج جاهز: دوس عليها، واملا مكان الـ ___، واحفظ.', children: [
+        for (final t in const [
+          ('products', 'منتجاتك وأسعارها', 'الكود، الاسم، السعر، الشكل، المقاسات والألوان'),
+          ('ship', 'الشحن والتوصيل', 'بتوصّل فين، وبكام، وفي كام يوم'),
+          ('ret', 'الاستبدال والاسترجاع', 'خلال كام يوم، وبشروط إيه'),
+          ('info', 'المواعيد والتواصل', 'مواعيد الشغل، العنوان، رقم التواصل، طرق الدفع'),
+          ('faq', 'أسئلة بتتكرر', 'السؤال وإجابته، زي ما زباينك بيسألوا'),
+        ])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: CardBox(
+              onTap: () => _open(0, tpl: t.$1),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(t.$2, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Text(t.$3, style: TextStyle(color: s.muted, fontSize: 12.5)),
+                  ]),
+                ),
+                Icon(Icons.chevron_left_rounded, color: s.muted),
+              ]),
+            ),
+          ),
+      ]),
+      Panel(title: 'إزاي تكتب داتا المساعد يفهمها ويرد منها صح؟', children: [
+        dot('اكتب تفاصيل كل منتج. إحنا مش بنحفظ صور منتجاتك، حتى لو جوه الملف: المساعد بيعرف المنتج من الوصف اللي بتكتبه. فلما زبون يبعت صورة ويسأل «بكام؟»، بيقارن الصورة بالوصف ده.'),
+        ex(false, '✗ كده مش كفاية', 'فستان أسود – 350 ج'),
+        ex(true, '✓ كده المساعد يلاقيه على طول', 'كود 105 · فستان «ليلى» · 350 ج.م\nفستان سواريه أسود طويل، كُم شيفون طويل، حزام دهبي على الوسط، قماش كريب.\nالمقاسات: S – M – L – XL · الألوان: أسود، كحلي'),
+        const SizedBox(height: 10),
+        dot('في Excel خلّي لكل حاجة عمود: الكود · الاسم · السعر · الوصف · المقاسات · الألوان.'),
+        dot('اكتب الكود على صور منتجاتك في الستوري والبوستات: لو زبون بعتلك سكرين شوت منها، المساعد بيقرا الكود من الصورة ويعرف المنتج على طول.'),
+        dot('سمّي كل ملف ونص اسم واضح بيقول اللي جواه، زي «أسعار المنتجات - ديسمبر 2026» أو «الشحن والاسترجاع»، مش «file1.pdf» أو «مستند جديد».'),
+        dot('المعلومة الواحدة في مكان واحد. لو السعر اتغير، عدّل النص القديم، أو دوس «نسخة جديدة» جنب الملف، بدل ما تضيف نسخة جنبه. ولو نفس المعلومة اتكتبت بقيمتين، هتلاقيها في «أسئلة» عشان تقول الصح.'),
+        dot('اكتب المفيد بس. كل ما الداتا تكبر، كل رد بياخد من رسايلك أكتر.'),
+      ]),
+      Panel(title: 'تضيف الداتا منين؟', children: [
+        dot('ارفع ملف: PDF أو Word أو Excel أو CSV أو TXT، لحد 10 ميجا. ولو الملف أصله Excel أو Word، ارفعه هو بدل الـ PDF: بيتقري كله في ساعتها.'),
+        dot('اكتب نص بنفسك، أو ابدأ من نموذج جاهز.'),
+        // files sent to Sellybot's own WhatsApp go in by themselves (OwnerFiles.cs); its card left the page (the user, 2026-12-27)
+        if (me.s('filesWa').isNotEmpty) ...[
+          dot('ابعتها على واتساب Sellybot: Excel أو PDF أو Word أو نص، من رقمك اللي سجّلت بيه. بيسألك تتضاف هنا بس ولا منتجاتها تترفع على «متجري» كمان، وبيوصلك رد بالنتيجة.'),
+          Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                  onPressed: () => openWhatsApp(context, me.s('filesWa'), me.s('filesText').isNotEmpty ? me.s('filesText') : 'عايز أبعت ملفات لمساعد متجري «${me.s('name')}»'),
+                  child: const Text('ابعتها على الواتساب'))),
+        ],
+        Align(alignment: AlignmentDirectional.centerStart, child: FilledButton(onPressed: _addSheet, child: const Text('ضيف داتا دلوقتي'))),
+      ]),
+      Panel(title: 'المساعد بيتعلم منك إزاي؟', sub: 'مابيتعلمش لوحده من المحادثات: بيتعلم منك انت، وبعد ما توافق.', children: [
+        step(1, 'زبون سأل حاجة مش في داتاك', 'المساعد بيقوله هيتأكدله، والسؤال بيظهرلك في «أسئلة» ومعاه مين سأل. تكتب الإجابة مرة واحدة، ومن ساعتها بيرد بيها على كل الزباين.'),
+        step(2, 'رديت بنفسك على زبون، أو صحّحت كلام المساعد', 'ردّك بيظهرلك هناك مكتوب جاهز: راجعه، وعدّله لو حابب، ودوس «احفظها للمساعد».'),
+        step(3, 'رد مش عاجبك في «محادثاتي»', 'تحت كل رد من المساعد فيه «الرد ده غلط؟»: اكتب الصح ويتحفظ على طول. ولو حد من فريقك صحّح، تصحيحه بيستنى موافقتك.'),
+        step(4, 'لما الأسئلة تتجمع', 'لو بقى فيه 3 أسئلة أو أكتر مستنياك، بيوصلك تنبيه على الواتساب وفي الإشعارات.'),
+        Note('مفيش حاجة بتتحفظ للمساعد من غير موافقتك، ومعلومات متجرك مابتروحش لأي متجر تاني.', color: s.ok),
+        Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => pfGo(context, 'ask'), child: const Text('أسئلة مستنية ردّك ←'))),
+      ]),
+      Panel(title: 'استفيد من «إعدادات المساعد»', sub: '«علّم مساعدك» بيقول للمساعد يعرف إيه. و«إعدادات المساعد» بتقوله يتكلم إزاي.', children: [
+        sub('تعليمات إضافية للمساعد', [
+          Text('هنا تقوله أسلوبه وقواعده: يتكلم إزاي، يعمل إيه، ومايقولش إيه. سطر لكل قاعدة، واكتبها زي ما بتكلّم موظف جديد عندك.', style: p),
+          ex(true, '✓ أمثلة كويسة', 'ردودك قصيرة وبالمصري.\nزباينا ستات: كلّمهم بصيغة المؤنث.\nلو الزبون محتار بين منتجين، رشّحله الأغلى وقوله ليه.\nماتديش خصم من عندك، ولو حد طلب خصم قوله إنك هتسأل صاحب المتجر.'),
+          ex(false, '✗ مكانها مش هنا', 'الأسعار والشحن ومواعيد الشغل: دي داتا، مكانها «ملفاتك»، عشان المعلومة ماتتكتبش في مكانين وبقيمتين.'),
+        ]),
+        sub('أسئلة مقترحة للزبون', [
+          Text('لحد 4 أسئلة، بتظهر للزبون أزرار تحت أول رسالة في الشات على موقعك ولينك الشات: يدوس بدل ما يكتب، فيبدأ يسأل أسرع.', style: p),
+          const SizedBox(height: 6),
+          dot('اختار أكتر حاجات زباينك بيسألوا عليها، زي «التوصيل لإسكندرية بكام؟» أو «المقاس L متاح؟».'),
+          dot('مش عارف تكتب إيه؟ دوس «اقترحلي من معلوماتك» ويكتبهالك من داتاك.'),
+          dot('مهم: إجابة كل سؤال لازم تكون في «ملفاتك»، وإلا هيقول للزبون إنه هيتأكدله.'),
+        ]),
+        sub('اسمه ورسالة الترحيب', [
+          Text('سيب اسم المساعد فاضي ويتكلم باسم متجرك، أو اكتب اسم (زي «سارة») ويعرّف نفسه بيه. ورسالة الترحيب هي أول حاجة الزبون بيشوفها لما يفتح الشات على موقعك أو لينك الشات (مش بتتبعت على الواتساب والماسنجر): خليها قصيرة، وقول فيها بتبيع إيه وأهم حاجة عندك، زي «التوصيل لكل المحافظات».', style: p),
+        ]),
+        sub('لما ترد بنفسك', [
+          Text('لو رديت على زبون بإيدك، المساعد بيسيبلك المحادثة دي المدة اللي تختارها في «لما ترد بنفسك، المساعد يسكت قد إيه؟»، عشان مايدخلش في كلامك. ولو كان ردّك إجابة لسؤال، بيظهرلك في «أسئلة» عشان تحفظه للمساعد.', style: p),
+        ]),
+        Align(alignment: AlignmentDirectional.centerStart, child: FilledButton(onPressed: () => context.push('/m/assistant'), child: const Text('افتح إعدادات المساعد'))),
+      ]),
+      Panel(title: 'جرّبه بنفسك', children: [
+        dot('أي إضافة أو تعديل بيوصل للمساعد من الرسالة اللي بعدها.'),
+        dot('اسأله زي ما زبونك هيسأله: عن سعر منتج، أو التوصيل لمحافظتك. لو رد غلط، صلّح المعلومة هنا وجرّب تاني.'),
+        Align(alignment: AlignmentDirectional.centerStart, child: FilledButton(onPressed: () => openUrl(context, chatLink()), child: const Text('جرّب مساعدك'))),
+        Text('أي سؤال بتسأله بيتحسب من رسايلك.', style: TextStyle(color: s.muted, fontSize: 12)),
+      ]),
+    ];
+  }
 
   /// a linked store: its products are on its own screen now («🔗 ربط بحساباتك»), and the files win when both say something
   Widget? _linked(BuildContext context, Json me, int shop, int eo, int wc) {
@@ -277,18 +525,18 @@ class _DataBodyState extends State<DataBody> {
             style: TextStyle(color: s.muted, fontSize: 13, height: 1.6)),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          if (sh || shop > 0) OutlinedButton(onPressed: () => context.push('/m/shopify'), child: Text('🛍️ Shopify${n(shop)} ←')),
-          if (e || eo > 0) OutlinedButton(onPressed: () => context.push('/m/easyorders'), child: Text('🟢 EasyOrders${n(eo)} ←')),
-          if (w || wc > 0) OutlinedButton(onPressed: () => context.push('/m/woocommerce'), child: Text('🟣 WooCommerce${n(wc)} ←')),
-          if (z) OutlinedButton(onPressed: () => context.push('/m/zid'), child: const Text('🛍️ Zid ←')),
+          if (sh || shop > 0) OutlinedButton(onPressed: () => context.push('/m/shopify'), child: Text('Shopify${n(shop)} ←')),
+          if (e || eo > 0) OutlinedButton(onPressed: () => context.push('/m/easyorders'), child: Text('EasyOrders${n(eo)} ←')),
+          if (w || wc > 0) OutlinedButton(onPressed: () => context.push('/m/woocommerce'), child: Text('WooCommerce${n(wc)} ←')),
+          if (z) OutlinedButton(onPressed: () => context.push('/m/zid'), child: const Text('Zid ←')),
           if (sa) OutlinedButton(onPressed: () => context.push('/m/salla'), child: const Text('سلة ←')),
         ]),
       ]),
     );
   }
 
-  /// one of the two ways in: a card with its icon, name and line
-  Widget _way(BuildContext context, String icon, String title, String sub, List<Widget> children) {
+  /// one of the two ways in: a card with its line icon, name and line
+  Widget _way(BuildContext context, IconData icon, String title, String sub, List<Widget> children) {
     final s = Sb.of(context);
     return Container(
       padding: const EdgeInsets.all(14),
@@ -298,7 +546,7 @@ class _DataBodyState extends State<DataBody> {
           Container(
               width: 42, height: 42, alignment: Alignment.center,
               decoration: BoxDecoration(color: s.card, borderRadius: BorderRadius.circular(13), border: Border.all(color: s.line)),
-              child: Text(icon, style: const TextStyle(fontSize: 20))),
+              child: Icon(icon, color: s.brand, size: 21)),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -313,72 +561,34 @@ class _DataBodyState extends State<DataBody> {
     );
   }
 
-  Widget _add(BuildContext context, Json me) {
-    final s = Sb.of(context);
-    final files = Me.I.can('files');
-    final kn = me.m('knowledge');
-    final dpct = kn.n('maxChars') > 0 ? (kn.n('chars') * 100 / kn.n('maxChars')).round().clamp(0, 100) : 0;
-    return Panel(
-      title: '➕ ضيف داتا جديدة',
-      sub: 'اختار طريقة: ارفع ملف عندك، أو اكتب المعلومة بنفسك.',
-      children: [
-        Row(children: [
-          Text('حجم الداتا ', style: TextStyle(color: s.muted, fontSize: 13)),
-          Text(kn.n('chars') <= 0 ? 'لسه فاضية' : kn.n('chars') <= 40000 ? 'صغيرة' : kn.n('chars') <= 150000 ? 'متوسطة' : 'كبيرة', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-          Expanded(child: Text(' (${fmtSize(kn.n('chars'))} من ${fmtSize(kn.n('maxChars'))})', style: TextStyle(color: s.muted, fontSize: 13))),
-        ]),
-        Text('الداتا الأكبر بتخلّي كل رد ياخد من رسايلك أكتر.', style: TextStyle(color: s.muted, fontSize: 12)),
-        UsageBar(dpct.toDouble()),
-        const SizedBox(height: 4),
-        _way(context, '📎', 'ارفع ملف',
-            files ? 'TXT · CSV · PDF · Word (.docx) · Excel (.xlsx) — لحد 10 ميجا، من ملفات الموبايل أو iCloud أو Drive' : 'TXT · CSV — لحد 10 ميجا، من ملفات الموبايل أو iCloud أو Drive', [
-          Field(upTitle, 'اسم واضح للملف (اختياري)', hint: 'مثلًا: كتالوج المنتجات والأسعار 2026', maxLength: 200, helper: 'لو فاضي هنستخدم اسم الملف'),
-          FilledButton.icon(onPressed: uploading ? null : _upload, icon: const Icon(Icons.attach_file_rounded), label: const Text('اختار ملف')),
-          if (uploading) ...[const SizedBox(height: 8), LinearProgressIndicator(value: progress != null && progress! < 1 ? progress : null)],
-          Text('🚚 عندك ملف شحنات من شركة شحن مش مربوطة معانا (زي Hashtag Express)؟ ارفعه هنا زي ما نزّلته منها: المساعد هيرد منه على «الأوردر بتاعي فين؟» برقم البوليصة وحالة الشحنة، لصاحب الشحنة بس، ومش هيتحط في معلوماته.', style: TextStyle(color: s.muted, fontSize: 12, height: 1.5)),
-          if (upMsg.isNotEmpty) ...[const SizedBox(height: 8), Msg(upMsg, ok: upOk)],
-          if (upDone)
-            Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => pfGo(context, 'items'), child: const Text('📁 شوفه في «ملفاتك» ←'))),
-        ]),
-        _way(context, '✍️', 'اكتب نص', 'معلومة مش في ملف؟ اكتبها بنفسك، أو ابدأ من نموذج جاهز.', [
-          FilledButton.tonal(onPressed: () => _open(0), child: const Text('✍️ اكتب نص جديد')),
-          const SizedBox(height: 10),
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final t in _tpls.entries) ActionChip(label: Text(t.value.$1), onPressed: () => _open(0, tpl: t.key)),
-          ]),
-        ]),
-        const Expand(
-          title: '💡 إزاي تكتب داتا المساعد يفهمها ويرد منها صح؟',
-          child: Text('📝 اكتب تفاصيل كل منتج: إحنا مش بنحفظ صور منتجاتك، حتى لو جوه الملف. المساعد بيعرف منتجاتك من الوصف اللي انت بتكتبه بس، فلما زبون يبعت صورة منتج ويسأل «بكام؟»، المساعد بيقارن الصورة بالوصف ده.\n'
-              'كل ما تكتب لكل منتج الكود والاسم والسعر وشكله (اللون، الخامة، أي تفصيلة مميزة) والمقاسات والألوان المتاحة، كل ما المساعد يلاقي المنتج الصح أسرع ويرد صح.\n\n'
-              '❌ كده مش كفاية: فستان أسود – 350 ج\n'
-              '✅ كده المساعد يلاقيه على طول: كود 105 · فستان «ليلى» · 350 ج.م. فستان سواريه أسود طويل، كُم شيفون طويل، حزام دهبي على الوسط، قماش كريب. المقاسات: S – M – L – XL · الألوان: أسود، كحلي\n\n'
-              'في Excel خلّي لكل حاجة عمود: الكود · الاسم · السعر · الوصف · المقاسات · الألوان.\n'
-              '💡 اكتب نفس الكود على صور المنتجات اللي بتنزّلها في الستوري والبوستات. لو زبون بعتلك سكرين شوت منها على الواتساب، المساعد بيقرا الكود من الصورة ويعرف المنتج على طول.\n\n'
-              '🏷️ سمّي كل ملف ونص اسم واضح بيوصف اللي جواه، مثلًا "أسعار منتجات التنظيف - نوفمبر 2026" أو "سياسة الشحن والاسترجاع" بدل "file1.pdf" أو "مستند جديد". ولو المعلومة اتغيرت، عدّل الملف القديم بدل ما ترفع نسخة جديدة جنبه.',
-              style: TextStyle(height: 1.6, fontSize: 13.5)),
-        ),
-      ],
-    );
-  }
-
+  /// one row of «ملفاتك» (the web's table row): a line icon, the name, what it is · its size · its last change, and its buttons
   Widget _item(BuildContext context, Json it) {
     final s = Sb.of(context);
-    final type = it.s('type'), synced = _synced(type);
+    final text = it.s('type') == 'text';
     return CardBox(
       onTap: () => _open(it.i('id')),
       child: Row(children: [
-        Text(_icon[type] ?? '📄', style: const TextStyle(fontSize: 22)),
+        Container(
+            width: 36, height: 36, alignment: Alignment.center,
+            decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(10)),
+            child: Icon(text ? Icons.edit_outlined : Icons.description_outlined, size: 18, color: s.muted)),
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(it.s('title'), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-            if (!synced && vagueName(it.s('title'))) Padding(padding: const EdgeInsets.only(top: 3), child: Pill('⚠️ غيّر الاسم لاسم أوضح', color: s.warn)),
-            Text('${fmt(it.i('chars'))} حرف · ${it.s('fileName').isNotEmpty ? '${it.s('fileName')} · ' : ''}${synced ? 'اتحدثت ' : 'آخر تعديل '}${it.s('updated')}',
+            if (vagueName(it.s('title'))) Padding(padding: const EdgeInsets.only(top: 3), child: Pill('⚠️ غيّر الاسم لاسم أوضح', color: s.warn)),
+            Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: '${_kind(it)} · ${fmt(it.i('chars'))} حرف · '),
+                  TextSpan(text: it.s('updated'), style: const TextStyle(fontFamily: 'Plex')),
+                ]),
+                textDirection: TextDirection.rtl,
                 style: TextStyle(color: s.muted, fontSize: 12.5)),
           ]),
         ),
-        Text(synced ? 'عرض' : 'عرض / تعديل', style: TextStyle(color: s.brand, fontSize: 13)),
+        if (it.s('fileName').isNotEmpty)
+          IconButton(tooltip: 'نسخة جديدة مكان الملف ده', onPressed: uploading ? null : () => _replace(it), icon: Icon(Icons.sync_rounded, color: s.muted, size: 20)),
+        Text('فتح', style: TextStyle(color: s.brand, fontSize: 13)),
       ]),
     );
   }
@@ -929,7 +1139,7 @@ class _SyncedPartsState extends State<SyncedParts> {
         card: (context, it) => CardBox(
           onTap: () => context.push('/m/data/${it.i('id')}'),
           child: Row(children: [
-            Text(_icon[it.s('type')] ?? '📄', style: const TextStyle(fontSize: 22)),
+            Icon(Icons.storefront_outlined, size: 20, color: s.muted),
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
