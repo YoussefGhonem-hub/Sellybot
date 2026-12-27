@@ -67,6 +67,9 @@ namespace RiwaqChat
             sb.Append("لو بيشتكي إن ربط الواتساب مش شغال أو فشل، أو إن المساعد مش بيرد (حتى لو بعتلك رسالة زبون محوّلة أو صورتها وسأل «ليه مفيش رد؟»)، أو حاجة في حسابه واقفة: ابدأ بالسبب اللي فوق (🔒 أو ⛔ أو ⚠️) ")
               .Append("وقوله بوضوح إيه اللي خلص ويوم إيه، وإزاي يحلّه باللينك، قبل أي خطوات ربط. ماتطلبش منه يجرّب الخطوات تاني والسبب إن اشتراكه خلص. ")
               .Append("ولو باقته قرّبت تخلص (⏳) بلّغه. ولو كل حاجة شغالة (✅) كمّل بخطوات الحل العادية. ماتقولش أي حاجة عن حسابه مش مكتوبة هنا.\n")
+              // 2026-12-27, store 273: the number was off from 24 to 27 Dec; «فيه حد بعتلي ومارّدش» got «غالبًا المساعد متوقف»
+              .Append("لو قال إن زبون بعتله ومحدش رد عليه وكل حاجة شغالة دلوقتي: الرسايل اللي وصلت والرقم مفصول أو الحساب مقفول أو الرصيد خالص مابتوصلش للمساعد خالص، ومش هيرد عليها بعدين، فيرد عليها هو بنفسه. ")
+              .Append("قوله ده لو حسابه كان مقفول أو الرقم كان مفصول قريب، وماتخمّنش إن المساعد متوقف من غير ما يكون مكتوب فوق 🔕.\n")
               .Append("لو سأل عن ربط متجره (Shopify أو EasyOrders أو WooCommerce) أو الفقاعة على متجره أو المنتجات أو الأوردرات: ابدأ من سطر 🛍️ اللي فوق. ")
               .Append("لو متربط، ماتديهوش خطوات الربط من الأول: قوله إنه متربط وإيه اللي اتسحب، ووجّهه للي فاضل بس (الكود في متجره، تاب «المنتجات»، تتبع الأوردرات وتأكيدها على واتساب) بلينك التاب ده بالظبط من اللي فوق، مش https://sellybot.online/dashboard.html لوحده. ")
               .Append("وماتطلبش منه لينك متجره لو مكتوب فوق، أو لو هيتعرف لوحده.\n");
@@ -96,6 +99,7 @@ namespace RiwaqChat
                     sb.Append("  - 🔒 الحساب مقفول: باقة «").Append(s.PlanName ?? "").Append("» خلصت يوم ").Append(ShopRent.When(s.PlanEndsAt.Value))
                       .Append(". ربط الواتساب ورد المساعد واقفين لحد ما يجددها من «💎 باقتي» والإدارة توافق على التحويل: ").Append(PlanLink).Append("\n");
                 Pending(c, s, sb);
+                Rules(s, sb);
                 sb.Append(TrialCalls.NoteFor(c, s));
                 return sb.ToString();
             }
@@ -167,6 +171,7 @@ namespace RiwaqChat
                   .Append(Billing.OnTrial(s) ? "يشترك في باقة" : s.PoolFrom.HasValue ? "يشترك في باقة جديدة (بتبدأ فورًا برصيدها كامل) أو يزوّد رسايل" : "يزوّد الرصيد أو يبدأ الشهر الجاي").Append(" من «💎 باقتي»: ").Append(PlanLink).Append("\n");
             Links(c, s, sb);
             Pending(c, s, sb);
+            Rules(s, sb);
             sb.Append(TrialCalls.NoteFor(c, s));   // «ظبطهولي» asked, nobody called yet
             return sb.ToString();
         }
@@ -238,15 +243,55 @@ namespace RiwaqChat
                  + "، «الطلبات والواتساب» " + Dash + page + "/orders، «معلومات» " + Dash + page + "/info";
         }
 
-        // a request the admin hasn't decided yet: the transfer is being checked
+        // a request the admin hasn't decided yet: the transfer is being checked. With its own amount (2026-12-27, store 273: «انا حولت
+        // 450» got «سعر الباقة 550 والتحويل 450، الإدارة هتتأكد من الفرق», when 450 was «الاقتصادية» less the app's gift code 100)
         static void Pending(SqlConnection c, StoreInfo s, StringBuilder sb)
         {
-            using (var cmd = Db.Cmd(c, "SELECT TOP 1 PlanName, Kind, CreatedAt FROM dbo.PlanRequests WHERE StoreId=@s AND Status='pending' ORDER BY Id DESC", "@s", s.Id))
+            string kind, plan; DateTime at; decimal amount, coupon, invite; bool appGift;
+            using (var cmd = Db.Cmd(c, "SELECT TOP 1 PlanName, Kind, CreatedAt, AmountEgp, CouponEgp, CouponApp, RefEgp FROM dbo.PlanRequests WHERE StoreId=@s AND Status='pending' ORDER BY Id DESC", "@s", s.Id))
             using (var r = cmd.ExecuteReader())
-                if (r.Read())
-                    sb.Append("  - 🕐 عنده طلب ").Append((r["Kind"] as string) == "topup" ? "رصيد زيادة" : "باقة «" + (r["PlanName"] as string ?? "") + "»")
-                      .Append(" مستني موافقة الإدارة من ").Append(ShopRent.When(DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc)))
-                      .Append(": الإدارة بتراجع التحويل وتوافق، وبعدها بيشتغل لوحده. لو عدّى يوم شغل من غير موافقة افتحله تذكرة.\n");
+            {
+                if (!r.Read()) return;
+                kind = r["Kind"] as string; plan = r["PlanName"] as string ?? ""; at = DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc);
+                amount = r["AmountEgp"] == DBNull.Value ? 0 : Convert.ToDecimal(r["AmountEgp"]);
+                coupon = r["CouponEgp"] == DBNull.Value ? 0 : Convert.ToDecimal(r["CouponEgp"]); appGift = r["CouponApp"] != DBNull.Value;
+                invite = r["RefEgp"] == DBNull.Value ? 0 : Convert.ToDecimal(r["RefEgp"]);
+            }
+            sb.Append("  - 🕐 عنده طلب ").Append(kind == "topup" ? "رصيد زيادة" : "باقة «" + plan + "»").Append(" مستني موافقة الإدارة من ").Append(ShopRent.When(at)).Append(".");
+            if (amount > 0)
+            {
+                bool usd = Money.Foreign(c, s); decimal rate = usd ? Money.Rate(c) : 1;
+                Func<decimal, string> money = v => usd ? Money.Usd(v, rate).ToString("#,0", System.Globalization.CultureInfo.InvariantCulture) + " دولار"
+                                                       : v.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture) + " ج.م";
+                var off = new List<string>();
+                if (coupon > 0) off.Add((appGift ? "كود هدية الأبلكيشن " : "الكوبون ") + money(coupon));
+                if (invite > 0) off.Add("خصم «دعوة تاجر» " + money(invite));
+                sb.Append(" مبلغ الطلب ده ").Append(money(amount)).Append(off.Count > 0 ? " بعد " + string.Join(" و", off) : "")
+                  .Append(": ده المبلغ الصح اللي يحوّله. لو قال إنه حوّله، ماتقارنوش بسعر الباقة في الأسعار وماتقولش إن فيه فرق.");
+            }
+            sb.Append(" الإدارة بتراجع التحويل وتوافق، وبعدها بيشتغل لوحده. لو عدّى يوم شغل من غير موافقة افتحله تذكرة.\n");
+        }
+
+        // The end of his assistant's instructions as saved now (2026-12-27, store 273: سيلّي said «اتضافت القاعدة», then hours later
+        // «ماحفظتهاش فعلًا» although add_rule had saved it: the chat's history keeps the words, not the tool's answer, so it doubted
+        // itself). add_rule puts a new rule at the end, so the last lines show what was really kept.
+        internal const int RulesChars = 900;
+        internal static void Rules(StoreInfo s, StringBuilder sb)
+        {
+            var ins = (s.Instructions ?? "").Trim();
+            if (ins.Length == 0) { sb.Append("  - 📝 تعليمات مساعده فاضية: مفيش أي قاعدة محفوظة لمساعد متجره.\n"); return; }
+            var lines = ins.Replace("\r\n", "\n").Split('\n').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
+            var tail = new List<string>(); int len = 0;
+            for (int i = lines.Count - 1; i >= 0; i--)
+            {
+                var l = lines[i].Length > RulesChars ? "…" + lines[i].Substring(lines[i].Length - RulesChars) : lines[i];
+                if (tail.Count > 0 && len + l.Length > RulesChars) break;
+                tail.Insert(0, l); len += l.Length + 1;
+            }
+            sb.Append("  - 📝 آخر سطور في تعليمات مساعد متجره، زي ما هي محفوظة دلوقتي").Append(tail.Count < lines.Count ? " (قبلها " + (lines.Count - tail.Count) + " سطر تاني)" : "")
+              .Append(":\n«").Append(string.Join("\n", tail)).Append("»\n")
+              .Append("    القاعدة اللي اتضافت بـ add_rule بتبقى في الآخر هنا. لو قلت قبل كده إن قاعدة اتضافت وهي موجودة هنا، يبقى اتحفظت فعلًا: ماتقولش أبدًا إنك ماحفظتهاش. ")
+              .Append("ولو قاعدة قلت إنها اتضافت مش موجودة هنا، احفظها تاني بـ add_rule من غير ما تسأله (إلا لو هو طلب يشيلها).\n");
         }
     }
 }
