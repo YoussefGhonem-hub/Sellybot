@@ -283,7 +283,7 @@ const openRow = () => { const r = Q("#st .khhero.shut"); if (!r) return; if (sti
 /* the countdown: from the end the owner set on the offer, each second; at the end it stops at zero and the band goes on the next drawing */
 const tick = () => { const L = QA("#st .khcd[data-u]"); if (!L.length) return; const now = Date.now() / 1000; L.forEach(e => { let s = Math.max(0, Math.floor(+e.dataset.u - now)); const v = { d: Math.floor(s / 86400), h: Math.floor(s % 86400 / 3600), m: Math.floor(s % 3600 / 60), s: s % 60 }; QA("b[data-k]", e).forEach(b => { const x = String(v[b.dataset.k]).padStart(2, "0"); if (b.textContent !== x) b.textContent = x; }); if (s <= 0 && !e.dataset.end) { e.dataset.end = 1; setTimeout(() => { if (S.view === "home") R(true); }, 1500); } }); };
 const ann = () => {
-  const a = Q("#st .annb:not(.vac):not(.khan)"); if (!a) return; const L = (a.textContent || "").split(/\s*[|•]\s*/).map(s => s.trim()).filter(Boolean); a.classList.add("khan"); if (L.length < 2) return;
+  const a = Q("#st .annb:not(.vac):not(.seab):not(.khan)"); if (!a) return; const L = (a.textContent || "").split(/\s*[|•]\s*/).map(s => s.trim()).filter(Boolean); a.classList.add("khan"); if (L.length < 2) return;
   a.innerHTML = `<span class="khat" aria-hidden="true">${L.map((s, i) => `<span${i ? "" : ' class="on"'}>${esc(s)}</span>`).join("")}</span><span class="sr">${esc(L.join(" · "))}</span>`;
   if (!ann.t) ann.t = setInterval(() => { if (still() || document.visibilityState !== "visible") return; const l = QA("#st .khan .khat > span"); if (l.length < 2) return; const i = l.findIndex(e => e.classList.contains("on")); l.forEach(e => e.classList.remove("on")); l[(i + 1) % l.length].classList.add("on"); }, 4200);
 };

@@ -317,7 +317,7 @@ const navFit = () => { const h = Q("#st .fkhd"), n = Q("#st .fknav"); if (!h || 
 const shine = () => { const r = Q("#st .fkhero.sh"); if (!r) return; if (still()) { r.classList.remove("sh"); return; } if (!SHT) SHT = Date.now(); clearTimeout(shine.t); shine.t = setTimeout(() => { const h = Q("#st .fkhero"); if (h) h.classList.remove("sh"); }, Math.max(0, 2400 - (Date.now() - SHT))); };
 /* the owner's announcement lines move along the strip (the engine's bar, made a marquee) */
 const ann = () => {
-  const a = Q("#st .annb:not(.vac):not(.fkan)"); if (!a) return; const L = (a.textContent || "").split(/\s*[|•]\s*/).map(s => s.trim()).filter(Boolean); a.classList.add("fkan"); if (O("top", true) === false || L.length < 2) return;
+  const a = Q("#st .annb:not(.vac):not(.seab):not(.fkan)"); if (!a) return; const L = (a.textContent || "").split(/\s*[|•]\s*/).map(s => s.trim()).filter(Boolean); a.classList.add("fkan"); if (O("top", true) === false || L.length < 2) return;
   const n = document.createElement("div"); n.innerHTML = mqH(L.map(esc)); const x = n.firstElementChild; if (a.tagName === "A") { a.textContent = ""; a.appendChild(x); a.classList.add("fkmqa"); } else a.replaceWith(x);
 };
 /* the countdowns on the offer cards: from the end the owner set on a timed offer or a code, each second */

@@ -311,7 +311,7 @@ let IO = null, LIDS = false;
 const railFit = () => QA("#st .khrt").forEach(r => { const f = () => { const w = r.scrollWidth - r.clientWidth, x = Math.abs(r.scrollLeft), p = r.parentNode.classList; p.toggle("fit", w <= 2); p.toggle("at0", x <= 2); p.toggle("at1", x >= w - 2); }; f(); if (!r._kh) { r._kh = 1; r.addEventListener("scroll", f, { passive: true }); } });
 const lidsIn = () => { const w = Q("#st .khld"); if (!w) return; if (LIDS || still() || !window.IntersectionObserver) { w.classList.add("on", "now"); return; } if (IO) IO.disconnect(); IO = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { LIDS = true; x.target.classList.add("on"); IO.disconnect(); } }), { root: $("sc"), rootMargin: "0px 0px -12% 0px" }); IO.observe(w); };
 const ann = () => {
-  const a = Q("#st .annb:not(.vac):not(.khan)"); if (!a) return; const L = (a.textContent || "").split(/\s*[|•]\s*/).map(s => s.trim()).filter(Boolean); a.classList.add("khan"); if (L.length < 2) return;
+  const a = Q("#st .annb:not(.vac):not(.seab):not(.khan)"); if (!a) return; const L = (a.textContent || "").split(/\s*[|•]\s*/).map(s => s.trim()).filter(Boolean); a.classList.add("khan"); if (L.length < 2) return;
   a.innerHTML = `<span class="khat" aria-hidden="true">${L.map((s, i) => `<span${i ? "" : ' class="on"'}>${esc(s)}</span>`).join("")}</span><span class="sr">${esc(L.join(" · "))}</span>`;
   if (!ann.t) ann.t = setInterval(() => { if (still() || document.visibilityState !== "visible") return; const l = QA("#st .khan .khat > span"); if (l.length < 2) return; const i = l.findIndex(e => e.classList.contains("on")); l.forEach(e => e.classList.remove("on")); l[(i + 1) % l.length].classList.add("on"); }, 4200);
 };

@@ -374,7 +374,7 @@ const navFit = () => { const h = Q("#st .hrhd"), n = Q("#st .hrnav"); if (!h || 
 const draw = () => { const r = Q("#st .hrhero.draw"); if (!r) return; if (still()) { r.classList.remove("draw"); return; } if (!DRAW) DRAW = Date.now(); clearTimeout(draw.t); draw.t = setTimeout(() => { const h = Q("#st .hrhero"); if (h) h.classList.remove("draw"); }, Math.max(0, 1900 - (Date.now() - DRAW))); };
 /* the owner's announcement lines take turns on the hi-vis strip */
 const ann = () => {
-  const a = Q("#st .annb:not(.vac):not(.hran)"); if (!a) return; const L = (a.textContent || "").split(/\s*[|•]\s*/).map(s => s.trim()).filter(Boolean); a.classList.add("hran"); if (L.length < 2) return;
+  const a = Q("#st .annb:not(.vac):not(.seab):not(.hran)"); if (!a) return; const L = (a.textContent || "").split(/\s*[|•]\s*/).map(s => s.trim()).filter(Boolean); a.classList.add("hran"); if (L.length < 2) return;
   a.innerHTML = `<span class="hrat" aria-hidden="true">${L.map((s, i) => `<span${i ? "" : ' class="on"'}>${esc(s)}</span>`).join("")}</span><span class="sr">${esc(L.join(" · "))}</span>`;
   if (!ann.t) ann.t = setInterval(() => { if (still() || document.visibilityState !== "visible") return; const l = QA("#st .hran .hrat > span"); if (l.length < 2) return; const i = l.findIndex(e => e.classList.contains("on")); l.forEach(e => e.classList.remove("on")); l[(i + 1) % l.length].classList.add("on"); }, 4200);
 };

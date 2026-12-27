@@ -293,7 +293,7 @@ const navFit = () => { const h = Q("#st .kthd"), n = Q("#st .ktnav"); if (!h || 
 let SEWN = 0;
 const sew = () => { const s = Q("#st .kthero .ktsti.draw"); if (!s) return; if (still()) { s.classList.add("done"); return; } const t = SEWN ? (Date.now() - SEWN) / 1000 : 0; if (!SEWN) SEWN = Date.now(); if (t > 2.2) { s.classList.add("done"); return; } if (t > 0) s.style.animationDelay = (0.25 - t).toFixed(2) + "s"; requestAnimationFrame(() => s.classList.add("go")); };
 const ann = () => {
-  const a = Q("#st .annb:not(.vac):not(.ktan)"); if (!a) return; const L = (a.textContent || "").split(/\s*[|•]\s*/).map(s => s.trim()).filter(Boolean); a.classList.add("ktan"); if (L.length < 2) return;
+  const a = Q("#st .annb:not(.vac):not(.seab):not(.ktan)"); if (!a) return; const L = (a.textContent || "").split(/\s*[|•]\s*/).map(s => s.trim()).filter(Boolean); a.classList.add("ktan"); if (L.length < 2) return;
   a.innerHTML = `<span class="ktat" aria-hidden="true">${L.map((s, i) => `<span${i ? "" : ' class="on"'}>${esc(s)}</span>`).join("")}</span><span class="sr">${esc(L.join(" · "))}</span>`;
   if (!ann.t) ann.t = setInterval(() => { if (still() || document.visibilityState !== "visible") return; const l = QA("#st .ktan .ktat > span"); if (l.length < 2) return; const i = l.findIndex(e => e.classList.contains("on")); l.forEach(e => e.classList.remove("on")); l[(i + 1) % l.length].classList.add("on"); }, 4200);
 };

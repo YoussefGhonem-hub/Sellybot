@@ -316,7 +316,7 @@ const toTop = () => { const e = Q("#st .lqlist"), s = $("sc"); if (e && s && e.g
 let IO = null;
 const reveal = () => { const L = QA("#st .lqrv"), k = S.view + "|" + S.arg + "|" + (S.ui.lqg || ""); if (still() || !window.IntersectionObserver || k === RV) { L.forEach(e => { e.classList.remove("lqwait"); }); return; } RV = k; if (IO) IO.disconnect(); IO = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.remove("lqwait"); x.target.classList.add("lqin"); IO.unobserve(x.target); } }), { root: $("sc"), rootMargin: "0px 0px -6% 0px" }); L.forEach(e => { const r = e.getBoundingClientRect(); if (r.top < innerHeight) e.classList.remove("lqwait"); else { e.classList.add("lqwait"); IO.observe(e); } }); };
 const ann = () => {
-  const a = Q("#st .annb:not(.vac):not(.lqan)"); if (!a) return; const L = (a.textContent || "").split(/\s*[|•]\s*/).map(s => s.trim()).filter(Boolean); a.classList.add("lqan"); if (L.length < 2) return;
+  const a = Q("#st .annb:not(.vac):not(.seab):not(.lqan)"); if (!a) return; const L = (a.textContent || "").split(/\s*[|•]\s*/).map(s => s.trim()).filter(Boolean); a.classList.add("lqan"); if (L.length < 2) return;
   a.innerHTML = `<span class="lqat" aria-hidden="true">${L.map((s, i) => `<span${i ? "" : ' class="on"'}>${esc(s)}</span>`).join("")}</span><span class="sr">${esc(L.join(" · "))}</span>`;
   if (!ann.t) ann.t = setInterval(() => { if (still() || document.visibilityState !== "visible") return; const l = QA("#st .lqan .lqat > span"); if (l.length < 2) return; const i = l.findIndex(e => e.classList.contains("on")); l.forEach(e => e.classList.remove("on")); l[(i + 1) % l.length].classList.add("on"); }, 4200);
 };

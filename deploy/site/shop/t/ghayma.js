@@ -358,7 +358,7 @@ const navFit = () => { const h = Q("#st .gmhd"), n = Q("#st .gmnav"); if (!h || 
 const drop = () => { const r = Q("#st .gmhero.drop"); if (!r) return; if (still()) { r.classList.remove("drop"); return; } if (!DROP) DROP = Date.now(); clearTimeout(drop.t); drop.t = setTimeout(() => { const h = Q("#st .gmhero"); if (h) h.classList.remove("drop"); }, Math.max(0, 1600 - (Date.now() - DROP))); };
 /* the owner's announcement lines take turns on the bar */
 const ann = () => {
-  const a = Q("#st .annb:not(.vac):not(.gman)"); if (!a) return; const L = (a.textContent || "").split(/\s*[|•]\s*/).map(s => s.trim()).filter(Boolean); a.classList.add("gman"); if (L.length < 2) return;
+  const a = Q("#st .annb:not(.vac):not(.seab):not(.gman)"); if (!a) return; const L = (a.textContent || "").split(/\s*[|•]\s*/).map(s => s.trim()).filter(Boolean); a.classList.add("gman"); if (L.length < 2) return;
   a.innerHTML = `<span class="gmat" aria-hidden="true">${L.map((s, i) => `<span${i ? "" : ' class="on"'}>${esc(s)}</span>`).join("")}</span><span class="sr">${esc(L.join(" · "))}</span>`;
   if (!ann.t) ann.t = setInterval(() => { if (still() || document.visibilityState !== "visible") return; const l = QA("#st .gman .gmat > span"); if (l.length < 2) return; const i = l.findIndex(e => e.classList.contains("on")); l.forEach(e => e.classList.remove("on")); l[(i + 1) % l.length].classList.add("on"); }, 4200);
 };
