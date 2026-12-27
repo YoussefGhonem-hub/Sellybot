@@ -149,6 +149,10 @@ namespace RiwaqChat
             if (Billing.OnTrial(s))
             {
                 var ends = Billing.TrialEnds(c, s);
+                if (Billing.TrialWaits(c, s))   // its days start at the first channel link (FreeTrial.Clock)
+                    sb.Append("  - في الفترة التجريبية، وأيامها (").Append(Billing.TrialDays(c, DateTime.SpecifyKind(s.CreatedAt, DateTimeKind.Utc))).Append(") لسه مابدأتش تتعد: بتبدأ ").Append(FreeTrial.ClockWords)
+                      .Append(" (أو لوحدها يوم ").Append(ShopRent.When(Billing.TrialClock(c, s))).Append(" لو ماربطش حاجة). شجّعه يربط أول قناة عشان يشوف المساعد بيرد على زباينه.\n");
+                else
                 sb.Append("  - ").Append(ends <= now.AddDays(PlanWarnDays) ? "⏳ " : "").Append("في الفترة التجريبية لحد ").Append(ShopRent.When(ends))
                   .Append(ends <= now.AddDays(PlanWarnDays) ? ": فكّره يختار باقة قبلها من «💎 باقتي» عشان المساعد مايقفش: " + PlanLink : "").Append(".\n");
             }

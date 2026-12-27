@@ -67,6 +67,7 @@
   function left(m) {
     if (m.plan) { var d = H.daysLeft(m.planEndsAt); return m.planExpired ? { t: e(m.plan) + " · خلص", c: "err", d: -1 } : { t: e(m.plan) + " · " + n(d) + " يوم", c: d <= 7 ? "warn" : "ok", d: d }; }
     if (m.trialStarted === false) return { t: "لسه مابدأش «المجانية»", c: "warn", d: 0 };   // a web sign-up that hasn't picked it (FreeTrial.cs)
+    if (m.trialWaits) return { t: "تجربة · مستنية أول ربط", c: "info", d: 99 };   // its days start at the first channel link (FreeTrial.Clock)
     var t = H.daysLeft(m.trialEnds);
     return t > 0 ? { t: "تجربة · " + n(t) + " يوم", c: t <= 3 ? "warn" : "info", d: t } : { t: "التجربة خلصت", c: "err", d: -1 };
   }

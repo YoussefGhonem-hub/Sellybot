@@ -27,6 +27,7 @@ namespace RiwaqChat
         public DateTime? WaUntil;          // the WhatsApp service (an add-on on any plan) runs until then (WaAccount.HasService)
         public DateTime? TrialAt;          // when the free trial started (FreeTrial.cs: null = a web sign-up that hasn't picked «المجانية» yet)
         public DateTime? TrialEndsAt;      // the admin moved its end («⏳ زوّد أيام التجربة», SuperAdmin.TrialExtend); null = TrialAt + its days
+        public DateTime? TrialClockAt;     // when the trial's days started to count: the first WhatsApp / Messenger / Instagram / Telegram link (FreeTrial.Clock); null = still waiting
         public DateTime? WaFreeUntil;      // the free WhatsApp days (WaAccount.InFree): set once, when the first number is linked
         public string WaFreeNumber;        // the number that took them: one free try per number, on any store
         public bool CoOn;                  // ordering from the chat (Shopify draft orders)
@@ -354,7 +355,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                 NextDays = r["NextDays"] is int ? (int)r["NextDays"] : 0,
                 PoolFrom = StoreApp.When(r, "PoolFrom"),
                 ParentId = ShopBrands.Parent(r),
-                TrialAt = StoreApp.When(r, "TrialAt"), TrialEndsAt = StoreApp.When(r, "TrialEndsAt"),
+                TrialAt = StoreApp.When(r, "TrialAt"), TrialEndsAt = StoreApp.When(r, "TrialEndsAt"), TrialClockAt = StoreApp.When(r, "TrialClockAt"),
                 SignedOutAt = StoreApp.When(r, "SignedOutAt"), DeleteAskedAt = StoreApp.When(r, "DeleteAskedAt"),
                 PausedAt = StoreApp.When(r, "PausedAt"), PausedBy = StoreApp.Str(r, "PausedBy"), PauseWhy = StoreApp.Str(r, "PauseWhy"),
                 BotStopAt = StoreApp.When(r, "BotStopAt"), BotStopTill = StoreApp.When(r, "BotStopTill"),

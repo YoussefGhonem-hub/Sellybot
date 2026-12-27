@@ -411,7 +411,7 @@ class _PlanScreenState extends State<PlanScreen> {
     final pct = tu.b('trial') ? (tu.i('trialUsed') * 100 / (tu.i('msgLimit') > 0 ? tu.i('msgLimit') : 500)).clamp(0, 100).round() : tu.n('pct').round();
     final red = Pill(p.s('name').isEmpty ? 'التجربة خلصت' : 'الاشتراك خلص', color: s.err);
     final status = p.s('name').isEmpty
-        ? (tu.b('trialEnded') ? red : Pill('تجربة مجانية · فاضل ${plural(tu.i('trialDaysLeft'), 'يوم واحد', 'يومين', 'أيام', 'يوم')}', color: s.info))
+        ? (tu.b('trialEnded') ? red : Pill(tu.b('trialWaits') ? 'تجربة مجانية · أيامها بتبدأ مع أول ربط' : 'تجربة مجانية · فاضل ${plural(tu.i('trialDaysLeft'), 'يوم واحد', 'يومين', 'أيام', 'يوم')}', color: s.info))
         : p.b('expired')
             ? red
             : p.m('salla').b('renews') ? Pill('شغالة · بتتجدد من سلة', color: s.ok) : Pill('شغالة · فاضل ${plural(p.i('daysLeft'), 'يوم واحد', 'يومين', 'أيام', 'يوم')}', color: s.ok);
@@ -430,6 +430,8 @@ class _PlanScreenState extends State<PlanScreen> {
             : p.b('expired') ? 'خلصت يوم ${dateAr(p.s('endsAt'))}. المساعد متوقف لحد ما تجدد.' : 'بتخلص يوم ${dateAr(p.s('endsAt'))}، وبعدها المساعد بيتوقف لحد ما تجدد.')
         : tu.b('trialEnded')
             ? 'التجربة المجانية خلصت يوم ${dateAr(tu.s('trialEnds'))}، والمساعد واقف ومش بيرد على زباينك.${noSales ? '' : ' اختار باقة من تحت ويرجع يشتغل على طول.'}'
+            : tu.b('trialWaits')
+                ? 'تجربة مجانية لمدة ${plural(tu.i('trialDays') > 0 ? tu.i('trialDays') : 3, 'يوم واحد', 'يومين', 'أيام', 'يوم')}، مرة واحدة بس، وفيها ${fmt(tu.i('msgLimit'))} رسالة. أيامها بتبدأ تتعد من أول ما تربط واتساب أو ماسنجر أو إنستجرام أو تيليجرام، عشان تشوف المساعد بيرد على زباينك بنفسك.${noSales ? '' : ' بعدها المساعد بيقف لحد ما تشترك في باقة.'}'
             : 'تجربة مجانية لمدة ${plural(tu.i('trialDays') > 0 ? tu.i('trialDays') : 7, 'يوم واحد', 'يومين', 'أيام', 'يوم')}، مرة واحدة بس: ${fmt(tu.i('msgLimit'))} رسالة لحد يوم ${dateAr(tu.s('trialEnds'))} عشان تختبر المساعد على داتا متجرك.${noSales ? '' : ' بعدها المساعد بيقف لحد ما تشترك في باقة.'}';
     final next = p.mOrNull('next');
     final trial = tu.b('trial');
@@ -508,6 +510,8 @@ class _PlanScreenState extends State<PlanScreen> {
       }
       final next = p.mOrNull('next');
       if (next != null) out.add(chip('⬇️', 'باقة ${next.s('name')} بتبدأ يوم ${dateAr(next.s('startsAt'))}', 'لحد يوم ${dateAr(next.s('endsAt'))}', null, false, const Color(0xFF64748B)));
+    } else if (tu.b('trialWaits')) {   // its days start at the first channel link
+      out.add(chip('🎁', 'التجربة ${plural(tu.i('trialDays') > 0 ? tu.i('trialDays') : 3, 'يوم واحد', 'يومين', 'أيام', 'يوم')} بتبدأ مع أول ربط', 'اربط واتساب أو ماسنجر أو إنستجرام', 100, false, Sb.of(context).brand));
     } else if (tu.s('trialEnds').isNotEmpty) {
       out.add(chip('🎁', '${tu.b('trialEnded') ? 'التجربة خلصت يوم ' : 'التجربة بتخلص يوم '}${dateAr(tu.s('trialEnds'))}',
           tu.b('trialEnded') ? (noSales ? 'المساعد واقف' : 'اختار باقة والمساعد يرجع يرد') : 'فاضل ${plural(tu.i('trialDaysLeft'), 'يوم واحد', 'يومين', 'أيام', 'يوم')} · مرة واحدة بس', tu.b('trialEnded') ? 0 : tu.i('trialDaysLeft') * 100 / (tu.i('trialDays') > 0 ? tu.i('trialDays') : 7),
@@ -579,7 +583,7 @@ class _PlanScreenState extends State<PlanScreen> {
       rows.add(row(blue, '⏳', 'التجربة المجانية بقت ${dd(t)}',
           mine > t
               ? 'حسابك اتعمل قبل التغيير، فتجربتك فضلت ${dd(mine)} زي ما اتوعدت: لحد يوم ${dateAr(tu.s('trialEnds'))}${noSales ? '.' : '، وبعدها الحساب بيتقفل لحد ما تشترك في باقة.'}'
-              : 'تجربتك ${dd(mine)} و${fmt(tu.i('msgLimit'))} رسالة، مرة واحدة بس، لحد يوم ${dateAr(tu.s('trialEnds'))}.${noSales ? '' : ' بعدها الحساب بيتقفل لحد ما تشترك في باقة.'}'));
+              : 'تجربتك ${dd(mine)} و${fmt(tu.i('msgLimit'))} رسالة، مرة واحدة بس، ${tu.b('trialWaits') ? 'وأيامها بتبدأ تتعد من أول ما تربط واتساب أو ماسنجر أو إنستجرام أو تيليجرام' : 'لحد يوم ${dateAr(tu.s('trialEnds'))}'}.${noSales ? '' : ' بعدها الحساب بيتقفل لحد ما تشترك في باقة.'}'));
     } else if (p.s('name').isEmpty && tu.b('trialEnded')) {
       rows.add(row(blue, '⏳', 'التجربة المجانية ${dd(t)}',
           'تجربتك خلصت يوم ${dateAr(tu.s('trialEnds'))}${noSales ? '.' : '، والحساب مقفول لحد ما تشترك في باقة. اشترك والمساعد يرجع يرد على زباينك أول ما الإدارة توافق.'}'));

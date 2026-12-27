@@ -196,7 +196,7 @@ namespace RiwaqChat
         {
             var s = x.S; var c = x.C;
             var store = D("name", s.Name, "chat_link", x.Origin + "/?store=" + s.Slug, "plan", s.PlanId.HasValue ? (object)(s.PlanName ?? "") : "free trial", "account_locked", Billing.Locked(c, s));
-            if (!s.PlanId.HasValue && !s.IsAdmin) store["trial_ends"] = Billing.TrialEnds(c, s).ToString("yyyy-MM-dd");
+            if (!s.PlanId.HasValue && !s.IsAdmin) { if (Billing.TrialWaits(c, s)) store["trial_starts"] = "at the first WhatsApp / Messenger / Instagram / Telegram link"; else store["trial_ends"] = Billing.TrialEnds(c, s).ToString("yyyy-MM-dd"); }
             var bot = D("assistant_name", s.BotName ?? "", "welcome", s.Welcome ?? "", "suggestions", (s.Suggestions ?? "").Split('\n').Where(z => z.Trim().Length > 0).ToArray(), "instructions", s.Instructions ?? "", "knowledge", ListKnowledge(x));
             var r = D("account", store, "assistant", bot);
             if (Shops.Visible(c, s))

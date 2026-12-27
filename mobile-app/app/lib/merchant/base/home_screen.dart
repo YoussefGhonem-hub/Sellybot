@@ -337,6 +337,9 @@ class _MHomeScreenState extends State<MHomeScreen> {
       out.add(_bar(context, '⛔', 'التجربة المجانية خلصت يوم ${date(u.s('trialEnds'))}',
           asked ? 'طلب الاشتراك وصلنا وبيتراجع، والمساعد هيرجع يرد أول ما نتأكد من الدفع.' : 'المساعد واقف ومش بيرد على زباينك. اختار باقة ويرجع يشتغل على طول.',
           asked ? 'شوف الطلب' : '💎 اختار باقة', plan, full: true, sale: true));
+    } else if (pl.s('name').isEmpty && u.b('trialWaits') && upct < 100) {   // the trial's days wait for the first channel link (the web's banner)
+      out.add(_bar(context, '⏱️', 'تجربتك المجانية لسه مابدأتش تتعد', 'أيامها الـ ${fmt(u.i('trialDays') > 0 ? u.i('trialDays') : 3)} بتبدأ من أول ما تربط واتساب أو ماسنجر أو إنستجرام أو تيليجرام. اربط دلوقتي وشوف المساعد بيرد على زباينك بنفسك.',
+          '📱 اربط الواتساب', () => context.push('/m/wa')));
     } else if (pl.s('name').isEmpty && u.b('trial') && u.i('trialDaysLeft') <= 5 && upct < 100) {
       final d = u.i('trialDaysLeft');
       out.add(_bar(context, '⏳', 'التجربة المجانية بتخلص يوم ${date(u.s('trialEnds'))}${d <= 1 ? ' (بكرة)' : ' (بعد ${fmt(d)} يوم)'}',

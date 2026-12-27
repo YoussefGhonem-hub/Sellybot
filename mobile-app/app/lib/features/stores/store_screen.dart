@@ -436,7 +436,7 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
       final te = parseIso(s.s('trialEnds'));
       final over = te != null && !te.isAfter(now);
       return 'المتجر ده مالوش باقة، فهو على التجربة المجانية: ${fmt(s.i('msgLimit'))} رسالة مرة واحدة، '
-          '${notStarted ? 'لسه مابدأهاش: بتبدأ لما يختار «المجانية» من «باقتي».' : over ? 'خلصت يوم ${date(s.s('trialEnds'))} والمساعد واقف لحد ما يشترك.' : 'لحد يوم ${date(s.s('trialEnds'))}.'} (استخدم الشهر ده ${fmt(s.i('messages'))})';
+          '${notStarted ? 'لسه مابدأهاش: بتبدأ لما يختار «المجانية» من «باقتي».' : over ? 'خلصت يوم ${date(s.s('trialEnds'))} والمساعد واقف لحد ما يشترك.' : s.b('trialWaits') ? 'شغالة، وأيامها لسه مابدأتش: بتبدأ مع أول ربط واتساب أو ماسنجر أو إنستجرام أو تيليجرام.' : 'لحد يوم ${date(s.s('trialEnds'))}.'} (استخدم الشهر ده ${fmt(s.i('messages'))})';
     }
 
     // «⏳ زوّد التجربة»: a trial that started, on a merchant's main store (a second store has no trial of its own)

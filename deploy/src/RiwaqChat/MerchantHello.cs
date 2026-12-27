@@ -83,9 +83,23 @@ IF OBJECT_ID('dbo.MerchantHellos') IS NULL
             return "\n\n⚠️ بس المساعد لسه مايعرفش حاجة عن متجرك، فمش هيعرف يقول لزباينك أسعار ولا منتجات. ابعتلي هنا ملف أسعارك أو منتجاتك (Excel أو PDF أو Word) وهيتضاف على طول، أو ضيفها من «🎓 علّم مساعدك»:\nhttps://sellybot.online/dashboard.html#data";
         }
 
+        // the first channel's hello says the trial's days start now, and until when (FreeTrial.Clock); a later channel's doesn't
+        static string Clock(SqlConnection c, StoreInfo st, string kind)
+        {
+            if (kind != "wa" && kind != "fb" && kind != "ig" && kind != "tg") return "";
+            if (!Billing.OnTrial(st) || !st.TrialClockAt.HasValue || st.TrialEndsAt.HasValue || st.TrialClockAt.Value < DateTime.UtcNow.AddMinutes(-15)) return "";
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.MerchantHellos WHERE StoreId=@s AND Kind IN ('wa', 'fb', 'ig', 'tg')", "@s", st.Id))
+                if ((int)cmd.ExecuteScalar() > 1) return "";
+            int days = Billing.TrialDays(c, DateTime.SpecifyKind(st.CreatedAt, DateTimeKind.Utc));
+            return "\n\n⏱️ تجربتك المجانية (" + (days == 1 ? "يوم" : days == 2 ? "يومين" : days + " أيام") + ") ابتدت تتعد من دلوقتي، لحد " + PlanTell.Day(Billing.TrialEnds(c, st)) + ".";
+        }
+
         // the link happened: the message goes in the background (a few seconds later, after the page's own answer)
         public static void Fire(int storeId, string kind)
         {
+            // the first channel link starts the free trial's days (FreeTrial.Clock, 2026-12-27), whatever happens to the message
+            if (kind == "wa" || kind == "fb" || kind == "ig" || kind == "tg")
+                try { using (var c = Db.Open()) FreeTrial.Clock(c, storeId); } catch (Exception ex) { Log.Error(ex); }
             if (Of(kind) == null || !Web.Allow("hello:" + storeId + ":" + kind, 1, TimeSpan.FromMinutes(10))) return;
             try { HostingEnvironment.QueueBackgroundWorkItem(ct => Send(storeId, kind)); }
             catch (Exception ex) { Log.Error(ex); }   // outside a hosted request (tests): nothing is sent
@@ -109,7 +123,7 @@ IF OBJECT_ID('dbo.MerchantHellos') IS NULL
                     var phone = Offers.Norm(st.OwnerPhone);
                     string why = site == null ? "متجر Sellybot نفسه مش موجود" : phone == null ? "الرقم مش مظبوط" : null;
                     if (why == null && WaOptOut.Has(c, site.Id, phone)) why = "الرقم ده بعت «وقف» لرقم Sellybot";
-                    if (why == null) why = await WaNotify.ToCustomer(c, site, phone, Body(c, k, st.Name) + NoData(c, st, kind), "sb-hello-" + kind + "-" + storeId);
+                    if (why == null) why = await WaNotify.ToCustomer(c, site, phone, Body(c, k, st.Name) + NoData(c, st, kind) + Clock(c, st, kind), "sb-hello-" + kind + "-" + storeId);
                     if (why != null)
                         using (var cmd = Db.Cmd(c, "UPDATE dbo.MerchantHellos SET Note=@n WHERE StoreId=@s AND Kind=@k", "@n", why.Length > 300 ? why.Substring(0, 300) : why, "@s", storeId, "@k", kind)) cmd.ExecuteNonQuery();
                 }

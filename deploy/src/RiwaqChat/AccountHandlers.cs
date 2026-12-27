@@ -290,6 +290,7 @@ namespace RiwaqChat
                         Web.SignIn(ctx, id);
                         MerchantReach.Login(ctx, c, id);   // the first day of «📈 نشاط التجار»
                         MerchantReach.Welcome(id);         // the welcome on WhatsApp, in the background: it never holds or breaks the sign-up
+                        SignupAlert.Fire(id, web ? "web" : "app");   // the team: «حساب جديد», call within the hour (SignupAlert.cs)
                         var made = StoreApp.WithDevice(c, id, b, Me.Describe(c, Db.StoreById(c, id)));
                         if (ads != null) made["ads"] = ads;
                         Web.Json(res, 200, made);

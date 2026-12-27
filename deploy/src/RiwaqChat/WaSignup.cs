@@ -399,7 +399,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
                         // the id made at the name, taken in the meantime (or none yet): a new free one, nothing to ask
                         if (string.IsNullOrEmpty(o.Slug) || Db.StoreBySlug(c, o.Slug) != null) o.Slug = AuthHandler.FreeSlug(c, o.Name);
                         int id;
-                        try { id = AuthHandler.Create(c, o.Name, o.Slug, o.Email, text, phone); }
+                        try { id = AuthHandler.Create(c, o.Name, o.Slug, o.Email, text, phone); SignupAlert.Fire(id, "wa"); }   // the team: «حساب جديد» (SignupAlert.cs)
                         catch (SqlException ex) when (ex.Number == 2627 || ex.Number == 2601)
                         {
                             // another sign-up took the id or the email in the same second: the password once more, and then a new id
@@ -416,7 +416,8 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
                         say = "✅ *حسابك اتعمل وتجربتك المجانية بدأت!*\n" +
                               "• المتجر: " + o.Name + "\n" +
                               "• لينك الشات بتاعك: https://sellybot.online/?store=" + o.Slug + "\n" +
-                              "• ادخل من هنا: " + Login + "\n  بالإيميل *" + o.Email + "* والباسورد اللي لسه كاتبه.\n\n" +
+                              "• ادخل من هنا: " + Login + "\n  بالإيميل *" + o.Email + "* والباسورد اللي لسه كاتبه.\n" +
+                              "• أيام التجربة بتبدأ تتعد " + FreeTrial.ClockWords + ".\n\n" +   // FreeTrial.Clock
                               "أول حاجة: ضيف بيانات متجرك (المنتجات والأسعار والشحن والاستبدال) عشان المساعد يرد على زباينك صح.\n" +
                               "ولو حابب امسح رسالة الباسورد من عندك. وأي سؤال اكتبهولي هنا 👋\n\n" + TrialCalls.Line;   // «ظبطهولي» (TrialCalls.cs)
                     }

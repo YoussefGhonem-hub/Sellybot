@@ -1655,7 +1655,7 @@
   // a store's share of this month: the free trial counts messages (msgLimit), a plan counts units
   function usePct(s) { return s.unlimited ? 0 : s.msgLimit > 0 ? pct(s.messages, s.msgLimit) : pct(s.used, s.limit); }
   function planPill(s) {
-    if (onFree(s)) return '<span class="pill ok">🎁 المجانية · ' + fmt(daysLeft(s.trialEnds)) + ' يوم</span>';
+    if (onFree(s)) return '<span class="pill ok">🎁 المجانية · ' + (s.trialWaits ? 'مستنية أول ربط' : fmt(daysLeft(s.trialEnds)) + ' يوم') + '</span>';
     if (!s.plan) return s.isAdmin ? '<span class="pill" style="opacity:.75">حساب أدمن</span>' : '<span class="pill">بدون باقة</span>';
     var d = daysLeft(s.planEndsAt);
     if (s.planExpired) return '<span class="pill err">' + esc(s.plan) + ' · خلص</span>';
@@ -3908,7 +3908,7 @@
           (s.next ? '<div class="r"><span>الباقة الجاية</span><b>⬇️ ' + esc(s.next.name) + ' · من ' + date(s.next.startsAt) + ' لحد ' + date(s.next.endsAt) +
             ' <button type="button" class="btn ghost sm" id="sbNextCancel">إلغاء التغيير</button></b></div>' : '') + '</div>'
           : '<div class="calc" style="margin:0 0 14px">' + (s.trial ? 'المتجر ده مالوش باقة، فهو على التجربة المجانية: ' + fmt(s.msgLimit) + ' رسالة مرة واحدة، ' +
-            (s.trialStarted === false ? '<b>لسه مابدأهاش</b>: بتبدأ لما يختار «المجانية» من «باقتي».' : s.trialEnds && new Date(s.trialEnds) <= new Date() ? '<b>خلصت يوم ' + date(s.trialEnds) + '</b> والمساعد واقف لحد ما يشترك.' : 'لحد يوم ' + date(s.trialEnds) + '.') + ' (استخدم الشهر ده ' + fmt(s.messages) + ')' +
+            (s.trialStarted === false ? '<b>لسه مابدأهاش</b>: بتبدأ لما يختار «المجانية» من «باقتي».' : s.trialEnds && new Date(s.trialEnds) <= new Date() ? '<b>خلصت يوم ' + date(s.trialEnds) + '</b> والمساعد واقف لحد ما يشترك.' : s.trialWaits ? 'شغالة، وأيامها لسه مابدأتش: بتبدأ مع أول ربط واتساب أو ماسنجر أو إنستجرام أو تيليجرام.' : 'لحد يوم ' + date(s.trialEnds) + '.') + ' (استخدم الشهر ده ' + fmt(s.messages) + ')' +
             // «⏳ زوّد أيام التجربة» (SuperAdmin.TrialExtend): more days; one that ended runs again from now. The owner hears it on WhatsApp if ticked.
             (s.trialStarted !== false && !s.parentId ? '<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center"><span>⏳ زوّد التجربة:</span>' +
               '<button type="button" class="btn ghost sm" data-trialx="1">+ يوم</button><button type="button" class="btn ghost sm" data-trialx="2">+ يومين</button><button type="button" class="btn ghost sm" data-trialx="7">+ أسبوع</button>' +

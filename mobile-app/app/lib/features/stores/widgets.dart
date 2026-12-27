@@ -20,7 +20,7 @@ bool onFreeTrial(Json s) {
 /// no end date = the plan's name only). The «المتاجر» filters follow it (stores_screen _is).
 Widget planPill(BuildContext context, Json s) {
   final c = Sb.of(context);
-  if (onFreeTrial(s)) return Pill('🎁 المجانية · ${fmt(daysLeft(s.s('trialEnds')) ?? 0)} يوم', color: c.ok);
+  if (onFreeTrial(s)) return Pill(s.b('trialWaits') ? '🎁 المجانية · مستنية أول ربط' : '🎁 المجانية · ${fmt(daysLeft(s.s('trialEnds')) ?? 0)} يوم', color: c.ok);
   if (!hasPlan(s)) return Pill(s.b('isAdmin') ? 'حساب أدمن' : 'بدون باقة');
   if (s.b('planExpired')) return Pill('${s.s('plan')} · خلص', color: c.err);
   final d = daysLeft(s.s('planEndsAt'));

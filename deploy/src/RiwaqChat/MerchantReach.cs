@@ -164,7 +164,7 @@ IF @@ROWCOUNT = 0 INSERT INTO dbo.StoreSeen(StoreId, LastAt, Via, Platform, AppV
             var drafts = Drafts(c); var wrote = SellyPace.Wrote(c, site);
             var renting = Renting(c);
             using (var cmd = Db.Cmd(c, @"
-SELECT s.Id, s.Slug, s.Name, s.OwnerEmail, s.OwnerPhone, s.Status, s.PlanId, s.PlanName, s.PlanEndsAt, s.CreatedAt, s.TrialAt, s.WaNumber, s.WaUntil,
+SELECT s.Id, s.Slug, s.Name, s.OwnerEmail, s.OwnerPhone, s.Status, s.PlanId, s.PlanName, s.PlanEndsAt, s.CreatedAt, s.TrialAt, s.WaNumber, s.WaUntil, " + Billing.TrialEndsSql(c, "s.") + @" AS TrialEndsX, CASE WHEN " + Billing.TrialWaitsSql(c, "s.") + @" THEN 1 ELSE 0 END AS TrialWaitsX,
   v.LastAt, v.Via, v.Platform, v.AppVer, v.LoginAt, v.LoginVia, v.WelcomeAt, v.WelcomeNote,
   (SELECT COUNT(*) FROM dbo.StoreDays d WHERE d.StoreId=s.Id AND d.Day >= @d7) AS D7,
   (SELECT COUNT(*) FROM dbo.StoreDays d WHERE d.StoreId=s.Id AND d.Day >= @d30) AS D30,
@@ -217,7 +217,7 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
                         { "status", r["Status"] }, { "created", Iso(r["CreatedAt"]) },
                         { "plan", hasPlan ? r["PlanName"] as string : null }, { "planEndsAt", ends.HasValue ? ends.Value.ToString("o") : "" },
                         { "planExpired", hasPlan && ends.HasValue && ends.Value < DateTime.UtcNow },
-                        { "trial", !hasPlan }, { "trialEnds", !hasPlan ? (r["TrialAt"] is DateTime ? DateTime.SpecifyKind((DateTime)r["TrialAt"], DateTimeKind.Utc).AddDays(trialDays(created)) : created).ToString("o") : "" }, { "trialStarted", !hasPlan && r["TrialAt"] is DateTime },
+                        { "trial", !hasPlan }, { "trialEnds", !hasPlan ? (r["TrialEndsX"] is DateTime ? DateTime.SpecifyKind((DateTime)r["TrialEndsX"], DateTimeKind.Utc) : created).ToString("o") : "" }, { "trialWaits", !hasPlan && Convert.ToInt32(r["TrialWaitsX"]) == 1 }, { "trialStarted", !hasPlan && r["TrialAt"] is DateTime },
                         { "lastAt", Iso(last) }, { "via", via }, { "platform", plat }, { "appVer", r["AppVer"] as string ?? "" },
                         { "loginAt", Iso(r["LoginAt"]) }, { "loginVia", r["LoginVia"] as string ?? "" },
                         { "d7", r["D7"] }, { "d30", r["D30"] }, { "web30", r["Web30"] }, { "app30", r["App30"] }, { "desk30", r["Desk30"] },
@@ -522,7 +522,7 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
         // ---------- 2. the welcome message ----------
         // the free WhatsApp days (WaAccount.FreeDays, 2026-11-29): said here, with the store's data first
         // DefaultText = an account whose trial already runs (the phone app's sign-up starts it at once, FreeTrial.cs).
-        public const string DefaultText = "أهلًا بيك في Sellybot 👋\nحساب «{المتجر}» اتعمل، والتجربة المجانية شغالة من دلوقتي، ومعاها 3 أيام واتساب ببلاش 🎁 بيبدأوا من أول ما تربط رقمك.\nضيف بيانات متجرك الأول عشان المساعد يرد صح، وبعدين اربط الواتساب والماسنجر والإنستجرام. دي أهم اللينكات:";
+        public const string DefaultText = "أهلًا بيك في Sellybot 👋\nحساب «{المتجر}» اتعمل، والتجربة المجانية شغالة 🎁 وأيامها الـ 3 بتبدأ تتعد من أول ما تربط واتساب أو ماسنجر أو إنستجرام أو تيليجرام.\nضيف بيانات متجرك الأول عشان المساعد يرد صح، وبعدين اربط الواتساب والماسنجر والإنستجرام. دي أهم اللينكات:";
         // DefaultWaitText = a web sign-up (the dashboard, Sellybot's chat) that hasn't picked «المجانية» yet (the user, 2026-12-02): its
         // trial hasn't started and every page but «باقتي» is closed, so «شغالة من دلوقتي» was wrong. The first step is picking it.
         // {أيام التجربة} = the trial's length for a new account («3 أيام», Billing.TrialDays).

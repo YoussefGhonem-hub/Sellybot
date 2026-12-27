@@ -7335,13 +7335,14 @@
     // the trial's ring = the messages it used (the server says 100 once the days are over, which read «100%» over «٠ رسالة»: the CRO review)
     var pct = wait ? 0 : tu.trial ? Math.round(Math.min(100, (tu.trialUsed || 0) * 100 / (tu.msgLimit || 500))) : Math.round(me.usage.pct), left = wait ? tu.msgLimit : me.usage.msgLeft;
     var status = !p.name ? (tu.trialStarted === false ? '<span class="st-pill open">🎁 التجربة المجانية مستنياك</span>' : tu.trialEnded ? '<span class="st-pill" style="background:#fdecea;color:#b23324;border-color:transparent">التجربة خلصت</span>'
-                                          : '<span class="st-pill">تجربة مجانية · فاضل ' + daysAr(tu.trialDaysLeft) + '</span>')
+                                          : tu.trialWaits ? '<span class="st-pill open">تجربة مجانية · أيامها بتبدأ مع أول ربط</span>' : '<span class="st-pill">تجربة مجانية · فاضل ' + daysAr(tu.trialDaysLeft) + '</span>')
       : p.expired ? '<span class="st-pill" style="background:#fdecea;color:#b23324;border-color:transparent">الاشتراك خلص</span>'
       : sallaPays() ? '<span class="st-pill answered">شغالة · بتتجدد من سلة</span>' : '<span class="st-pill answered">شغالة · فاضل ' + daysAr(p.daysLeft) + '</span>';
     $("myPlan").innerHTML = '<div class="mp-in">' +
       '<div class="mp-a"><div class="mp-k">باقتك الحالية</div><div class="mp-name">' + esc(p.name || "التجربة المجانية") + '</div>' + status +
       '<p class="mp-desc">' + (p.name ? (p.salla && !p.expired ? (p.salla.renews ? "اشتراكك بيتدفع من سلة وبيتجدد لوحده يوم " + dateAr(p.salla.endsAt) + ". تغييره أو إلغاؤه من صفحة تطبيق Sellybot في لوحة متجرك على سلة." : "بتخلص يوم " + dateAr(p.endsAt) + "، ومش هتتجدد لوحدها. اشتراكك من سلة، فجدّده من صفحة تطبيق Sellybot في لوحة متجرك هناك.") : p.expired ? "خلصت يوم " + dateAr(p.endsAt) + ". المساعد متوقف لحد ما تجدد." : "بتخلص يوم " + dateAr(p.endsAt) + "، وبعدها المساعد بيتوقف لحد ما تجدد.") : tu.trialStarted === false ? "لسه مابدأتش التجربة المجانية. دوس «🎁 ابدأ التجربة المجانية» في كارت «المجانية» تحت: " + daysAr(tu.trialDays || 3) + "، والواتساب 3 أيام، ولحد " + fmt(tu.msgLimit) + " رسالة، ببلاش ومرة واحدة. أو اشترك في باقة على طول."
         : tu.trialEnded ? "التجربة المجانية خلصت يوم " + dateAr(tu.trialEnds) + "، والمساعد واقف ومش بيرد على زباينك. اختار باقة واشترك ويرجع يشتغل على طول."
+        : tu.trialWaits ? "تجربة مجانية لمدة " + daysAr(tu.trialDays || 3) + "، مرة واحدة بس، وفيها " + fmt(tu.msgLimit) + " رسالة. أيامها بتبدأ تتعد من أول ما تربط واتساب أو ماسنجر أو إنستجرام أو تيليجرام، عشان تشوف المساعد بيرد على زباينك بنفسك. بعدها المساعد بيقف لحد ما تشترك في باقة."
         : "تجربة مجانية لمدة " + daysAr(tu.trialDays || 3) + "، مرة واحدة بس: " + fmt(tu.msgLimit) + " رسالة لحد يوم " + dateAr(tu.trialEnds) + " عشان تختبر المساعد على داتا متجرك. بعدها المساعد بيقف لحد ما تشترك في باقة.") + '</p>' +
       (p.name && !p.expired && pct >= 80 ? '<p class="mp-note warn">' + (tu.pool ? (pct >= 100 ? "⛔ رصيد باقتك خلص والمساعد واقف. اشترك في باقة جديدة وبتبدأ فورًا برصيدها كامل، أو زوّد رسايل." : "⚠️ رصيد باقتك قرب يخلص. الرصيد ده للمدة كلها ومابيتجددش أول الشهر.") : "⚠️ رصيد الشهر ده قرب يخلص. زوّد الرصيد عشان المساعد مايقفش قبل آخر الشهر.") + '</p>' : '') +
       // a lower plan waiting for this one to end
@@ -7403,7 +7404,7 @@
     if (!p.name && tu.trialStarted === false) { }   // «المجانية»'s card says it
     else if (!p.name && tu.trial && !tu.trialEnded) rows.push(row("#3b82f6", "⏳", "التجربة المجانية بقت " + daysAr(T),
       mine > T ? "حسابك اتعمل قبل التغيير، فتجربتك فضلت " + daysAr(mine) + " زي ما اتوعدت: لحد يوم " + dateAr(tu.trialEnds) + "، وبعدها الحساب بيتقفل لحد ما تشترك في باقة."
-        : "تجربتك " + daysAr(mine) + " و" + fmt(tu.msgLimit) + " رسالة، مرة واحدة بس، لحد يوم " + dateAr(tu.trialEnds) + ". بعدها الحساب بيتقفل لحد ما تشترك في باقة."));
+        : "تجربتك " + daysAr(mine) + " و" + fmt(tu.msgLimit) + " رسالة، مرة واحدة بس، " + (tu.trialWaits ? "وأيامها بتبدأ تتعد من أول ما تربط واتساب أو ماسنجر أو إنستجرام أو تيليجرام" : "لحد يوم " + dateAr(tu.trialEnds)) + ". بعدها الحساب بيتقفل لحد ما تشترك في باقة."));
     else if (!p.name && tu.trialEnded) rows.push(row("#3b82f6", "⏳", "التجربة المجانية " + daysAr(T),
       "تجربتك خلصت يوم " + dateAr(tu.trialEnds) + "، والحساب مقفول لحد ما تشترك في باقة. اشترك والمساعد يرجع يرد على زباينك أول ما الإدارة توافق."));
     else if (p.name) rows.push(row("#3b82f6", "⏳", "التجربة المجانية بقت " + daysAr(T),
@@ -7434,6 +7435,8 @@
       else if (!p.expired && new Date(p.endsAt) > nm) out.push(chip("🔄", "رصيد الرسايل بيتجدد يوم " + dateAr(nm.toISOString()), "فاضلك " + fmt(tu.msgLeft) + " رسالة الشهر ده",
         100 - tu.pct, tu.pct >= 80, "#0ea5a4"));
       if (p.next) out.push(chip("⬇️", "باقة " + esc(p.next.name) + " بتبدأ يوم " + dateAr(p.next.startsAt), "لحد يوم " + dateAr(p.next.endsAt), null, false, "#64748b"));
+    } else if (tu.trialWaits) {   // its days start at the first channel link (FreeTrial.Clock)
+      out.push(chip("🎁", "التجربة " + daysAr(tu.trialDays || 3) + " بتبدأ مع أول ربط", "اربط واتساب أو ماسنجر أو إنستجرام", 100, false));
     } else if (tu.trialEnds && tu.trialStarted !== false) {
       out.push(chip("🎁", (tu.trialEnded ? "التجربة خلصت يوم " : "التجربة بتخلص يوم ") + dateAr(tu.trialEnds),
         tu.trialEnded ? "اختار باقة والمساعد يرجع يرد" : "فاضل " + daysAr(tu.trialDaysLeft) + " · مرة واحدة بس", tu.trialEnded ? 0 : (tu.trialDaysLeft || 0) * 100 / (tu.trialDays || 3), tu.trialEnded || tu.trialDaysLeft <= 5));
@@ -7672,12 +7675,12 @@
     var wa = sv.freeAvail ? row("📱", "#16a34a", "الواتساب", (sv.freeDays === 2 ? "يومين" : daysAr(sv.freeDays || 3)) + " ببلاش", "من أول ما تربط رقمك")
       : sv.inFree ? row("📱", "#16a34a", "الواتساب", "ببلاش", "لحد يوم " + dateAr(sv.until)) : "";
     return '<div class="card pl free' + (started ? " cur" : "") + '">' +
-      (started ? '<span class="pl-badge">✓ شغالة · فاضل ' + daysAr(tu.trialDaysLeft) + '</span>' : '<span class="pl-badge">🎁 ببلاش</span>') +
+      (started ? '<span class="pl-badge">✓ شغالة · ' + (tu.trialWaits ? 'بتبدأ مع أول ربط' : 'فاضل ' + daysAr(tu.trialDaysLeft)) + '</span>' : '<span class="pl-badge">🎁 ببلاش</span>') +
       '<h3 class="pl-name">المجانية</h3><p class="pl-desc">جرّب Sellybot بكل مميزاته على متجرك قبل ما تدفع أي حاجة.</p>' +
       '<div class="pr"><b>ببلاش</b><small>لمدة ' + daysAr(days) + '</small></div>' +
       '<div class="pl-tot">مرة واحدة لكل متجر، من غير كارت ولا تحويل</div>' +
       '<div class="pl-rows">' + row("💬", "#3b82f6", "الرسايل", fmt(msgs) + " رسالة", "بحد أقصى طول التجربة") +
-        row("📅", "#e8a33d", "المدة", daysAr(days), started ? "لحد يوم " + dateAr(tu.trialEnds) : "من لحظة ما تدوس «ابدأ»") + wa + '</div>' +
+        row("📅", "#e8a33d", "المدة", daysAr(days), started && !tu.trialWaits ? "لحد يوم " + dateAr(tu.trialEnds) : "من أول ما تربط واتساب أو ماسنجر أو إنستجرام أو تيليجرام") + wa + '</div>' +
       '<ul class="pl-feats">' + F.map(function (f, j) { return '<li' + (j >= SHOW ? ' class="more"' : '') + '><span class="ck" aria-hidden="true">✓</span><span>' + esc(f) + '</span></li>'; }).join("") + '</ul>' +
       (F.length > SHOW ? '<button type="button" class="pl-all" data-all>+ ' + fmt(F.length - SHOW) + ' مميزات تانية</button>' : '') +
       (started ? '<button type="button" class="btn pl-go ghost" disabled>انت في التجربة دلوقتي</button>'
@@ -8533,6 +8536,10 @@
     // the free trial: from picking «المجانية», once. Ended, or ending within 5 days
     else if (!pl.name && me.usage.trialEnded) bn("full", "⛔", "التجربة المجانية خلصت يوم " + dateAr(me.usage.trialEnds),
       asked ? "طلب الاشتراك وصلنا وبيتراجع، والمساعد هيرجع يرد أول ما نتأكد من الدفع." : "حسابك مقفول والمساعد واقف ومش بيرد على زباينك، وداتاك محفوظة. اختار باقة وحوّل، ويرجع يشتغل أول ما نتأكد من التحويل (عادةً في نفس اليوم).", asked ? "شوف الطلب" : "💎 اختار باقة");
+    else if (!pl.name && me.usage.trialWaits && upct < 100) {   // the trial's days wait for the first channel link (FreeTrial.Clock)
+      bn("", "⏱️", "تجربتك المجانية لسه مابدأتش تتعد", "أيامها الـ " + fmt(me.usage.trialDays || 3) + " بتبدأ من أول ما تربط واتساب أو ماسنجر أو إنستجرام أو تيليجرام. اربط دلوقتي وشوف المساعد بيرد على زباينك بنفسك.", "📱 اربط الواتساب");
+      var bnGo = pb.querySelector(".bn-cta"); if (bnGo) { bnGo.setAttribute("href", "#wa"); bnGo.setAttribute("data-goto", "wa"); }
+    }
     else if (!pl.name && me.usage.trial && me.usage.trialDaysLeft <= 5 && upct < 100) bn("", "⏳", "التجربة المجانية بتخلص يوم " + dateAr(me.usage.trialEnds) + (me.usage.trialDaysLeft <= 1 ? " (بكرة)" : " (بعد " + fmt(me.usage.trialDaysLeft) + " يوم)"),
       asked ? "طلب الاشتراك وصلنا وبيتراجع." : "بعدها الحساب بيتقفل والمساعد بيقف لحد ما تشترك، وداتاك بتفضل محفوظة. اشترك من دلوقتي عشان زباينك مايستنوش.", asked ? "شوف الطلب" : "💎 اختار باقة");
     else if (!pl.expired && upct >= 100) bn("full", "🪫", pl.name ? (me.usage.pool ? "رصيد باقتك خلص" : "رصيد الشهر خلص") : "رسايل التجربة المجانية خلصت",
@@ -8571,7 +8578,7 @@
       : (me.plan && me.plan.expired) ? "الباقة خلصت، جدّدها عشان المساعد يرجع يرد" : "فاضل " + fmt(mu.msgLeft) + " رسالة من " + fmt(mu.msgLimit) + " في باقتك");
     // until when: the plan's end date, or the trial's (one month from signing up, once)
     var upl = me.plan || {};
-    $("usageEnds").textContent = !upl.name ? (muWait ? "📅 التجربة المجانية " + daysAr(mu.trialDays || 3) + " من يوم ما تبدأها" : mu.trialEnded ? "📅 التجربة المجانية خلصت يوم " + dateAr(mu.trialEnds)
+    $("usageEnds").textContent = !upl.name ? (muWait ? "📅 التجربة المجانية " + daysAr(mu.trialDays || 3) + " من يوم ما تبدأها" : mu.trialWaits ? "📅 التجربة المجانية " + daysAr(mu.trialDays || 3) + " بتبدأ تتعد من أول ما تربط واتساب أو ماسنجر أو إنستجرام أو تيليجرام" : mu.trialEnded ? "📅 التجربة المجانية خلصت يوم " + dateAr(mu.trialEnds)
         : "📅 التجربة المجانية لحد يوم " + dateAr(mu.trialEnds) + " (فاضل " + fmt(mu.trialDaysLeft) + " يوم)، ومش بتتجدد")
       : upl.expired ? "📅 باقة " + upl.name + " خلصت يوم " + dateAr(upl.endsAt) : "📅 باقة " + upl.name + " لحد يوم " + dateAr(upl.endsAt) + " (فاضل " + fmt(upl.daysLeft) + " يوم)";
     // nearly used up on a running plan: extra messages, worked out from the store's pace

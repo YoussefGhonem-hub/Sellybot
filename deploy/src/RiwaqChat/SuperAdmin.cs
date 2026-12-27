@@ -49,6 +49,8 @@ namespace RiwaqChat
             // ...within this many days of signing up, once (it doesn't come back every month). 3 since 2026-12-24 (7 since 2026-12-01);
             // who signed up before keeps TrialMidDays / TrialOldDays (Billing.TrialDays)
             { "FreeDays", "3" },
+            // ...counted from the first channel link (FreeTrial.Clock, 2026-12-27); with no link they start by themselves this many days after the trial began
+            { "TrialWaitDays", "14" },
             // discount % for paying several months at once ("months:percent")
             { "PeriodDiscounts", "4:5,6:10,12:20" },
             // «السعر القديم»: who pays for a plan by the end of this day keeps that price for its first OldPriceMonths months on it ("" = off)
@@ -854,12 +856,29 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
             var made = DateTime.SpecifyKind(s.CreatedAt, DateTimeKind.Utc);
             if (!s.TrialAt.HasValue || s.ParentId.HasValue) return made;
             if (s.TrialEndsAt.HasValue) return DateTime.SpecifyKind(s.TrialEndsAt.Value, DateTimeKind.Utc);   // the admin gave it more days
-            return DateTime.SpecifyKind(s.TrialAt.Value, DateTimeKind.Utc).AddDays(TrialDays(c, made));
+            return TrialClock(c, s).AddDays(TrialDays(c, made));
         }   // a merchant's second store has no trial (ShopBrands.cs)
-        // the same in SQL over many stores (p = the table's alias with its dot, or ""): its moved end, or TrialAt + its days
+        // when its days start counting (FreeTrial.Clock): the first channel link, or TrialWaitDays after it began when nothing was linked
+        public static int TrialWaitDays(SqlConnection c) { return Units(c, "TrialWaitDays"); }
+        public static DateTime TrialClock(SqlConnection c, StoreInfo s)
+        {
+            if (s.TrialClockAt.HasValue) return DateTime.SpecifyKind(s.TrialClockAt.Value, DateTimeKind.Utc);
+            return DateTime.SpecifyKind(s.TrialAt ?? s.CreatedAt, DateTimeKind.Utc).AddDays(TrialWaitDays(c));
+        }
+        // a trial whose days haven't started yet: no channel linked, and the wait isn't over (the pages say «من أول ما تربط…», not a date)
+        public static bool TrialWaits(SqlConnection c, StoreInfo s)
+        {
+            return OnTrial(s) && s.TrialAt.HasValue && !s.TrialClockAt.HasValue && !s.TrialEndsAt.HasValue && !s.ParentId.HasValue && DateTime.UtcNow < TrialClock(c, s);
+        }
+        // the same in SQL over many stores (p = the table's alias with its dot, or ""): its moved end, or its clock + its days
         public static string TrialEndsSql(SqlConnection c, string p)
         {
-            return "ISNULL(" + p + "TrialEndsAt, DATEADD(DAY, " + TrialDaysSql(c, p + "CreatedAt") + ", " + p + "TrialAt))";
+            return "ISNULL(" + p + "TrialEndsAt, DATEADD(DAY, " + TrialDaysSql(c, p + "CreatedAt") + ", ISNULL(" + p + "TrialClockAt, DATEADD(DAY, " + TrialWaitDays(c).ToString(CultureInfo.InvariantCulture) + ", " + p + "TrialAt))))";
+        }
+        public static string TrialWaitsSql(SqlConnection c, string p)
+        {
+            return "(" + p + "PlanId IS NULL AND " + p + "TrialAt IS NOT NULL AND " + p + "TrialClockAt IS NULL AND " + p + "TrialEndsAt IS NULL AND " + p + "ParentId IS NULL AND DATEADD(DAY, " +
+                   TrialWaitDays(c).ToString(CultureInfo.InvariantCulture) + ", " + p + "TrialAt) > SYSUTCDATETIME())";
         }
         public static bool TrialEnded(SqlConnection c, StoreInfo s) { return OnTrial(s) && DateTime.UtcNow >= TrialEnds(c, s); }
         // «محدش يستخدم أي ميزة من غير اشتراك» (the user, 2026-12-01): the trial ended with no plan, or the plan ended. Everything is closed
@@ -915,7 +934,9 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                 pct = ended ? 100 : used * 100.0 / msgLimit;
                 trialInfo = new Dictionary<string, object> {
                     { "trialUsed", used }, { "trialEnds", ends.ToString("o") }, { "trialEnded", ended }, { "trialDays", s.ParentId.HasValue ? 0 : TrialDays(c, DateTime.SpecifyKind(s.CreatedAt, DateTimeKind.Utc)) },
-                    { "trialDaysLeft", ended ? 0 : s.TrialEndsAt.HasValue ? (int)Math.Ceiling((ends - DateTime.UtcNow).TotalDays) : Math.Min(TrialDays(c, DateTime.SpecifyKind(s.CreatedAt, DateTimeKind.Utc)), (int)Math.Ceiling((ends - DateTime.UtcNow).TotalDays)) },   // never more than the trial (it starts 2 s after a «ابدأ مجانًا» sign-up)
+                    // its days wait for the first channel link (FreeTrial.Clock): all of them are still ahead
+                    { "trialWaits", TrialWaits(c, s) },
+                    { "trialDaysLeft", ended ? 0 : TrialWaits(c, s) ? TrialDays(c, DateTime.SpecifyKind(s.CreatedAt, DateTimeKind.Utc)) : s.TrialEndsAt.HasValue ? (int)Math.Ceiling((ends - DateTime.UtcNow).TotalDays) : Math.Min(TrialDays(c, DateTime.SpecifyKind(s.CreatedAt, DateTimeKind.Utc)), (int)Math.Ceiling((ends - DateTime.UtcNow).TotalDays)) },   // never more than the trial (it starts 2 s after a «ابدأ مجانًا» sign-up)
                     // «المجانية» (FreeTrial.cs): started, or still to pick (a web sign-up; once per store)
                     { "trialStarted", s.TrialAt.HasValue }, { "trialCan", FreeTrial.Cant(s) == null } };
             }
@@ -1324,12 +1345,12 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
 
             // «أكتر المتاجر استهلاكًا»: the same numbers as the stores list (StoreSelect): a store on a plan shows its plan's messages only, never
             // the trial's before it (the user, 2026-12-17: «Super Scan Egypt» paid and the card still showed the trial's 220 messages)
-            int free = Billing.FreeMessages(c); var freeDays = Billing.TrialRule(c);
+            int free = Billing.FreeMessages(c); var freeDays = Billing.TrialRule(c); int trialWait = Billing.TrialWaitDays(c);
             int us = Billing.Units(c, "UnitsSmall"), um = Billing.Units(c, "UnitsMedium"), ul = Billing.Units(c, "UnitsLarge"); Func<long, int> per = ch => ch <= 40000 ? us : ch <= 150000 ? um : ul;
             var top = new List<Dictionary<string, object>>();
             using (var cmd = Db.Cmd(c, StoreSelect + @"WHERE s.Id IN (SELECT TOP 40 t.StoreId FROM dbo.UsageMonthly t WHERE t.Month = @m
                                            ORDER BY t.InputTokens + t.CacheWriteTokens * 1.25 + t.CacheReadTokens * 0.1 + t.OutputTokens * 5.0 DESC)", "@m", Db.Month))
-            using (var r = cmd.ExecuteReader()) while (r.Read()) top.Add(StoreRow(r, rate, free, freeDays, per));
+            using (var r = cmd.ExecuteReader()) while (r.Read()) top.Add(StoreRow(r, rate, free, freeDays, per, trialWait));
             top = top.Where(x => Convert.ToInt64(x["used"]) > 0).OrderByDescending(x => Convert.ToInt64(x["used"])).Take(6)
                 .Select(x => new[] { "id", "name", "slug", "plan", "trial", "pool", "messages", "used", "limit", "costEgp", "msgLimit", "unlimited" }.ToDictionary(k => k, k => x[k])).ToList();
 
@@ -1428,7 +1449,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
         }
 
         // ---------- stores ----------
-        static Dictionary<string, object> StoreRow(SqlDataReader r, decimal rate, int freeMessages, Func<DateTime, int> trialDays, Func<long, int> perMsg)
+        static Dictionary<string, object> StoreRow(SqlDataReader r, decimal rate, int freeMessages, Func<DateTime, int> trialDays, Func<long, int> perMsg, int trialWait)
         {
             var u = new UsageInfo { Messages = Math.Max(0, Convert.ToInt32(r["Messages"])), InputTokens = Math.Max(0, Convert.ToInt64(r["I"])), CacheReadTokens = Math.Max(0, Convert.ToInt64(r["CR"])), CacheWriteTokens = Math.Max(0, Convert.ToInt64(r["CW"])), OutputTokens = Math.Max(0, Convert.ToInt64(r["O"])) };
             var ends = r["PlanEndsAt"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["PlanEndsAt"], DateTimeKind.Utc);
@@ -1441,7 +1462,8 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                 { "planExpired", hasPlan && ends.HasValue && ends.Value < DateTime.UtcNow },
                 // free trial: its allowance is a number of messages, not units
                 { "trial", trial }, { "msgLimit", trial ? freeMessages : hasPlan ? (int)Math.Min(int.MaxValue, Billing.Round(Convert.ToInt64(r["MonthlyTokenLimit"]) / Math.Max(1, perMsg(Convert.ToInt64(r["Chars"]))), Convert.ToInt64(r["Chars"]))) : 0 },
-                { "trialEnds", trial && r["TrialAt"] is DateTime && r["TrialEndsAt"] is DateTime && !(r["ParentId"] is int) ? DateTime.SpecifyKind((DateTime)r["TrialEndsAt"], DateTimeKind.Utc).ToString("o") : trial ? (r["TrialAt"] is DateTime ? DateTime.SpecifyKind((DateTime)r["TrialAt"], DateTimeKind.Utc) : DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc)).AddDays(r["ParentId"] is int || !(r["TrialAt"] is DateTime) ? 0 : trialDays(DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc))).ToString("o") : "" },
+                { "trialWaits", trial && r["TrialAt"] is DateTime && !(r["TrialClockAt"] is DateTime) && !(r["TrialEndsAt"] is DateTime) && !(r["ParentId"] is int) && DateTime.SpecifyKind((DateTime)r["TrialAt"], DateTimeKind.Utc).AddDays(trialWait) > DateTime.UtcNow },
+                { "trialEnds", trial && r["TrialAt"] is DateTime && r["TrialEndsAt"] is DateTime && !(r["ParentId"] is int) ? DateTime.SpecifyKind((DateTime)r["TrialEndsAt"], DateTimeKind.Utc).ToString("o") : trial ? (r["TrialAt"] is DateTime ? (r["TrialClockAt"] is DateTime ? DateTime.SpecifyKind((DateTime)r["TrialClockAt"], DateTimeKind.Utc) : DateTime.SpecifyKind((DateTime)r["TrialAt"], DateTimeKind.Utc).AddDays(trialWait)) : DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc)).AddDays(r["ParentId"] is int || !(r["TrialAt"] is DateTime) ? 0 : trialDays(DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc))).ToString("o") : "" },
                 { "trialStarted", trial && r["TrialAt"] is DateTime }, { "pool", hasPlan && r["PoolFrom"] is DateTime },   // pool: the plan's one balance, not a month's
                 { "parentId", r["ParentId"] is int ? r["ParentId"] : null }, { "parentName", r["ParentName"] as string ?? "" },   // a merchant's second store and its main one (ShopBrands.cs)
                 { "messages", u.Messages }, { "used", u.Weighted }, { "costEgp", Math.Round(Billing.UsdForUnits(u.Weighted) * rate, 2) },
@@ -1523,7 +1545,7 @@ FROM dbo.Stores s", "@fb", MetaApp.Fb, "@ig", MetaApp.Ig))
         }
 
         const string StoreSelect = @"SELECT s.Id, s.Slug, s.Name, s.OwnerEmail, s.Status, s.IsAdmin, s.MonthlyTokenLimit, s.PoolFrom, s.PlanId, s.PlanName, s.PlanEndsAt, s.CreatedAt,
-  s.ShopifyDomain, s.ShopifyShop, s.AllowedOrigins, s.BubbleStyle, s.BrandColor, s.OwnerPhone, s.PausedAt, s.PausedBy, s.PauseWhy, s.BotStopAt, s.BotStopTill, s.ParentId, s.TrialAt, s.TrialEndsAt, (SELECT p.Name FROM dbo.Stores p WHERE p.Id = s.ParentId) AS ParentName,
+  s.ShopifyDomain, s.ShopifyShop, s.AllowedOrigins, s.BubbleStyle, s.BrandColor, s.OwnerPhone, s.PausedAt, s.PausedBy, s.PauseWhy, s.BotStopAt, s.BotStopTill, s.ParentId, s.TrialAt, s.TrialEndsAt, s.TrialClockAt, (SELECT p.Name FROM dbo.Stores p WHERE p.Id = s.ParentId) AS ParentName,
   -- the plan's part of the month: what the trial used before the plan started this month is left out (PlanUsageBase)
   ISNULL(u.Messages,0) - ISNULL(b.Messages,0) AS Messages, ISNULL(u.InputTokens,0) - ISNULL(b.InputTokens,0) AS I, ISNULL(u.CacheReadTokens,0) - ISNULL(b.CacheReadTokens,0) AS CR,
   ISNULL(u.CacheWriteTokens,0) - ISNULL(b.CacheWriteTokens,0) AS CW, ISNULL(u.OutputTokens,0) - ISNULL(b.OutputTokens,0) AS O,
@@ -1537,11 +1559,11 @@ FROM dbo.Stores s
 
         static Dictionary<string, object> Stores(SqlConnection c)
         {
-            var rate = Billing.UsdRate(c); int free = Billing.FreeMessages(c); var freeDays = Billing.TrialRule(c);
+            var rate = Billing.UsdRate(c); int free = Billing.FreeMessages(c); var freeDays = Billing.TrialRule(c); int trialWait = Billing.TrialWaitDays(c);
             int us = Billing.Units(c, "UnitsSmall"), um = Billing.Units(c, "UnitsMedium"), ul = Billing.Units(c, "UnitsLarge"); Func<long, int> per = ch => ch <= 40000 ? us : ch <= 150000 ? um : ul;
             var list = new List<Dictionary<string, object>>();
             using (var cmd = Db.Cmd(c, StoreSelect + "ORDER BY s.CreatedAt DESC", "@m", Db.Month))
-            using (var r = cmd.ExecuteReader()) while (r.Read()) list.Add(StoreRow(r, rate, free, freeDays, per));
+            using (var r = cmd.ExecuteReader()) while (r.Read()) list.Add(StoreRow(r, rate, free, freeDays, per, trialWait));
             AddShops(c, list);
             AddChannels(c, list);
             return new Dictionary<string, object> { { "stores", list }, { "plans", Billing.Plans(c, true).Select(p => new Dictionary<string, object> { { "id", p.Id }, { "name", p.Name }, { "finalPrice", Billing.FinalPrice(p) }, { "priceEgp", p.PriceEgp }, { "durationDays", p.DurationDays }, { "isActive", p.IsActive } }).ToList() } };
@@ -1550,12 +1572,12 @@ FROM dbo.Stores s
         static void StoreDetail(SqlConnection c, HttpRequest req, HttpResponse res)
         {
             int id; if (!int.TryParse(req.QueryString["id"], out id)) { Web.Error(res, 400, "bad_request"); return; }
-            var rate = Billing.UsdRate(c); int free = Billing.FreeMessages(c); var freeDays = Billing.TrialRule(c);
+            var rate = Billing.UsdRate(c); int free = Billing.FreeMessages(c); var freeDays = Billing.TrialRule(c); int trialWait = Billing.TrialWaitDays(c);
             int us = Billing.Units(c, "UnitsSmall"), um = Billing.Units(c, "UnitsMedium"), ul = Billing.Units(c, "UnitsLarge"); Func<long, int> per = ch => ch <= 40000 ? us : ch <= 150000 ? um : ul;
             Dictionary<string, object> store = null; string origins = null, style = null, color = null;
             using (var cmd = Db.Cmd(c, StoreSelect + "WHERE s.Id = @id", "@m", Db.Month, "@id", id))
             using (var r = cmd.ExecuteReader())
-                if (r.Read()) { store = StoreRow(r, rate, free, freeDays, per); origins = r["AllowedOrigins"] as string; style = r["BubbleStyle"] as string; color = r["BrandColor"] as string; }
+                if (r.Read()) { store = StoreRow(r, rate, free, freeDays, per, trialWait); origins = r["AllowedOrigins"] as string; style = r["BubbleStyle"] as string; color = r["BrandColor"] as string; }
             if (store == null) { Web.Error(res, 404, "not_found", "المتجر مش موجود."); return; }
             store["origins"] = origins ?? ""; store["bubbleStyle"] = style ?? ""; store["brandColor"] = color ?? "";
             // the WhatsApp service: its own monthly renewal date (the admin's own store always has it)

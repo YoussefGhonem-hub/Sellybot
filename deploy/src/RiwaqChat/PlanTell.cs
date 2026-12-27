@@ -75,7 +75,7 @@ namespace RiwaqChat
                 string store = (s.Name ?? "").Trim(), dayWord = days == 1 ? "يوم" : days == 2 ? "يومين" : days <= 10 ? days + " أيام" : days + " يوم";
                 var t = new StringBuilder(); var links = new List<string[]>();
                 t.Append("🎁 *تجربتك المجانية بدأت يا " + store + "!*\n")
-                 .Append("اشتركت في «المجانية»: " + dayWord + " بكل مميزات Sellybot، لحد " + Day(ends) + (msgs > 0 ? "، وفيها " + msgs.ToString("#,0", CultureInfo.InvariantCulture) + " رسالة" : "") + ".");
+                 .Append("اشتركت في «المجانية»: " + dayWord + " بكل مميزات Sellybot" + (Billing.TrialWaits(c, s) ? "، بيبدأوا يتعدّوا " + FreeTrial.ClockWords : "، لحد " + Day(ends)) + (msgs > 0 ? "، وفيها " + msgs.ToString("#,0", CultureInfo.InvariantCulture) + " رسالة" : "") + ".");
                 t.Append("\n\n*ابدأ من هنا:*\n1️⃣ علّم مساعدك منتجاتك وأسعارك والشحن عشان يرد على زباينك صح. أسهل حاجة: *ابعتلي ملف أسعارك أو منتجاتك هنا* (Excel أو PDF أو Word) وهيتضاف على طول.");
                 links.Add(new[] { "أو ضيفها من «🎓 علّم مساعدك»", Site + "dashboard.html#data" });
                 // the CRO review: the message never said «try it yourself», the moment the merchant sees what they'd pay for
@@ -96,7 +96,7 @@ namespace RiwaqChat
                 links.Add(new[] { "«باقتي»: أيامك ورصيد رسايلك", Site + "dashboard.html#plan" });
                 links.Add(new[] { "محتاج مساعدة؟ كلّمنا على الواتساب", Support(c) });
                 var m = new Msg { Wa = t + Links(links), Title = "🎁 تجربتك المجانية بدأت", Route = "/m/home", Key = "sb-trial-start-" + s.Id,
-                    Body = "بكل المميزات لحد " + Day(ends) + (msgs > 0 ? "، و" + StoreEvents.Ar(msgs) + " رسالة" : "") + ". ابدأ بإضافة بيانات متجرك." };
+                    Body = "بكل المميزات " + (Billing.TrialWaits(c, s) ? dayWord + " " + FreeTrial.ClockWords : "لحد " + Day(ends)) + (msgs > 0 ? "، و" + StoreEvents.Ar(msgs) + " رسالة" : "") + ". ابدأ بإضافة بيانات متجرك." };
                 return Send(c, s, m);
             }
             catch (Exception ex) { Log.Error(ex); return null; }

@@ -15,6 +15,7 @@ int _ms(String iso) => parseIso(iso)?.millisecondsSinceEpoch ?? 0;
     if (m.b('planExpired')) return (text: '${m.s('plan')} · خلص', days: -1, color: s.err);
     return (text: '${m.s('plan')} · ${fmt(d)} يوم', days: d, color: d <= 7 ? s.warn : s.ok);
   }
+  if (m.b('trialWaits')) return (text: 'تجربة · مستنية أول ربط', days: 99, color: s.info);   // its days start at the first channel link
   final t = daysLeft(m.s('trialEnds')) ?? 0;
   return t > 0 ? (text: 'تجربة · ${fmt(t)} يوم', days: t, color: t <= 3 ? s.warn : s.info) : (text: 'التجربة خلصت', days: -1, color: s.err);
 }

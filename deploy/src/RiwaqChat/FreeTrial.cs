@@ -20,14 +20,35 @@ namespace RiwaqChat
             using (var cmd = new SqlCommand(@"IF COL_LENGTH('dbo.Stores', 'TrialAt') IS NULL
   ALTER TABLE dbo.Stores ADD TrialAt DATETIME2 NULL CONSTRAINT DF_Stores_TrialAt DEFAULT SYSUTCDATETIME();
 -- «⏳ زوّد أيام التجربة» (the admin, 2026-12-12): when the trial ends instead of TrialAt + its days (Billing.TrialEnds); null = as usual
-IF COL_LENGTH('dbo.Stores', 'TrialEndsAt') IS NULL ALTER TABLE dbo.Stores ADD TrialEndsAt DATETIME2 NULL;", c)) cmd.ExecuteNonQuery();
+IF COL_LENGTH('dbo.Stores', 'TrialEndsAt') IS NULL ALTER TABLE dbo.Stores ADD TrialEndsAt DATETIME2 NULL;
+-- the trial's days count from the first channel link (the user, 2026-12-27); null = still waiting for it (Billing.TrialClock)
+IF COL_LENGTH('dbo.Stores', 'TrialClockAt') IS NULL ALTER TABLE dbo.Stores ADD TrialClockAt DATETIME2 NULL;", c)) cmd.ExecuteNonQuery();
             // a batch of its own: the column above is new in this run
             using (var cmd = new SqlCommand(@"IF NOT EXISTS (SELECT 1 FROM dbo.Migrations WHERE Name = 'trial-on-free-plan')
 BEGIN
   UPDATE dbo.Stores SET TrialAt = CreatedAt WHERE TrialAt IS NULL OR TrialAt > CreatedAt;
   INSERT INTO dbo.Migrations(Name) VALUES ('trial-on-free-plan');
 END", c)) cmd.ExecuteNonQuery();
+            // every trial that started before keeps counting from its start, as it was promised
+            using (var cmd = new SqlCommand(@"IF NOT EXISTS (SELECT 1 FROM dbo.Migrations WHERE Name = 'trial-clock-on-link')
+BEGIN
+  UPDATE dbo.Stores SET TrialClockAt = TrialAt WHERE TrialAt IS NOT NULL AND TrialClockAt IS NULL;
+  INSERT INTO dbo.Migrations(Name) VALUES ('trial-clock-on-link');
+END", c)) cmd.ExecuteNonQuery();
         }
+
+        // The ads person, 2026-12-27 («ناس كتير بتسجل وما بتربطش، والتجربة بتخلص عليهم قبل ما يشوفوا البوت شغال»; the user chose «أول قناة»):
+        // the trial's days start counting at the first WhatsApp / Messenger / Instagram / Telegram link (MerchantHello.Fire), not at «المجانية».
+        // Until then the trial doesn't end (its 500 messages still do); with no link at all its days start by themselves TrialWaitDays after
+        // it began (Billing.TrialClock). Once per store: a later link, or a link after that wait, changes nothing. true = it started now.
+        public static bool Clock(SqlConnection c, int storeId)
+        {
+            using (var cmd = Db.Cmd(c, @"UPDATE dbo.Stores SET TrialClockAt=SYSUTCDATETIME() WHERE Id=@s AND TrialClockAt IS NULL AND TrialAt IS NOT NULL AND TrialEndsAt IS NULL
+  AND PlanId IS NULL AND ParentId IS NULL AND IsAdmin=0 AND DATEADD(DAY, @w, TrialAt) > SYSUTCDATETIME()", "@s", storeId, "@w", Billing.TrialWaitDays(c)))
+                return cmd.ExecuteNonQuery() > 0;
+        }
+        // the words for a trial whose days haven't started yet
+        public const string ClockWords = "من أول ما تربط واتساب أو ماسنجر أو إنستجرام أو تيليجرام";
 
         // the web sign-up: the trial waits for «المجانية»
         public static void Wait(SqlConnection c, int storeId)
