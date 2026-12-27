@@ -275,7 +275,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
             OutlinedButton.icon(onPressed: () => context.push('/m/support'), icon: const Text('🎧'), label: const Text('الدعم الفني')),
             if (me.s('whatsapp').isNotEmpty)
               OutlinedButton.icon(
-                onPressed: () => openWhatsApp(context, me.s('whatsapp'), 'أهلاً 👋 أنا صاحب متجر ${me.s('name')} (${me.s('slug')}) على Sellybot'),
+                onPressed: () => openWhatsApp(context, me.s('whatsapp'), 'أهلاً، أنا صاحب متجر ${me.s('name')} (${me.s('slug')}) على Sellybot'),
                 icon: const Text('💬'),
                 label: const Text('كلّمنا واتساب'),
               ),

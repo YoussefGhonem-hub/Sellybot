@@ -261,7 +261,7 @@
   document.getElementById("yr").textContent = new Date().getFullYear();
   document.getElementById("themeBtn").onclick = function () { window.sbTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); };
   fetch("api/plans.ashx", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (d) {
-    if (d && d.wa) (document.getElementById("waLink")||{}).href = "https://wa.me/" + d.wa + "?text=" + encodeURIComponent("أهلاً 👋 عندي طلب بخصوص بياناتي على Sellybot");
+    if (d && d.wa) (document.getElementById("waLink")||{}).href = "https://wa.me/" + d.wa + "?text=" + encodeURIComponent("أهلاً، عندي طلب بخصوص بياناتي على Sellybot");
   }).catch(function () {});
 })();
 </script>

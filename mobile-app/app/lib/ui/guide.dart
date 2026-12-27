@@ -252,7 +252,7 @@ class NextStepCard extends StatelessWidget {
               key: const Key('next-help'),
               onPressed: () => me.s('filesWa').isNotEmpty
                   ? openWhatsApp(context, me.s('filesWa'), 'ظبطهولي')
-                  : openWhatsApp(context, me.s('whatsapp'), 'ظبطهولي 🙋 عايز حد يظبطلي متجر «${me.s('name')}» معايا'),
+                  : openWhatsApp(context, me.s('whatsapp'), 'ظبطهولي، عايز حد يظبطلي متجر «${me.s('name')}» معايا'),
               child: const Text('📞 عايز حد يظبطهولك معاك في 5 دقايق؟ كلّمنا'),
             ),
           ),

@@ -255,7 +255,7 @@ class _PlanScreenState extends State<PlanScreen> {
       actions: [
         if (!noSales)
           TextButton.icon(
-            onPressed: () => waUs(context, 'أهلاً 👋 عندي سؤال عن باقات Sellybot لمتجر ${storeTag()}'),
+            onPressed: () => waUs(context, 'أهلاً، عندي سؤال عن باقات Sellybot لمتجر ${storeTag()}'),
             icon: const Icon(Icons.chat_rounded, color: Color(0xFF1FAE55), size: 19),
             label: const Text('كلّمنا'),
           ),
@@ -330,7 +330,7 @@ class _PlanScreenState extends State<PlanScreen> {
       if (r.s('method').isNotEmpty) r.s('method'),
       if (r.s('refNo').isNotEmpty) 'الرقم المرجعي: ${r.s('refNo')}' else if (r.s('ref').isNotEmpty) 'رقم العملية: ${r.s('ref')}',
     ].join(' · ');
-    final shot = 'أهلاً 👋 بعت طلب ${k == 'shop' ? 'إيجار المتجر' : k == 'wa' ? 'أرقام واتساب زيادة' : k == 'upgrade' ? 'ترقية لباقة ${r.s('plan')}' : top ? 'رسايل إضافية لباقة ${r.s('plan')}' : 'باقة ${r.s('plan')} (${monthsAr(r.i('months'))})'}'
+    final shot = 'أهلاً، بعت طلب ${k == 'shop' ? 'إيجار المتجر' : k == 'wa' ? 'أرقام واتساب زيادة' : k == 'upgrade' ? 'ترقية لباقة ${r.s('plan')}' : top ? 'رسايل إضافية لباقة ${r.s('plan')}' : 'باقة ${r.s('plan')} (${monthsAr(r.i('months'))})'}'
         ' لمتجر ${storeTag()}${r.s('refNo').isNotEmpty ? '، والرقم المرجعي ${r.s('refNo')}' : ''}، ودي صورة التحويل:';
     final col = ok ? s.ok : bad ? s.err : t.color;
     return CardBox(
@@ -388,7 +388,7 @@ class _PlanScreenState extends State<PlanScreen> {
           Wrap(spacing: 8, runSpacing: 8, children: [
             FilledButton(onPressed: () => _resend(c, r), child: const Text('✏️ عدّل وابعت الطلب تاني')),
             OutlinedButton(
-                onPressed: () => waUs(context, 'أهلاً 👋 طلب ${reqTitle(r)} لمتجر ${storeTag()} اترفض، وعندي سؤال عن السبب:'), child: const Text('💬 اسألنا على واتساب')),
+                onPressed: () => waUs(context, 'أهلاً، طلب ${reqTitle(r)} لمتجر ${storeTag()} اترفض، وعندي سؤال عن السبب:'), child: const Text('💬 اسألنا على واتساب')),
           ])
         else
           Align(alignment: AlignmentDirectional.centerStart, child: OutlinedButton(onPressed: () => _okLive(r), child: const Text('تمام 👍'))),

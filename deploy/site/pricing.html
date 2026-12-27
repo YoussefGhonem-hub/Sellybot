@@ -549,9 +549,9 @@
   window.addEventListener("scroll", function () { $("nav").classList.toggle("scrolled", scrollY > 8); }, { passive: true });
 
   function setWa() {
-    var general = waLink("أهلاً 👋 عايز أعرف أكتر عن باقات Sellybot");
+    var general = waLink("أهلاً، عايز أعرف أكتر عن باقات Sellybot");
     $("waFloat").href = general; $("ctaWa").href = general; $("footWa").href = general; $("mWa").href = general;
-    $("aboutWa").href = waLink("أهلاً 👋 عايز أعمل سيستم / موقع، وحابب أحكيلكم عن الفكرة");
+    $("aboutWa").href = waLink("أهلاً، عايز أعمل سيستم / موقع، وحابب أحكيلكم عن الفكرة");
   }
   setWa();
   setTimeout(function () { $("waFloat").classList.add("peek"); setTimeout(function () { $("waFloat").classList.remove("peek"); }, 4000); }, 2500);

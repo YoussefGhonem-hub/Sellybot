@@ -633,7 +633,7 @@
         '<td><b>' + n(m.d7) + '</b> من ٧<div class="hint">' + n(m.d30) + ' من ٣٠ يوم' + (m.app30 || m.web30 || m.desk30 ? ' · 🌐 ' + n(m.web30) + ' · 📱 ' + n(m.app30) + (m.desk30 ? ' · 🖥️ ' + n(m.desk30) : '') : '') + '</div></td>' +
         '<td class="hint">' + (m.loginAt ? H.ago(m.loginAt) + (m.loginVia ? '<div>' + (VIA[m.loginVia] || "") + '</div>' : '') : '—') + '</td>' +
         '<td>' + did(m) + '</td><td>' + planPill(m) + '</td>' +
-        '<td><div class="row" style="gap:6px;flex-wrap:nowrap">' + (m.phone ? '<a class="btn ghost sm" href="' + waLink(m.phone, "أهلًا، معاك فريق Sellybot 👋") + '" target="_blank" rel="noopener" title="افتح الواتساب بتاعك على رقمه">💬 واتساب</a>' : '') +
+        '<td><div class="row" style="gap:6px;flex-wrap:nowrap">' + (m.phone ? '<a class="btn ghost sm" href="' + waLink(m.phone, "أهلًا، معاك فريق Sellybot") + '" target="_blank" rel="noopener" title="افتح الواتساب بتاعك على رقمه">💬 واتساب</a>' : '') +
           (canSend(m) ? '<button class="btn ghost sm" type="button" data-msg="' + m.id + '" title="رسالة من رقم Sellybot">✉️ رسالة</button>' : (m.optOut ? '<span class="pill err">بعت «وقف»</span>' : '')) + '</div></td></tr>';
     }).join("") : '<tr><td colspan="8"><div class="empty"><span class="e-ic">🔍</span>مفيش تجار مطابقين</div></td></tr>';
     root.querySelectorAll("[data-msg]").forEach(function (b) { b.onclick = function () { window.SbGrowth.preset = [+b.dataset.msg]; H.go("mphones"); }; });

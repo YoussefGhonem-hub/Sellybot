@@ -338,7 +338,7 @@ class _MerchantsActivityScreenState extends State<MerchantsActivityScreen> {
         const SizedBox(height: 10),
         Row(children: [
           if (m.s('phone').isNotEmpty)
-            Expanded(child: OutlinedButton(onPressed: () => openWhatsApp(context, m.s('phone'), 'أهلًا، معاك فريق Sellybot 👋'), child: const Text('💬 واتساب'))),
+            Expanded(child: OutlinedButton(onPressed: () => openWhatsApp(context, m.s('phone'), 'أهلًا، معاك فريق Sellybot'), child: const Text('💬 واتساب'))),
           if (m.s('phone').isNotEmpty) const SizedBox(width: 8),
           if (canSend(m))
             Expanded(child: OutlinedButton(onPressed: () => context.push('/merchants/phones?ids=${m.i('id')}'), child: const Text('✉️ رسالة')))

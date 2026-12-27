@@ -21,7 +21,7 @@ Widget ticketPill(BuildContext context, String st) {
   return st == 'answered' ? Pill('اترد عليك ✓', color: s.ok) : st == 'open' ? Pill('مستنية رد', color: s.warn) : const Pill('مقفولة');
 }
 
-Future<void> _waSupport(BuildContext context) => waUs(context, 'أهلاً 👋 محتاج مساعدة في متجر ${storeTag()}');
+Future<void> _waSupport(BuildContext context) => waUs(context, 'أهلاً، محتاج مساعدة في متجر ${storeTag()}');
 
 class SupportScreen extends StatefulWidget {
   const SupportScreen({super.key});

@@ -463,13 +463,14 @@ SELECT @n, (SELECT Want FROM dbo.TrialCalls WHERE StoreId = @s);", "@s", st.Id, 
             return created >= SrcSince ? "app" : "old";
         }
 
-        // the ready WhatsApp text the admin starts from («💬 واتساب» from his phone, or «📱 ابعتله من رقم Sellybot»)
+        // the ready WhatsApp text the admin starts from («💬 واتساب» from his phone, or «📱 ابعتله من رقم Sellybot»). No emoji: through a wa.me
+        // link one arrives as «�» (every «أهلاً 👋» sent to Sellybot's number from our pages did, 2026-12-27)
         static string Ready(string name, bool asked, bool data)
         {
             name = (name ?? "").Trim();
             return asked
-                ? "أهلًا يا " + name + " 👋 معاك فريق Sellybot، وصلنا طلبك «ظبطهولي». ينفع نكلّمك دلوقتي 5 دقايق نظبط المساعد سوا؟ ولو مش مناسب قولّي الوقت اللي يناسبك."
-                : "أهلًا يا " + name + " 👋 معاك فريق Sellybot. شفنا إنك بدأت تجربتك المجانية، تحب نظبطلك المساعد سوا في 5 دقايق؟ " +
+                ? "أهلًا يا " + name + "، معاك فريق Sellybot، وصلنا طلبك «ظبطهولي». ينفع نكلّمك دلوقتي 5 دقايق نظبط المساعد سوا؟ ولو مش مناسب قولّي الوقت اللي يناسبك."
+                : "أهلًا يا " + name + "، معاك فريق Sellybot. شفنا إنك بدأت تجربتك المجانية، تحب نظبطلك المساعد سوا في 5 دقايق؟ " +
                   (data ? "نربط رقم واتساب متجرك أو صفحتك" : "نضيف منتجاتك وأسعارك ونربط رقم واتساب متجرك") + " وانت معانا على التليفون.";
         }
 

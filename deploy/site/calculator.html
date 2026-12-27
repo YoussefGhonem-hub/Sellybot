@@ -206,7 +206,7 @@
   function locked() { if (opened) return; $("gate").classList.remove("wait"); $("gateTitle").textContent = "سجّل دخول عشان تستخدم الحاسبة"; }
   function who(u) { return fetch(u, { credentials: "same-origin", cache: "no-store", headers: { "X-Requested-With": "fetch" } }).then(function (r) { if (!r.ok) throw 0; return r; }); }
   var WA = "201041775955";
-  function setWa() { if ($("footWa")) $("footWa").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent("أهلاً 👋 عايز أعرف أكتر عن Sellybot"); }
+  function setWa() { if ($("footWa")) $("footWa").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent("أهلاً، عايز أعرف أكتر عن Sellybot"); }
   setWa();
   fetch("api/plans.ashx", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (d) { if (d.wa) { WA = d.wa; setWa(); } }).catch(function () {});
   // already a customer: the dashboard has the same calculator, filled from the store's own orders

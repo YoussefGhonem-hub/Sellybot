@@ -796,7 +796,7 @@
   }
 
   fetch("api/plans.ashx", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (d) {
-    if (d && d.wa) $("footWa").href = "https://wa.me/" + d.wa + "?text=" + encodeURIComponent("أهلاً 👋 عندي سؤال عن برنامج Sellybot للكمبيوتر");
+    if (d && d.wa) $("footWa").href = "https://wa.me/" + d.wa + "?text=" + encodeURIComponent("أهلاً، عندي سؤال عن برنامج Sellybot للكمبيوتر");
   }).catch(function () {});
 
   $("yr").textContent = new Date().getFullYear();

@@ -680,8 +680,8 @@
   // plan badges and our WhatsApp number come from the live plans
   var WA = "201041775955";
   function setWa() {
-    $("buildWa").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent("أهلاً 👋 عايز أعمل سيستم / موقع، وحابب أحكيلكم عن الفكرة");
-    $("footWa").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent("أهلاً 👋 عايز أعرف أكتر عن Sellybot");
+    $("buildWa").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent("أهلاً، عايز أعمل سيستم / موقع، وحابب أحكيلكم عن الفكرة");
+    $("footWa").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent("أهلاً، عايز أعرف أكتر عن Sellybot");
   }
   setWa();
   fetch(SBMoney.url, { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(SBMoney.set).then(function (d) {

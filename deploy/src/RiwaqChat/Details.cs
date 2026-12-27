@@ -71,21 +71,31 @@ namespace RiwaqChat
             return Asks(string.Join(" ", l.Where(x => x.Key).Select(x => x.Value)));
         }
 
-        const string Signup = "https://sellybot.online/dashboard.html?signup=1", Prices = "https://sellybot.online/pricing.html", Looks = "https://sellystore.online/templates";
-        // what we do, one text for «تفاصيل» (Overview) and for a sign-up on WhatsApp before its questions (SignupIntro). Mark finds it in a chat
+        public const string Signup = "https://sellybot.online/dashboard.html?signup=1", Prices = "https://sellybot.online/pricing.html", Looks = "https://sellystore.online/templates";
+        // what we do: one text for the welcome on Sellybot's WhatsApp (SellyWelcome.cs), «تفاصيل» (Overview) and a sign-up on WhatsApp
+        // before its questions (SignupIntro). Mark finds it in a chat (WaSignup.Told: the details aren't said twice).
+        // svc = a services ad (clinic / beauty / services): «عملاء» and «الحجز», the bookings first. foreign = a number outside Egypt:
+        // no «متجري» and no booking page, which sell inside Egypt only (Money.BotNote). No price in here: the welcome adds them.
         public const string Mark = "دي أهم الحاجات اللي بنعملها لشغلك";
-        static string Features()
+        public static string Services(SqlConnection c, bool svc, bool foreign)
         {
             string systems = "Shopify أو EasyOrders أو WooCommerce";
-            try { using (var c = Db.Open()) { if (Zid.Open(c)) systems += " أو Zid"; if (Salla.Open(c)) systems += " أو سلة"; } }   // only once merchants can link them
+            try { if (c != null) { if (Zid.Open(c)) systems += " أو Zid"; if (Salla.Open(c)) systems += " أو سلة"; } }   // only once merchants can link them
             catch (Exception ex) { Log.Error(ex); }
+            string booking = foreign ? "" : "🩺 *عيادة أو مركز؟* صفحة حجز مواعيد باسمك، والمريض يحجز منها أو من البوت، وكل حجز بيوصلك على الواتساب.\n\n";
             return "أهلًا بيك في *Sellybot* 👋 " + Mark + ":\n\n" +
-                "🤖 *المساعد الذكي (البوت):* بيرد على زباينك 24 ساعة من منتجاتك أو خدماتك وأسعارك، على الواتساب والماسنجر والإنستجرام وتيليجرام وموقعك.\n\n" +
-                "🛍️ *معندكش متجر؟ بنعملك متجر إلكتروني باسمك:* الزبون يطلب منه على طول، والبوت بيتربط بيه أوتوماتيك ويعرف منتجاته وأسعاره لوحده. شوف الأشكال: " + Looks + "\n\n" +
-                "🔗 *عندك متجر؟ بنربط البوت بيه:* " + systems + "، وبيرد من منتجاته.\n\n" +
-                "🩺 *عيادة أو مركز؟* صفحة حجز مواعيد باسمك، وكل حجز بيوصلك على الواتساب.\n\n" +
-                "📦 *الأوردرات والزباين:* متابعة الأوردرات، وملف لكل زبون بطلباته، وكل محادثاتك في مكان واحد.\n\n" +
-                "📣 *العروض:* تبعت عروضك لزباينك على الواتساب.\n\n";
+                "🤖 *المساعد الذكي (البوت):* بيرد على " + (svc ? "عملاءك" : "زباينك") + " 24 ساعة على الواتساب والماسنجر والإنستجرام وتيليجرام وموقعك، من " + (svc ? "خدماتك" : "منتجاتك") +
+                " وأسعارك، وبياخد " + (svc ? "الحجز" : "الأوردر") + " كامل ويبعتهولك. بيفهم الصور اللي بتتبعتله، ولو اتسأل حاجة مايعرفهاش بيبلّغك وتعلّمهاله مرة واحدة.\n\n" +
+                (svc ? booking : "") +
+                (foreign ? "" : "🛍️ *«متجري»: متجر إلكتروني باسمك:* لينك باسمك على sellystore.online وأشكال جاهزة لكل نشاط، والزبون يطلب منه على طول ويدفع عند الاستلام، والبوت بيعرف منتجاته وأسعاره لوحده. شوف الأشكال: " + Looks + "\n\n") +
+                "🔗 *عندك متجر؟* بنربط البوت بـ " + systems + "، وبيرد من منتجاته.\n\n" +
+                (svc ? "" : booking) +
+                "⭐ *ومعاهم:* كل محادثاتك في مكان واحد، وملف لكل زبون بطلباته، ومتابعة الأوردرات والشحن، وإرسال عروضك لزباينك على الواتساب، وأبلكيشن Sellybot على الموبايل.\n\n";
+        }
+        static string Features()
+        {
+            try { using (var c = Db.Open()) return Services(c, false, false); }
+            catch (Exception ex) { Log.Error(ex); return Services(null, false, false); }
         }
         // before a sign-up's first question (WaSignup.cs): the details, then he confirms. again = he has read them: only the question
         public const string ConfirmMark = "ابعت *1* أو «اه»";

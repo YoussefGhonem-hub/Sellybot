@@ -137,7 +137,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   OutlinedButton.icon(
                     icon: const Icon(Icons.chat_outlined, color: Color(0xFF1DA851)),
                     style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFF25D366)), padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12)),
-                    onPressed: () => openWhatsApp(context, '201041775955', 'أهلاً 👋 عايز أعمل حساب على Sellybot ومحتاج مساعدة'),
+                    onPressed: () => openWhatsApp(context, '201041775955', 'أهلاً، عايز أعمل حساب على Sellybot ومحتاج مساعدة'),
                     label: const Text('مش عارف تسجّل؟ كلّمنا على واتساب ونعملك الحساب', textAlign: TextAlign.center),
                   ),
                   const SizedBox(height: 10),
