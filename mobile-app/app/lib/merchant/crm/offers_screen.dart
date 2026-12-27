@@ -1,7 +1,8 @@
-// «📣 ابعت عرض» (dashboard.html's offers panel, api/offers.ashx → Offers.cs): /m/offers.
-//   the offer going out now (→ /m/offers/<id>), «✍️ اكتب العرض» (→ /m/offers/new), the owner's number list
-//   (POST ?action=add {text, consent} / ?action=import multipart file+consent / ?action=remove {phone} / ?action=clear {source:"all"}),
-//   «💬 اسأل زباين المسنجر والإنستجرام عن رقمهم» (?action=ask {enabled}), and the past offers (→ /m/offers/<id>).
+// «📣 ابعت عرض» (dashboard.html's offers panel, api/offers.ashx → Offers.cs): /m/offers, in the web's three tabs (/m/offers?tab=list):
+//   «عرض جديد» = the offer going out now (→ /m/offers/<id>), the three steps, who it can reach and «✍️ اكتب العرض» (→ /m/offers/new);
+//   «قايمتك» = the owner's number list (POST ?action=add {text, consent} / ?action=import multipart file+consent / ?action=remove {phone} /
+//   ?action=clear {source:"all"}) and «💬 اسأل زباين المسنجر والإنستجرام عن رقمهم» (?action=ask {enabled});
+//   «اللي بعتها» = the past offers as cards (→ /m/offers/<id>). The offer going out shows on every tab.
 // Every POST answers with the whole state again.
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,12 +10,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/me.dart';
 import '../../ui/files.dart';
 import '../../ui/kit.dart';
+import '../channels/chat_kit.dart';
 import 'common.dart';
 import 'offers_common.dart';
 import 'paged_rows.dart';
 
 class OffersScreen extends StatefulWidget {
-  const OffersScreen({super.key});
+  final String? tab;
+  const OffersScreen({super.key, this.tab});
   @override
   State<OffersScreen> createState() => _OffersScreenState();
 }
@@ -108,42 +111,122 @@ class _OffersScreenState extends State<OffersScreen> with WidgetsBindingObserver
   Widget build(BuildContext context) {
     if (!Me.I.can('broadcast')) return const PlanLocked(title: '📣 ابعت عرض', what: 'ابعت عرض');
     final x = bc;
-    return SbPage(
+    if (x == null) {
+      return SbPage(
+        title: '📣 ابعت عرض',
+        body: error == null
+            ? const Center(child: CircularProgressIndicator())
+            : ErrorState(
+                message: errText(error!),
+                onRetry: () {
+                  setState(() => error = null);
+                  _load();
+                }),
+      );
+    }
+    return PfPage(
       title: '📣 ابعت عرض',
-      body: x == null
-          ? (error == null
-              ? const Center(child: CircularProgressIndicator())
-              : ErrorState(
-                  message: errText(error!),
-                  onRetry: () {
-                    setState(() => error = null);
-                    _load();
-                  }))
-          : RefreshIndicator(onRefresh: _load, child: _page(context, x)),
+      tab: widget.tab,
+      onRefresh: _load,
+      tabs: [
+        ('new', 'عرض جديد', (context) => _newTab(context, x)),
+        ('list', 'قايمتك', (context) => _listTab(context, x)),
+        ('sent', 'اللي بعتها', (context) => _sentTab(context, x)),
+      ],
     );
   }
 
-  Widget _page(BuildContext context, Json bc) {
-    final s = Sb.of(context);
+  /// what shows on top of every tab: why it can't send yet, and the offer going out now
+  List<Widget> _top(Json bc) {
     final cur = bc.mOrNull('current');
+    return [
+      if (bcNeed(bc) != null) NeedBar(bc),
+      if (cur != null) OfferNowCard(bc: bc, cur: cur, onTap: () => _open('/m/offers/${cur.i('id')}')),
+    ];
+  }
+
+  /// «عرض جديد»: the three steps, who it can reach now, and «✍️ اكتب العرض»
+  List<Widget> _newTab(BuildContext context, Json bc) {
+    final s = Sb.of(context);
+    final au = bc.m('audiences');
+    Widget step(int n, String title, String sub) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 30,
+              height: 30,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [s.brand, s.brand2])),
+              child: Text(fmt(n), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                Text(sub, style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
+              ]),
+            ),
+          ]),
+        );
+    return [
+      const PfLead('ابعت عرض أو خبر جديد لزباينك على الواتساب من رقم متجرك، وعلى التيليجرام من بوت متجرك، ومعاه صورة لو تحب.'),
+      ..._top(bc),
+      CardBox(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          step(1, 'اكتب العرض', 'لحد 900 حرف، ومعاه صورة لو تحب، و«اسم الزبون» بيتكتب مكانه اسمه'),
+          step(2, 'العرض يروح لمين؟', 'اختار واحدة أو أكتر، والرقم اللي في أكتر من واحدة بيوصله مرة واحدة'),
+          step(3, 'شوفه وابعته', 'شوف شكله زي ما هيوصل، وجرّبه على رقمك، وبعدين ابعته'),
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            onPressed: () => _open('/m/offers/new'),
+            style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+            icon: const Icon(Icons.edit_outlined, size: 20),
+            label: const Text('اكتب العرض', style: TextStyle(fontSize: 16)),
+          ),
+        ]),
+      ),
+      Section(title: '👥 تقدر تبعت لمين دلوقتي', children: [
+        StatRow([
+          (au.i('wa'), 'كلّموك على الواتساب', true),
+          (au.i('orders'), 'عملوا أوردرات', false),
+          (au.i('list'), 'في قايمتك', false),
+        ]),
+        if (bc.b('telegram') || bc.b('messenger'))
+          StatRow([
+            if (bc.b('telegram')) (au.i('tg'), 'على التيليجرام', false),
+            if (bc.b('messenger')) (au.i('fb'), 'على الماسنجر آخر 24 ساعة', false),
+          ]),
+      ]),
+    ];
+  }
+
+  /// «اللي بعتها»: the last 10 offers that ended, as cards
+  List<Widget> _sentTab(BuildContext context, Json bc) {
+    final hist = bc.ls('history');
+    return [
+      const PfLead('آخر 10 عروض خلصت: وصلت لكام، ومين ماوصلهوش، ومين بعت «وقف». دوس على أي عرض تشوف تفاصيله.'),
+      ..._top(bc),
+      if (hist.isEmpty)
+        EmptyState('لسه مبعتش عروض. أول عرض تبعته هيظهر هنا، بعدد اللي وصلهم واللي ماوصلهمش.',
+            icon: '📣', action: Builder(builder: (context) => FilledButton(onPressed: () => pfGo(context, 'new'), child: const Text('اكتب أول عرض'))))
+      else
+        for (final h in hist) _HistCard(h: h, onTap: () => _open('/m/offers/${h.i('id')}')),
+    ];
+  }
+
+  /// «قايمتك»: the owner's own numbers, and asking Messenger / Instagram customers for theirs
+  List<Widget> _listTab(BuildContext context, Json bc) {
+    final s = Sb.of(context);
     final li = bc.m('list'), bs = li.m('bySource');
     final rows = li.ls('recent');
     final ask = bc.m('ask');
-    final hist = bc.ls('history');
     final aw = <String>[
       if (ask.b('on') && !ask.b('linked')) 'ℹ️ لسه مش رابط صفحة المسنجر أو حساب الإنستجرام. اربطهم من «🔗 ربط بحساباتك ← مسنجر وإنستجرام».',
       if (ask.b('on') && !bc.b('service')) 'ℹ️ السؤال بيتسأل بس لما واتساب متجرك يكون شغال مع باقتك، عشان العروض هتوصلهم عليه.',
     ];
-    return Items([
-      Text('ابعت عرض أو خبر جديد لزباينك على الواتساب من رقم متجرك، وعلى التيليجرام من بوت متجرك، ومعاه صورة لو تحب.', style: TextStyle(color: s.muted, height: 1.5)),
-      if (bcNeed(bc) != null) NeedBar(bc),
-      if (cur != null) OfferNowCard(bc: bc, cur: cur, onTap: () => _open('/m/offers/${cur.i('id')}')),
-      FilledButton.icon(
-        onPressed: () => _open('/m/offers/new'),
-        style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
-        icon: const Text('✍️', style: TextStyle(fontSize: 18)),
-        label: const Text('اكتب العرض', style: TextStyle(fontSize: 16)),
-      ),
+    return [
+      ..._top(bc),
       // the owner's own list
       CardBox(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -207,12 +290,7 @@ class _OffersScreenState extends State<OffersScreen> with WidgetsBindingObserver
           if (aw.isNotEmpty) ...[const SizedBox(height: 8), warnLines(context, aw)],
         ]),
       ),
-      // past offers
-      if (hist.isNotEmpty)
-        Section(title: '🗂️ العروض اللي بعتها', children: [
-          for (final h in hist) _HistCard(h: h, onTap: () => _open('/m/offers/${h.i('id')}')),
-        ]),
-    ]);
+    ];
   }
 }
 
@@ -224,24 +302,33 @@ class _HistCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Sb.of(context);
     final k = h.m('counts');
-    final first = h.s('text').split('\n').first;
-    final line = '${ago(h.s('createdAt'))} · ${h.ss('audience').map(bcAudName).join(' + ')} · اتبعتت لـ ${fmt(k.i('sent') + k.i('delivered'))} من ${fmt(h.i('total'))}'
+    final sent = k.i('sent') + k.i('delivered'), total = h.i('total');
+    final line = 'اتبعتت لـ ${fmt(sent)} من ${fmt(total)}${k.i('delivered') > 0 ? ' · وصلت ${fmt(k.i('delivered'))}' : ''}'
         '${k.i('failed') > 0 ? ' · ماوصلتش ${fmt(k.i('failed'))}' : ''}${k.i('stopped') > 0 ? ' · بعتوا «وقف» ${fmt(k.i('stopped'))}' : ''}';
     return CardBox(
       onTap: onTap,
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            // the web's .bc-hc: status and when, the first lines, a bar of how many it reached, the numbers, its audiences
             Row(children: [
-              Expanded(
-                child: Text('$first${h.b('image') ? ' 📷' : ''}',
-                    maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-              ),
-              const SizedBox(width: 6),
               Pill(bcStatuses[h.s('status')] ?? h.s('status'), color: h.s('status') == 'done' ? s.ok : s.muted),
+              const SizedBox(width: 8),
+              Expanded(child: Text('${ago(h.s('createdAt'))}${h.b('image') ? ' · 📷 بصورة' : ''}', style: TextStyle(color: s.muted, fontSize: 12.5))),
             ]),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
+            Text(h.s('text').trim(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, height: 1.5)),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: LinearProgressIndicator(value: total > 0 ? (sent / total).clamp(0.0, 1.0) : 0, minHeight: 7, backgroundColor: s.soft, color: s.ok),
+            ),
+            const SizedBox(height: 6),
             Text(line, style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
+            if (h.ss('audience').isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Wrap(spacing: 6, runSpacing: 6, children: [for (final a in h.ss('audience')) Pill(bcAudName(a))]),
+            ],
           ]),
         ),
         Icon(Icons.chevron_left_rounded, color: s.muted),

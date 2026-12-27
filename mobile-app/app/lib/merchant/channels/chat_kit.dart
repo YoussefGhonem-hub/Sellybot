@@ -90,6 +90,10 @@ class _PfTabLabel extends StatelessWidget {
     'sugg': Icons.quiz_outlined,
     'ins': Icons.edit_note_rounded,
     'stop': Icons.pause_circle_outline_rounded,
+    // «ابعت عرض» (offers_screen.dart)
+    'new': Icons.edit_outlined,
+    'list': Icons.contacts_outlined,
+    'sent': Icons.history_rounded,
   };
   static final _lead = RegExp(r'^[^\p{L}\p{N}]+', unicode: true);
   @override
