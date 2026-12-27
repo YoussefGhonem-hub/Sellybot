@@ -576,9 +576,11 @@
   $("notifyBtn").onclick = function () { Notification.requestPermission().then(function (p) { $("notifyBtn").hidden = p !== "default"; if (p === "granted") toast("✅ هيوصلك إشعار لما زبون يكتب"); }); };
 
   // ---------- one chat ----------
-  var lastId = 0, lastNote = 0, firstId = 0, items = [], sending = false, hasMore = false;
+  // shown = the keys on screen (m<id> / n<id>): a message is drawn once, whatever brings it twice (2026-12-27: the poll ran while a chat was
+  // still opening, lastId still 0, so after=0 brought the same last page and every message showed twice). cur.ready: the first page is in.
+  var lastId = 0, lastNote = 0, firstId = 0, items = [], shown = {}, sending = false, hasMore = false, polling = null;
   async function open(chan, chat) {
-    cur = { chan: chan, chat: chat }; lastId = 0; lastNote = 0; firstId = 0; items = []; hasMore = false;
+    cur = { chan: chan, chat: chat }; lastId = 0; lastNote = 0; firstId = 0; items = []; shown = {}; hasMore = false;
     $("empty").hidden = true; $("conv").hidden = false; $("wrap").classList.add("show-thread");
     $("msgs").textContent = ""; setMode("reply"); clearImg(); $("snips").hidden = true;
     if (history.replaceState) history.replaceState(null, "", "#" + chan + "/" + encodeURIComponent(chat));
@@ -587,7 +589,7 @@
     try { d = await api(API + "chat&chan=" + encodeURIComponent(chan) + "&chat=" + encodeURIComponent(chat) + "&seen=1"); }
     catch (e) { toast(e.message, true); return; }
     if (!cur || cur.chan !== chan || cur.chat !== chat) return;
-    head(d.chat); ords(d.orders); crmBox(d.crm); add(d.messages, d.notes, false, d.more); bottom();
+    head(d.chat); ords(d.orders); crmBox(d.crm); add(d.messages, d.notes, false, d.more); cur.ready = true; bottom();
     var c = chats.find(function (x) { return x.chan === chan && x.chat === chat; }); if (c) { c.unread = 0; renderList(); }
     if (!matchMedia("(pointer:coarse)").matches) $("text").focus();
   }
@@ -658,7 +660,9 @@
     var lastIdBefore = lastId;
     msgs.forEach(function (m) { if (m.id > lastId) lastId = m.id; if (!firstId || m.id < firstId) firstId = m.id; });
     (notes || []).forEach(function (n) { if (n.id > lastNote) lastNote = n.id; });
-    var fresh = msgs.concat((notes || []).map(function (n) { return { id: "n" + n.id, who: "note", by: n.by, byId: n.byId, text: n.text, at: n.at }; }));
+    var fresh = msgs.filter(function (m) { var k = "m" + m.id; if (shown[k]) return false; shown[k] = 1; return true; })
+      .concat((notes || []).filter(function (n) { var k = "n" + n.id; if (shown[k]) return false; shown[k] = 1; return true; }).map(function (n) { return { id: "n" + n.id, who: "note", by: n.by, byId: n.byId, text: n.text, at: n.at }; }));
+    if (!fresh.length && !older && lastIdBefore) return;
     items = older ? fresh.concat(items) : items.concat(fresh);
     items.sort(function (a, b) { return new Date(a.at) - new Date(b.at); });
     var box = $("msgs"), keep = box.scrollHeight - box.scrollTop; box.textContent = "";
@@ -677,8 +681,9 @@
       add(d.messages, [], true, d.more);
     } catch (e) { toast(e.message, true); }
   }
-  async function poll() {
-    if (!cur) return;
+  function poll() { var p = (polling || Promise.resolve()).then(pollOnce, pollOnce); polling = p; p.then(function () { if (polling === p) polling = null; }); return p; }
+  async function pollOnce() {
+    if (!cur || !cur.ready) return;
     var c = cur;
     try {
       var d = await api(API + "chat&chan=" + encodeURIComponent(c.chan) + "&chat=" + encodeURIComponent(c.chat) + "&after=" + lastId + "&note=" + lastNote + "&seen=" + (document.hidden ? 0 : 1));
