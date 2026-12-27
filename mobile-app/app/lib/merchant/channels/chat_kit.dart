@@ -85,6 +85,11 @@ class _PfTabLabel extends StatelessWidget {
     'items': Icons.folder_outlined,
     'ask': Icons.help_outline_rounded,
     'guide': Icons.info_outline_rounded,
+    // «المساعد» (assistant_screen.dart)
+    'who': Icons.smart_toy_outlined,
+    'sugg': Icons.quiz_outlined,
+    'ins': Icons.edit_note_rounded,
+    'stop': Icons.pause_circle_outline_rounded,
   };
   static final _lead = RegExp(r'^[^\p{L}\p{N}]+', unicode: true);
   @override

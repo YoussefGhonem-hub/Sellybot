@@ -5,11 +5,14 @@
 // «🔗 لينك الشات بتاعك» (the CRO review, 2026-12-05; SlugChange.cs): the id in the chat link, made from the name at sign-up (store-1234
 // for an Arabic name), changes with its own button ({slug} alone); the old link, the code on a website and the webhooks keep working.
 // Not offered to the platform's own stores (me.slugFixed). The web's twin is #slugCard in «إعدادات المساعد».
+// Tabs like the web's #setTabs (the user, 2026-12-27): «الاسم والترحيب» · «أسئلة الزبون» · «التعليمات» (the three save together with
+// «حفظ الإعدادات») · «إيقاف الردود» (BotStopCard + QuietCard) · «لينك الشات» (when it can change); /m/assistant?tab=<key>.
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/me.dart';
 import '../../ui/kit.dart';
+import 'chat_kit.dart';
 import 'common.dart';
 import 'bot_stop.dart';
 import 'quiet_time.dart';
@@ -24,7 +27,8 @@ class _SlugFormatter extends TextInputFormatter {
 }
 
 class MAssistantScreen extends StatefulWidget {
-  const MAssistantScreen({super.key});
+  final String? tab;   // who · sugg · ins · stop · link (the web's #settings/<tab>)
+  const MAssistantScreen({super.key, this.tab});
   @override
   State<MAssistantScreen> createState() => _MAssistantScreenState();
 }
@@ -172,64 +176,82 @@ class _MAssistantScreenState extends State<MAssistantScreen> {
         if (!r) _fill(Me.I.value);
         if (context.mounted) Navigator.of(context).pop();
       },
-      child: SbPage(
-      title: 'المساعد',
-      body: Items([
-        Text('اسمه وطريقة كلامه وأول رسالة الزبون بيشوفها', style: TextStyle(color: s.muted)),
-        Field(name, 'اسم المتجر', maxLength: 100),
-        Field(bot, 'اسم المساعد', hint: 'اختياري، مثلًا: سارة', maxLength: 50, helper: 'سيبه فاضي والمساعد هيتكلم باسم المتجر بس. ولو كتبت اسم، هيعرّف نفسه بيه.'),
-        Field(welcome, 'رسالة الترحيب', multiline: true, maxLength: 600, helper: 'أول رسالة الزبون بيشوفها لما يفتح الشات على موقعك أو لينك الشات (مش بتتبعت على الواتساب والماسنجر). ينفع تستخدم **كلام بخط عريض**.'),
-        Section(
-          title: 'أسئلة مقترحة للزبون',
-          sub: 'بتظهر للزبون كأزرار تحت أول رسالة في الشات على موقعك ولينك الشات، يدوس عليها بدل ما يكتب. سيبها فاضية عشان ماتظهرش.',
-          children: [
-            for (var i = 0; i < 4; i++) Field(sugg[i], 'سؤال ${fmt(i + 1)}', hint: i == 0 ? 'مثلًا: التوصيل لإسكندرية بكام؟ 🚚' : i == 1 ? 'المقاس L متاح؟ 📏' : null, maxLength: 100),
-            Align(alignment: AlignmentDirectional.centerStart, child: BusyButton('✨ اقترحلي من معلوماتك', ghost: true, onPressed: _suggest)),
-          ],
-        ),
-        Field(ins, 'تعليمات إضافية للمساعد',
-            multiline: true,
-            maxLength: 20000,
-            hint: 'مثال: ردودك قصيرة وبالمصري، ورشّح المنتج الأغلى لو الزبون محتار، وماتديش خصم من عندك.',
-            helper: 'أسلوب الكلام، قواعد مهمة، حاجات مايقولهاش... (الداتا نفسها في "علّم مساعدك").'),
+      child: PfPage(
+        title: 'المساعد',
+        tab: widget.tab,
+        onRefresh: () async {
+          await Me.I.reload();
+          if (mounted && !_dirty) setState(() => _fill(Me.I.value));
+        },
+        tabs: [
+          ('who', 'الاسم والترحيب', (context) => [
+                const PfLead('المساعد بيعرّف نفسه بإيه، وأول رسالة الزبون بيشوفها في الشات.'),
+                Field(name, 'اسم المتجر', maxLength: 100),
+                Field(bot, 'اسم المساعد', hint: 'اختياري، مثلًا: سارة', maxLength: 50, helper: 'سيبه فاضي والمساعد هيتكلم باسم المتجر بس. ولو كتبت اسم، هيعرّف نفسه بيه.'),
+                Field(welcome, 'رسالة الترحيب', multiline: true, maxLength: 600, helper: 'أول رسالة الزبون بيشوفها لما يفتح الشات على موقعك أو لينك الشات (مش بتتبعت على الواتساب والماسنجر). ينفع تستخدم **كلام بخط عريض**.'),
+                ..._saveRow(),
+                CardBox(
+                  onTap: () => goTo(context, '/m/chat-look'),
+                  child: Row(children: [
+                    Icon(Icons.palette_outlined, color: s.muted),
+                    const SizedBox(width: 10),
+                    const Expanded(child: Text('شكل الشات: الفقاعة والألوان واللوجو', style: TextStyle(fontWeight: FontWeight.w600))),
+                    Icon(Icons.chevron_left_rounded, color: s.muted),
+                  ]),
+                ),
+              ]),
+          ('sugg', 'أسئلة الزبون', (context) => [
+                const PfLead('لحد 4 أسئلة، بتظهر للزبون أزرار تحت أول رسالة في الشات: يدوس بدل ما يكتب. إجابة كل سؤال لازم تكون في «علّم مساعدك».'),
+                for (var i = 0; i < 4; i++) Field(sugg[i], 'سؤال ${fmt(i + 1)}', hint: i == 0 ? 'مثلًا: التوصيل لإسكندرية بكام؟ 🚚' : i == 1 ? 'المقاس L متاح؟ 📏' : null, maxLength: 100),
+                Align(alignment: AlignmentDirectional.centerStart, child: BusyButton('✨ اقترحلي من معلوماتك', ghost: true, onPressed: _suggest)),
+                Text('مش عارف تكتب إيه؟ دوس «اقترحلي» ويكتبهالك من داتاك. وسيبها فاضية عشان ماتظهرش.', style: TextStyle(color: s.muted, fontSize: 13)),
+                ..._saveRow(),
+              ]),
+          ('ins', 'التعليمات', (context) => [
+                const PfLead('أسلوبه وقواعده: يتكلم إزاي، يعمل إيه، ومايقولش إيه. سطر لكل قاعدة، زي ما بتكلّم موظف جديد عندك.'),
+                Field(ins,
+                    'تعليمات إضافية للمساعد',
+                    multiline: true,
+                    maxLength: 20000,
+                    hint: 'مثال: ردودك قصيرة وبالمصري، ورشّح المنتج الأغلى لو الزبون محتار، وماتديش خصم من عندك.',
+                    helper: 'أسلوب الكلام، قواعد مهمة، حاجات مايقولهاش... (الداتا نفسها في "علّم مساعدك").'),
+                ..._saveRow(),
+              ]),
+          ('stop', 'إيقاف الردود', (context) => const [BotStopCard(), QuietCard()]),
+          if (!Me.I.value.b('slugFixed'))
+            ('link', 'لينك الشات', (context) => [
+                  Section(
+                    title: 'لينك الشات بتاعك',
+                    sub: 'ده اللينك اللي بتحطه في البايو وبتبعته لزباينك. خلّي آخره اسم متجرك بالإنجليزي عشان يبقى سهل يتحفظ.',
+                    children: [
+                      TextField(
+                        controller: slug,
+                        textDirection: TextDirection.ltr,
+                        keyboardType: TextInputType.visiblePassword,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        maxLength: 30,
+                        inputFormatters: [_SlugFormatter()],
+                        decoration: const InputDecoration(
+                            labelText: 'آخر لينك الشات (بالإنجليزي)',
+                            hintText: 'my-store',
+                            helperText: 'حروف إنجليزي صغيرة وأرقام وشرطة (-)، من 3 لـ 30. اللينك القديم هيفضل شغال ويفتح نفس الشات.',
+                            helperMaxLines: 3),
+                      ),
+                      Text('$siteBase?store=${slug.text.isEmpty ? '…' : slug.text}', textDirection: TextDirection.ltr, style: TextStyle(color: s.muted, fontSize: 13)),
+                      if (slugMsg.isNotEmpty) Msg(slugMsg, ok: slugOk),
+                      Align(alignment: AlignmentDirectional.centerStart, child: BusyButton('غيّر اللينك', onPressed: _changeSlug)),
+                    ],
+                  ),
+                ]),
+        ],
+      ),
+    );
+  }
+
+  /// the message and «حفظ الإعدادات» under each of the form's three tabs (it saves all three)
+  List<Widget> _saveRow() => [
         if (msg.isNotEmpty) Msg(msg, ok: msgOk),
         BusyButton('حفظ الإعدادات', expand: true, onPressed: _save),
-        const BotStopCard(),
-        const QuietCard(),
-        if (!Me.I.value.b('slugFixed'))
-          Section(
-            title: '🔗 لينك الشات بتاعك',
-            sub: 'ده اللينك اللي بتحطه في البايو وبتبعته لزباينك. خلّي آخره اسم متجرك بالإنجليزي عشان يبقى سهل يتحفظ.',
-            children: [
-              TextField(
-                controller: slug,
-                textDirection: TextDirection.ltr,
-                keyboardType: TextInputType.visiblePassword,
-                autocorrect: false,
-                enableSuggestions: false,
-                maxLength: 30,
-                inputFormatters: [_SlugFormatter()],
-                decoration: const InputDecoration(
-                    labelText: 'آخر لينك الشات (بالإنجليزي)',
-                    hintText: 'my-store',
-                    helperText: 'حروف إنجليزي صغيرة وأرقام وشرطة (-)، من 3 لـ 30. اللينك القديم هيفضل شغال ويفتح نفس الشات.',
-                    helperMaxLines: 3),
-              ),
-              Text('$siteBase?store=${slug.text.isEmpty ? '…' : slug.text}', textDirection: TextDirection.ltr, style: TextStyle(color: s.muted, fontSize: 13)),
-              if (slugMsg.isNotEmpty) Msg(slugMsg, ok: slugOk),
-              Align(alignment: AlignmentDirectional.centerStart, child: BusyButton('غيّر اللينك', onPressed: _changeSlug)),
-            ],
-          ),
-        CardBox(
-          onTap: () => goTo(context, '/m/chat-look'),
-          child: Row(children: [
-            const Text('🎨', style: TextStyle(fontSize: 20)),
-            const SizedBox(width: 10),
-            const Expanded(child: Text('شكل الشات: الفقاعة والألوان واللوجو', style: TextStyle(fontWeight: FontWeight.w600))),
-            Icon(Icons.chevron_left_rounded, color: s.muted),
-          ]),
-        ),
-      ]),
-    ));
-  }
+      ];
 }

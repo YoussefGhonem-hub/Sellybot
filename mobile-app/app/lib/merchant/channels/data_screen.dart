@@ -424,6 +424,20 @@ class _DataBodyState extends State<DataBody> {
         dot('مابيألّفش سعر ولا عرض ولا ميعاد. لو المعلومة مش عنده، بيقول للزبون إنه هيتأكدله، والسؤال بيوصلك في «أسئلة».'),
         dot('لو نفس المعلومة مكتوبة هنا وفي متجرك المربوط ومختلفة، بياخد بكلام ملفاتك ونصوصك.'),
       ]),
+      Panel(title: 'تضيف الداتا منين؟', children: [
+        dot('ارفع ملف: PDF أو Word أو Excel أو CSV أو TXT، لحد 10 ميجا. ولو الملف أصله Excel أو Word، ارفعه هو بدل الـ PDF: بيتقري كله في ساعتها.'),
+        dot('اكتب نص بنفسك، أو ابدأ من نموذج جاهز.'),
+        // files sent to Sellybot's own WhatsApp go in by themselves (OwnerFiles.cs); its card left the page (the user, 2026-12-27)
+        if (me.s('filesWa').isNotEmpty) ...[
+          dot('ابعتها على واتساب Sellybot: Excel أو PDF أو Word أو نص، من رقمك اللي سجّلت بيه. بيسألك تتضاف هنا بس ولا منتجاتها تترفع على «متجري» كمان، وبيوصلك رد بالنتيجة.'),
+          Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                  onPressed: () => openWhatsApp(context, me.s('filesWa'), me.s('filesText').isNotEmpty ? me.s('filesText') : 'عايز أبعت ملفات لمساعد متجري «${me.s('name')}»'),
+                  child: const Text('ابعتها على الواتساب'))),
+        ],
+        Align(alignment: AlignmentDirectional.centerStart, child: FilledButton(onPressed: _addSheet, child: const Text('ضيف داتا دلوقتي'))),
+      ]),
       Panel(title: 'ابدأ بالحاجات دي', sub: 'كل واحدة ليها نموذج جاهز: دوس عليها، واملا مكان الـ ___، واحفظ.', children: [
         for (final t in const [
           ('products', 'منتجاتك وأسعارها', 'الكود، الاسم، السعر، الشكل، المقاسات والألوان'),
@@ -459,20 +473,6 @@ class _DataBodyState extends State<DataBody> {
         dot('سمّي كل ملف ونص اسم واضح بيقول اللي جواه، زي «أسعار المنتجات - ديسمبر 2026» أو «الشحن والاسترجاع»، مش «file1.pdf» أو «مستند جديد».'),
         dot('المعلومة الواحدة في مكان واحد. لو السعر اتغير، عدّل النص القديم، أو دوس «نسخة جديدة» جنب الملف، بدل ما تضيف نسخة جنبه. ولو نفس المعلومة اتكتبت بقيمتين، هتلاقيها في «أسئلة» عشان تقول الصح.'),
         dot('اكتب المفيد بس. كل ما الداتا تكبر، كل رد بياخد من رسايلك أكتر.'),
-      ]),
-      Panel(title: 'تضيف الداتا منين؟', children: [
-        dot('ارفع ملف: PDF أو Word أو Excel أو CSV أو TXT، لحد 10 ميجا. ولو الملف أصله Excel أو Word، ارفعه هو بدل الـ PDF: بيتقري كله في ساعتها.'),
-        dot('اكتب نص بنفسك، أو ابدأ من نموذج جاهز.'),
-        // files sent to Sellybot's own WhatsApp go in by themselves (OwnerFiles.cs); its card left the page (the user, 2026-12-27)
-        if (me.s('filesWa').isNotEmpty) ...[
-          dot('ابعتها على واتساب Sellybot: Excel أو PDF أو Word أو نص، من رقمك اللي سجّلت بيه. بيسألك تتضاف هنا بس ولا منتجاتها تترفع على «متجري» كمان، وبيوصلك رد بالنتيجة.'),
-          Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton(
-                  onPressed: () => openWhatsApp(context, me.s('filesWa'), me.s('filesText').isNotEmpty ? me.s('filesText') : 'عايز أبعت ملفات لمساعد متجري «${me.s('name')}»'),
-                  child: const Text('ابعتها على الواتساب'))),
-        ],
-        Align(alignment: AlignmentDirectional.centerStart, child: FilledButton(onPressed: _addSheet, child: const Text('ضيف داتا دلوقتي'))),
       ]),
       Panel(title: 'المساعد بيتعلم منك إزاي؟', sub: 'مابيتعلمش لوحده من المحادثات: بيتعلم منك انت، وبعد ما توافق.', children: [
         step(1, 'زبون سأل حاجة مش في داتاك', 'المساعد بيقوله هيتأكدله، والسؤال بيظهرلك في «أسئلة» ومعاه مين سأل. تكتب الإجابة مرة واحدة، ومن ساعتها بيرد بيها على كل الزباين.'),
@@ -826,7 +826,7 @@ class _ConflictsCardState extends State<ConflictsCard> {
     if (l.endsWith('#shop/ship')) return '/m/ship';
     if (l.endsWith('#shop/pay')) return '/m/pay-settings';
     if (l.endsWith('#shop/info')) return '/m/shop-info';
-    if (l.endsWith('#settings')) return '/m/assistant';
+    if (l.endsWith('#settings')) return '/m/assistant?tab=ins';   // the owner's instructions (DataConflicts.cs)
     return null;
   }
 

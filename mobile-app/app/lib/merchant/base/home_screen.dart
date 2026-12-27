@@ -8,6 +8,8 @@
 //   - «زبايني»: who's worth a look today (customers.ashx?summary=1, at most once a minute)
 //   - where the assistant answers, and the tiles to every part with where the store stands (the next one glows)
 //   - help: support and Sellybot's WhatsApp; and «الجديد في Sellybot» when there's something not seen yet
+import 'dart:convert';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -58,6 +60,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
   DateTime crmAt = DateTime(2000);
   String replySeen = '';
   Json? news;
+  Map<String, dynamic> _bnShut = {};   // the bars closed today: title → day (the web's localStorage "sb-bn-x")
 
   @override
   void initState() {
@@ -68,6 +71,9 @@ class _MHomeScreenState extends State<MHomeScreen> {
   Future<void> _extras({bool force = false}) async {
     final p = await SharedPreferences.getInstance();
     replySeen = p.getString('sb.m.reply.seen') ?? '';
+    try {
+      _bnShut = Map<String, dynamic>.from(jsonDecode(p.getString('sb.m.bn.x') ?? '{}') as Map);
+    } catch (_) {}
     final me = Me.I;
     final jobs = <Future<void>>[];
     if (me.hasShop) {
@@ -286,31 +292,72 @@ class _MHomeScreenState extends State<MHomeScreen> {
       cta = '💎 باقتي';
       onTap = () => context.push('/m/plan');
     }
+    // one plain line with ✕ (the user, 2026-12-27; the web's .banner): the icon, the title, a small button, and ✕. A closed bar stays
+    // closed today on this phone for the same words (other words = a new bar, so «بعد ٢ يوم» comes back tomorrow). The longer line
+    // (sub) isn't shown, as on the web's phone width: the button opens the page that has it.
+    if (_bnShut[title] == _bnDay()) return const SizedBox.shrink();
     final s = Sb.of(context);
     final c = full ? s.err : s.warn;
+    final label = cta.replaceFirst(RegExp(r'^[^\u0600-\u06FFA-Za-z0-9]+'), '');
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: CardBox(
-        color: c.withValues(alpha: .09),
-        border: c.withValues(alpha: .35),
-        onTap: onTap,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(icon, style: const TextStyle(fontSize: 22)),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 2),
-                Text(sub, style: TextStyle(color: s.muted, fontSize: 13)),
+      child: Material(
+        color: Color.alphaBlend(c.withValues(alpha: .07), s.card),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: c.withValues(alpha: .32))),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 2, 4),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Row(children: [
+                Text(icon, style: const TextStyle(fontSize: 15)),
+                const SizedBox(width: 8),
+                Expanded(child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, height: 1.4))),
+                const SizedBox(width: 6),
+                OutlinedButton(
+                  onPressed: onTap,
+                  style: OutlinedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    foregroundColor: c,
+                    backgroundColor: s.card,
+                    side: BorderSide(color: c.withValues(alpha: .45)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                  ),
+                  child: Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                ),
+                IconButton(
+                  tooltip: 'اقفل',
+                  visualDensity: VisualDensity.compact,
+                  iconSize: 18,
+                  onPressed: () => _bnClose(title),
+                  icon: Icon(Icons.close_rounded, color: s.muted),
+                ),
               ]),
-            ),
-          ]),
-          if (pctUsed != null) Padding(padding: const EdgeInsets.only(top: 8), child: UsageBar(pctUsed.clamp(0, 100).toDouble())),
-          Align(alignment: AlignmentDirectional.centerEnd, child: TextButton(onPressed: onTap, child: Text(cta))),
-        ]),
+              if (pctUsed != null) Padding(padding: const EdgeInsetsDirectional.only(end: 10, bottom: 6), child: UsageBar(pctUsed.clamp(0, 100).toDouble())),
+            ]),
+          ),
+        ),
       ),
     );
+  }
+
+  String _bnDay() {
+    final d = DateTime.now();
+    return '${d.year}-${d.month}-${d.day}';
+  }
+
+  Future<void> _bnClose(String title) async {
+    final d = _bnDay();
+    setState(() {
+      _bnShut.removeWhere((k, v) => v != d);
+      _bnShut[title] = d;
+    });
+    try {
+      (await SharedPreferences.getInstance()).setString('sb.m.bn.x', jsonEncode(_bnShut));
+    } catch (_) {}
   }
 
   List<Widget> _banners(BuildContext context, Json me) {

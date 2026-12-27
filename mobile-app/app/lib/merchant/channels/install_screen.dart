@@ -83,7 +83,7 @@ class _MInstallScreenState extends State<MInstallScreen> {
         if (!Me.I.value.b('slugFixed'))   // «غيّر لينك الشات» lives in «المساعد» (SlugChange.cs)
           Align(
               alignment: AlignmentDirectional.centerStart,
-              child: TextButton(onPressed: () => goTo(context, '/m/assistant'), child: const Text('عايز آخر اللينك يبقى اسم متجرك؟ غيّره من «المساعد» ←'))),
+              child: TextButton(onPressed: () => goTo(context, '/m/assistant?tab=link'), child: const Text('عايز آخر اللينك يبقى اسم متجرك؟ غيّره من «المساعد» ←'))),
         Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => openUrl(context, chatLink()), child: const Text('افتحه ↗'))),
         const Steps([
           ('حطه في البايو', 'انستجرام وتيك توك وفيسبوك: الزبون يدوس ويسأل على طول.'),
