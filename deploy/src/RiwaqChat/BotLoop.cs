@@ -18,6 +18,10 @@
 // answered our welcome messages with long replies in the same minute, and سيلّي answered it four times, said «جاري رفع الداتا» and opened
 // a support ticket): a long message (AutoLen letters or more) less than FastSecs after one of ours can't be typed by a person ("auto").
 // Only that message is skipped, as above: the next one is read afresh.
+// Neither rule counts the merchant's own burst (2026-12-27, store 296 «Sandogi»: he sent «كود حسابي …» and, 3 seconds later, his
+// assistant's instructions to add. The code's «ابعت ملفاتك» went out between the two in the same second, the instructions read as an
+// auto-reply, and no one answered him): he wrote, our code answered at once (no reply of Claude's comes within InstantSecs: the
+// WhatsApp debounce alone is 4 seconds), and the long message came less than FastSecs after his own. He sent both together, before ours.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -42,10 +46,10 @@ namespace RiwaqChat
             var list = newestFirst.Where(m => m.At > nowUtc.AddMinutes(-30)).Reverse().ToList();   // oldest first
             int ours = list.Count(m => !m.Customer && !m.Owner);
             if (ours == 0) return null;
-            if (own && list[list.Count - 1].Customer && (list[list.Count - 1].Body ?? "").Trim().Length >= AutoLen)
+            if (own && list.Count >= 2 && list[list.Count - 1].Customer && (list[list.Count - 1].Body ?? "").Trim().Length >= AutoLen)
             {
-                var last = list[list.Count - 1]; var mine = list.Take(list.Count - 1).LastOrDefault(m => !m.Customer && !m.Owner);
-                if (mine != null && (last.At - mine.At).TotalSeconds < FastSecs) return "auto";
+                var last = list[list.Count - 1]; int k = list.FindLastIndex(list.Count - 2, m => !m.Customer && !m.Owner);
+                if (k >= 0 && (last.At - list[k].At).TotalSeconds < FastSecs && !Burst(list, list.Count - 1, k)) return "auto";
             }
             if (ours > MaxRepliesAny) return "replies";
             int fast = 0, same = 0, fastSame = 0, instant = 0;
@@ -58,7 +62,7 @@ namespace RiwaqChat
                 // the first message after one of ours: how fast it came
                 bool quick = false;
                 if (i > 0 && !list[i - 1].Customer && !list[i - 1].Owner && (m.At - list[i - 1].At).TotalSeconds < InstantSecs) instant++;
-                if (i > 0 && !list[i - 1].Customer && !list[i - 1].Owner && body.Length >= FastLen)
+                if (i > 0 && !list[i - 1].Customer && !list[i - 1].Owner && body.Length >= FastLen && !Burst(list, i, i - 1))
                 {
                     double secs = Math.Max(0.5, (m.At - list[i - 1].At).TotalSeconds);
                     if (secs < FastSecs && body.Length / secs > TypeSpeed) { fast++; quick = true; }
@@ -71,6 +75,15 @@ namespace RiwaqChat
             if (fast >= 2) return "fast";
             if (fastSame >= 1 || same >= 2) return "same";
             return null;
+        }
+
+        // list[i] is the merchant's own burst around our message list[ours]: his message just before ours, ours an instant answer to it
+        // (code, not Claude), and list[i] less than FastSecs after his own
+        static bool Burst(List<Msg> list, int i, int ours)
+        {
+            if (ours < 1 || i <= ours) return false;
+            var his = list[ours - 1];
+            return his.Customer && !his.Owner && (list[ours].At - his.At).TotalSeconds <= InstantSecs && (list[i].At - his.At).TotalSeconds < FastSecs;
         }
 
         static HashSet<string> Words(string t)
