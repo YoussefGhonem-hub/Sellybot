@@ -513,6 +513,14 @@
     #offerStrip.sbo-strip .go{grid-column:1/-1;justify-self:center}
   }
   @media (max-width:359px){#offerStrip.sbo-strip{font-size:13px}}
+  /* New-year gifts bar (to 10 Jan 2027): in the page from the first paint, so nothing moves; it removes itself after the end of 10 Jan (Cairo) */
+  #nyBar{display:block;box-sizing:border-box;padding:9px 16px;background:var(--ink);color:var(--bg);text-align:center;font-size:14px;font-weight:600;line-height:1.6;text-decoration:none}
+  #nyBar b{color:var(--brand2);font-weight:700}
+  #nyBar:hover,#nyBar:focus-visible{text-decoration:underline;text-underline-offset:3px}
+  #nyBar:focus-visible{outline:2px solid var(--brand2);outline-offset:-4px}
+  [data-theme=dark] #nyBar{background:#f3ebe1;color:#221a14}
+  [data-theme=dark] #nyBar b{color:#c95a2e}
+  @media (max-width:600px){#nyBar{font-size:13px;padding:8px 12px}}
   /* Sellybot's social accounts (footer) */
   .social{display:inline-flex;gap:8px;align-items:center}
   .social a{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);color:var(--muted);text-decoration:none;transition:color .15s,border-color .15s}
@@ -622,6 +630,8 @@
 <script src="sb-loader.js?v=1" async></script><!-- Sellybot's loader (sb-loader.js): async here, the first screen doesn't wait for it; it ends at data-sbl-wait -->
 <noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=2169409460277527&ev=PageView&noscript=1"></noscript>
 
+<a id="nyBar" href="#pricing"><b>🎁 هدايا رأس السنة لحد 10 يناير:</b> متجر ببلاش أول شهر مع أي باقة + 100 جنيه خصم من الأبلكيشن + جرّب 3 أيام ببلاش</a>
+<script>if (Date.now() >= Date.UTC(2027, 0, 10, 22)) { var nyb = document.getElementById("nyBar"); nyb.parentNode.removeChild(nyb); }</script>
 <a id="offerStrip" class="ofs-wait"></a><!-- «عرض الشهرين»: offer.js fills it once the plan comes in. Its place is kept from the first paint (.ofs-wait,
      the strip's own height), so the page doesn't move down when it comes; it closes when the admin hides the plan (sb-ofs remembers that) -->
 <script>try { if (localStorage.getItem("sb-ofs") === "0") document.getElementById("offerStrip").className = ""; } catch (e) {}</script>
