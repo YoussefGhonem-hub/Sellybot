@@ -1,4 +1,4 @@
-// /m/inbox-team: «👥 فريقك» of SellyChat (the dashboard's «💬 محادثاتي» tab, the owner only).
+// /m/inbox-team: «فريقك» of SellyChat (the dashboard's own «فريقك» page under «زباينك» since 2026-12-27, the owner only).
 //   GET ?action=team -> {on, seats, counts:{waiting, mine, all, unread}, staff:[{id, name, email, createdAt, lastAt}]}
 //   POST staff-add {name, email} / staff-reset {id} -> the same + {password, for} (the password is shown once) · staff-remove {id}
 //   Each employee signs in on inbox.html with their email and that password (rc_staff, the inbox only); seats = the admin's
@@ -12,7 +12,7 @@ import 'common.dart';
 class InboxTeamScreen extends StatelessWidget {
   const InboxTeamScreen({super.key});
   @override
-  Widget build(BuildContext context) => InboxGate(title: '👥 فريقك', child: () => const _Team());
+  Widget build(BuildContext context) => InboxGate(title: 'فريقك', child: () => const _Team());
 }
 
 class _Team extends StatefulWidget {

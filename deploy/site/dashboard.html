@@ -1370,9 +1370,10 @@
   @media (min-width:1024px){body:not(.side-min) .dt-tabs{display:none}}
   /* «علّم مساعدك» simple (the user, 2026-12-27): one table + «ضيف داتا» in a window (#dnAdd) + «معلومات» (data-pfp="guide") */
   .dn-addbtn{display:inline-flex;align-items:center;gap:6px}
-  [data-panel="data"]>.page-title{align-items:center;margin-bottom:12px}
-  [data-panel="data"]>.page-title .vid-btn{padding:7px 12px;font-size:13px}
-  @media (max-width:640px){[data-panel="data"]>.page-title .pt-acts{display:grid;grid-template-columns:auto minmax(0,1fr);width:100%}[data-panel="data"]>.page-title .pt-acts .btn{width:auto;justify-content:center}}
+  :is([data-panel="data"],[data-panel="sellychat"],[data-panel="team"],[data-panel="salesinfo"])>.page-title{align-items:center;margin-bottom:12px}
+  :is([data-panel="data"],[data-panel="sellychat"],[data-panel="team"],[data-panel="salesinfo"])>.page-title .vid-btn{padding:7px 12px;font-size:13px}
+  @media (max-width:640px){:is([data-panel="data"],[data-panel="sellychat"])>.page-title .pt-acts{display:grid;grid-template-columns:auto minmax(0,1fr);width:100%}:is([data-panel="data"],[data-panel="sellychat"])>.page-title .pt-acts .btn{width:auto;justify-content:center}}
+  [data-panel="team"]>.card{margin:0 0 16px}
   .dn-addbtn .ni{width:17px;height:17px;stroke-width:2.2}
   .dn-table{padding:0;overflow:hidden}
   .dn-th{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line)}
@@ -1546,10 +1547,39 @@
   .mt-logo.sc-logo{background:linear-gradient(135deg,#e8774a,#f2a07d)}
   .sc-chans{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
   .sc-chans span{font-size:12.5px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
-  .sc-team{display:grid;gap:8px;margin-top:12px}
-  .sc-agent{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
-  .sc-agent .who{flex:1;min-width:160px;display:grid;gap:2px}
-  .sc-agent .who small{color:var(--muted);font-size:12.5px;direction:ltr;text-align:end;unicode-bidi:isolate}
+  /* «محادثاتي» + «فريقك» (the user, 2026-12-27): tables, in the «علّم مساعدك» table's look (.dn-table / .dn-tbl) */
+  .sc-th{gap:10px}
+  .sc-views{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:var(--soft);border:1px solid var(--line);flex-wrap:wrap}
+  .sc-views button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13.5px;padding:6px 12px;border-radius:9px;cursor:pointer;white-space:nowrap}
+  .sc-views button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .sc-views .n{font-weight:500;color:var(--muted);font-size:12.5px}
+  .sc-filt{display:flex;gap:8px;flex-wrap:wrap;flex:1 1 300px;justify-content:flex-end}
+  .sc-filt select,.sc-filt input{margin:0;width:auto;min-width:0;font-size:13.5px;padding:7px 10px}
+  .sc-filt input{flex:1 1 180px;max-width:260px}
+  .sc-wait{margin:0;padding:18px 16px}
+  .sc-empty{padding:28px 16px;text-align:center}
+  .sc-empty p{margin:0 0 12px;line-height:1.8}
+  .sc-av{font-weight:700;color:var(--brand)!important;background:color-mix(in srgb,var(--brand) 10%,var(--card))!important;border-radius:50%!important;font-size:14px}
+  .sc-tbl .dn-nm b{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .sc-un{font-size:11.5px;font-weight:600;color:#fff;background:var(--brand);border-radius:999px;padding:1px 8px}
+  .sc-sub{display:block;color:var(--muted);font-size:12.5px}
+  .sc-last{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:13.5px}
+  .sc-from{color:var(--ink);font-weight:500}
+  .sc-st{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12.5px;white-space:nowrap;background:var(--soft);border:1px solid var(--line);color:var(--muted)}
+  .sc-st.warn{color:var(--brand);background:color-mix(in srgb,var(--brand) 10%,var(--card));border-color:color-mix(in srgb,var(--brand) 35%,var(--line))}
+  .sc-st.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 9%,var(--card));border-color:color-mix(in srgb,var(--ok) 30%,var(--line))}
+  .sc-who{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+  .sc-older{display:block;margin:0 auto 14px}
+  .tm-tbl tbody tr{cursor:default}
+  .sc-pass{margin:0 0 16px}
+  .sc-addc h3{margin:0 0 4px;font-size:16px}
+  .sc-addc .sub{margin:0}
+  @media (max-width:760px){
+    .sc-tbl thead,.sc-tbl .sc-c-ch,.sc-tbl .sc-c-last,.sc-tbl .sc-c-st,.sc-tbl .sc-c-at,.tm-tbl .tm-c-mail,.tm-tbl .tm-c-at{display:none}
+    .sc-tbl .sc-sub{display:none}
+    .sc-filt{justify-content:stretch}.sc-filt input{max-width:none}
+    .tm-tbl .dn-act{white-space:normal}.tm-tbl .dn-act .btn{margin:3px 0 3px 6px}
+  }
   .sc-add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px;margin-top:12px;align-items:end}
   .sc-add label{font-size:12.5px;color:var(--muted);margin:0 0 4px;display:block}
   @media (max-width:700px){.sc-add{grid-template-columns:minmax(0,1fr)}}
@@ -2871,8 +2901,8 @@
   /* the pages that were one narrow column: no width of their own, and from 1200px their cards side by side */
   @media (min-width:761px){.mt-grid,.mt-top,.bc-card,.bc-now,.bc-need{max-width:none}}
   @media (min-width:1200px){
-    :is([data-panel="wa"],[data-panel="social"],[data-panel="telegram"],[data-panel="sellychat"],[data-panel="offers"],[data-panel="customers"]):not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;align-items:start}
-    :is([data-panel="wa"],[data-panel="social"],[data-panel="telegram"],[data-panel="sellychat"],[data-panel="offers"],[data-panel="customers"]) > *{grid-column:1 / -1;min-width:0}
+    :is([data-panel="wa"],[data-panel="social"],[data-panel="telegram"],[data-panel="offers"],[data-panel="customers"]):not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;align-items:start}
+    :is([data-panel="wa"],[data-panel="social"],[data-panel="telegram"],[data-panel="offers"],[data-panel="customers"]) > *{grid-column:1 / -1;min-width:0}
     /* WhatsApp: linking the number (+ another number) | the WhatsApp extras */
     [data-panel="wa"] > .card{grid-column:1;margin-top:0 !important;margin-bottom:16px}
     [data-panel="wa"] > #growth{grid-column:2;grid-row:2 / span 2}
@@ -2880,8 +2910,8 @@
     [data-panel="social"]{grid-template-columns:minmax(0,1fr) minmax(0,2fr) !important;grid-auto-flow:row dense}
     [data-panel="social"] > .card:not(#mtEasy):not(#mtApp){grid-column:1}
     [data-panel="social"] > .mt-grid{grid-column:2}
-    /* Telegram, SellyChat: the cards side by side; the team list under them */
-    :is([data-panel="telegram"],[data-panel="sellychat"]) > .card:not(#scTeam){grid-column:auto;margin-top:0 !important;margin-bottom:16px !important}
+    /* Telegram: the cards side by side */
+    [data-panel="telegram"] > .card{grid-column:auto;margin-top:0 !important;margin-bottom:16px !important}
     /* offers: the offer | the Excel list and the Messenger ask; what was sent under them */
     [data-panel="offers"]{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) !important}
     [data-panel="offers"] > #bcNew{grid-column:1}
@@ -2924,7 +2954,7 @@
 </head>
 <body>
 <!-- the line icons of the menu, its lists and the pages' tabs (the user, 2026-12-03: formal icons instead of emoji); <svg class="ni"><use href="#ni-…"/></svg> -->
-<svg id="niSprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ni-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol><symbol id="ni-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5V15h4v5.5"/></symbol><symbol id="ni-plan" viewBox="0 0 24 24"><path d="M6.5 3.5h11l3.5 5.5-9 11.5L3 9z"/><path d="M3 9h18M10 3.5 8.5 9l3.5 11.5L15.5 9 14 3.5"/></symbol><symbol id="ni-link" viewBox="0 0 24 24"><path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l2.9-2.9a4.6 4.6 0 0 0-6.5-6.5l-1.6 1.6"/><path d="M14 10.5a4.5 4.5 0 0 0-6.8-.5l-2.9 2.9a4.6 4.6 0 0 0 6.5 6.5l1.6-1.6"/></symbol><symbol id="ni-store" viewBox="0 0 24 24"><path d="M3.5 9 5 4h14l1.5 5"/><path d="M3.5 9a2.8 2.8 0 0 0 5.7 0 2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.7 0"/><path d="M5 11.5v9h14v-9"/><path d="M10 20.5V16h4v4.5"/></symbol><symbol id="ni-data" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></symbol><symbol id="ni-chat" viewBox="0 0 24 24"><path d="M20.5 14.5a2 2 0 0 1-2 2H8l-4.5 4V5.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/><path d="M8 8.5h8M8 12h5"/></symbol><symbol id="ni-trend" viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="m4.5 15.5 5-5 3.5 3.5 6.5-6.5"/><path d="M15 7.5h4.5V12"/></symbol><symbol id="ni-more" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></symbol><symbol id="ni-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.8 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.7 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol><symbol id="ni-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/></symbol><symbol id="ni-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.6-.7 1.6-1.5 0-.9-.7-1.2-.7-2 0-.9.8-1.5 1.6-1.5h1.8a3.8 3.8 0 0 0 3.8-3.8c0-4.6-3.8-8.2-8.1-8.2z"/><circle cx="7.6" cy="11.4" r=".9"/><circle cx="10" cy="7.6" r=".9"/><circle cx="14.8" cy="7.6" r=".9"/></symbol><symbol id="ni-bot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11.5" rx="3"/><path d="M12 8V4.5M2.5 13v3M21.5 13v3M9.5 12.5v1.5M14.5 12.5v1.5"/><circle cx="12" cy="3.8" r=".9"/></symbol><symbol id="ni-try" viewBox="0 0 24 24"><path d="M7.8 19.8A8.5 8.5 0 1 0 4.2 16.2L3 21z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></symbol><symbol id="ni-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2a5 5 0 0 1 3 4.6V20"/></symbol><symbol id="ni-inbox" viewBox="0 0 24 24"><path d="M21 12.5h-5.5l-1.8 2.8h-3.4l-1.8-2.8H3"/><path d="M5.8 5.2 3 12.5v5.5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5.5l-2.8-7.3A2 2 0 0 0 16.4 4H7.6a2 2 0 0 0-1.8 1.2z"/></symbol><symbol id="ni-offer" viewBox="0 0 24 24"><path d="M3.5 10.5v3a1 1 0 0 0 1 1h2.2l5.8 4.5v-14L6.7 9.5H4.5a1 1 0 0 0-1 1z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.8 6.2a8.5 8.5 0 0 1 0 11.6"/></symbol><symbol id="ni-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/><path d="M19 3v3M17.5 4.5h3"/></symbol><symbol id="ni-idea" viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1v.1h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></symbol><symbol id="ni-calc" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.2"/><path d="M8.5 6.5h7v3h-7z"/><path d="M8.5 13.5h.01M12 13.5h.01M15.5 13.5h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01"/></symbol><symbol id="ni-video" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m10 9 5 3-5 3z"/></symbol><symbol id="ni-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></symbol><symbol id="ni-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></symbol><symbol id="ni-gplay" viewBox="-2 -2 28 28"><path fill="currentColor" stroke="none" d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></symbol><symbol id="ni-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></symbol><symbol id="ni-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></symbol><symbol id="ni-apple" viewBox="-2 -2 28 28"><path fill="currentColor" stroke="none" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol><symbol id="ni-desktop" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 20.5h8M12 16.5v4"/></symbol><symbol id="ni-orders" viewBox="0 0 24 24"><path d="M6 3h12v18l-2.5-1.7L13 21l-2.5-1.7L8 21l-2-1.4z"/><path d="M9 7.5h6M9 11h6M9 14.5h3.5"/></symbol><symbol id="ni-stats" viewBox="0 0 24 24"><path d="M3.5 3.5v17h17"/><path d="M8 16.5v-4M12.5 16.5V8M17 16.5v-6"/></symbol><symbol id="ni-serial" viewBox="0 0 24 24"><path d="M4 6v12M7 6v12M10.5 6v12M13 6v12M17 6v12M20 6v12"/></symbol><symbol id="ni-box" viewBox="0 0 24 24"><path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/><path d="m7.8 5.3 8.5 4.5"/></symbol><symbol id="ni-ship" viewBox="0 0 24 24"><path d="M14 17.5V6a1.5 1.5 0 0 0-1.5-1.5h-8A1.5 1.5 0 0 0 3 6v10.5a1 1 0 0 0 1 1h1.5"/><path d="M14.5 17.5h-5"/><path d="M18.5 17.5h1.5a1 1 0 0 0 1-1v-3.4a1 1 0 0 0-.2-.6l-3.3-4.1a1 1 0 0 0-.8-.4H14"/><circle cx="16.5" cy="17.5" r="2"/><circle cx="7.5" cy="17.5" r="2"/></symbol><symbol id="ni-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol><symbol id="ni-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="ni-plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8.2v7.6M8.2 12h7.6"/></symbol><symbol id="ni-files" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.8l2.2 2.4h7a2 2 0 0 1 2 2v7.6a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 10.5h17"/></symbol><symbol id="ni-needs" viewBox="0 0 24 24"><circle cx="9" cy="7.5" r="3.5"/><path d="M2.5 20v-1a5.5 5.5 0 0 1 5.5-5.5h2"/><path d="M17.5 12.5a3 3 0 0 0-3 3v2l-1.2 1.8h8.4L20.5 17.5v-2a3 3 0 0 0-3-3z"/><path d="M16.4 21.2a1.3 1.3 0 0 0 2.2 0"/></symbol><symbol id="ni-ask" viewBox="0 0 24 24"><path d="M20.5 11.6a8.2 8.2 0 0 1-12 7.3L4 20.2l1.3-4.3a8.2 8.2 0 1 1 15.2-4.3z"/><path d="M10.1 9.4a2 2 0 1 1 2.7 1.9c-.5.2-.8.6-.8 1.1v.7M12 15.6h.01"/></symbol><symbol id="ni-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol><symbol id="ni-doc" viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h5"/></symbol><symbol id="ni-upload" viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5"/><path d="M12 17.5v-6M9.5 14l2.5-2.5 2.5 2.5"/></symbol></defs></svg>
+<svg id="niSprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ni-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol><symbol id="ni-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5V15h4v5.5"/></symbol><symbol id="ni-plan" viewBox="0 0 24 24"><path d="M6.5 3.5h11l3.5 5.5-9 11.5L3 9z"/><path d="M3 9h18M10 3.5 8.5 9l3.5 11.5L15.5 9 14 3.5"/></symbol><symbol id="ni-link" viewBox="0 0 24 24"><path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l2.9-2.9a4.6 4.6 0 0 0-6.5-6.5l-1.6 1.6"/><path d="M14 10.5a4.5 4.5 0 0 0-6.8-.5l-2.9 2.9a4.6 4.6 0 0 0 6.5 6.5l1.6-1.6"/></symbol><symbol id="ni-store" viewBox="0 0 24 24"><path d="M3.5 9 5 4h14l1.5 5"/><path d="M3.5 9a2.8 2.8 0 0 0 5.7 0 2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.7 0"/><path d="M5 11.5v9h14v-9"/><path d="M10 20.5V16h4v4.5"/></symbol><symbol id="ni-data" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></symbol><symbol id="ni-chat" viewBox="0 0 24 24"><path d="M20.5 14.5a2 2 0 0 1-2 2H8l-4.5 4V5.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/><path d="M8 8.5h8M8 12h5"/></symbol><symbol id="ni-trend" viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="m4.5 15.5 5-5 3.5 3.5 6.5-6.5"/><path d="M15 7.5h4.5V12"/></symbol><symbol id="ni-more" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></symbol><symbol id="ni-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.8 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.7 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol><symbol id="ni-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/></symbol><symbol id="ni-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.6-.7 1.6-1.5 0-.9-.7-1.2-.7-2 0-.9.8-1.5 1.6-1.5h1.8a3.8 3.8 0 0 0 3.8-3.8c0-4.6-3.8-8.2-8.1-8.2z"/><circle cx="7.6" cy="11.4" r=".9"/><circle cx="10" cy="7.6" r=".9"/><circle cx="14.8" cy="7.6" r=".9"/></symbol><symbol id="ni-bot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11.5" rx="3"/><path d="M12 8V4.5M2.5 13v3M21.5 13v3M9.5 12.5v1.5M14.5 12.5v1.5"/><circle cx="12" cy="3.8" r=".9"/></symbol><symbol id="ni-try" viewBox="0 0 24 24"><path d="M7.8 19.8A8.5 8.5 0 1 0 4.2 16.2L3 21z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></symbol><symbol id="ni-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2a5 5 0 0 1 3 4.6V20"/></symbol><symbol id="ni-inbox" viewBox="0 0 24 24"><path d="M21 12.5h-5.5l-1.8 2.8h-3.4l-1.8-2.8H3"/><path d="M5.8 5.2 3 12.5v5.5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5.5l-2.8-7.3A2 2 0 0 0 16.4 4H7.6a2 2 0 0 0-1.8 1.2z"/></symbol><symbol id="ni-offer" viewBox="0 0 24 24"><path d="M3.5 10.5v3a1 1 0 0 0 1 1h2.2l5.8 4.5v-14L6.7 9.5H4.5a1 1 0 0 0-1 1z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.8 6.2a8.5 8.5 0 0 1 0 11.6"/></symbol><symbol id="ni-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/><path d="M19 3v3M17.5 4.5h3"/></symbol><symbol id="ni-idea" viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1v.1h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></symbol><symbol id="ni-calc" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.2"/><path d="M8.5 6.5h7v3h-7z"/><path d="M8.5 13.5h.01M12 13.5h.01M15.5 13.5h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01"/></symbol><symbol id="ni-video" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m10 9 5 3-5 3z"/></symbol><symbol id="ni-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></symbol><symbol id="ni-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></symbol><symbol id="ni-gplay" viewBox="-2 -2 28 28"><path fill="currentColor" stroke="none" d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></symbol><symbol id="ni-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></symbol><symbol id="ni-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></symbol><symbol id="ni-apple" viewBox="-2 -2 28 28"><path fill="currentColor" stroke="none" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol><symbol id="ni-desktop" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 20.5h8M12 16.5v4"/></symbol><symbol id="ni-orders" viewBox="0 0 24 24"><path d="M6 3h12v18l-2.5-1.7L13 21l-2.5-1.7L8 21l-2-1.4z"/><path d="M9 7.5h6M9 11h6M9 14.5h3.5"/></symbol><symbol id="ni-stats" viewBox="0 0 24 24"><path d="M3.5 3.5v17h17"/><path d="M8 16.5v-4M12.5 16.5V8M17 16.5v-6"/></symbol><symbol id="ni-serial" viewBox="0 0 24 24"><path d="M4 6v12M7 6v12M10.5 6v12M13 6v12M17 6v12M20 6v12"/></symbol><symbol id="ni-box" viewBox="0 0 24 24"><path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/><path d="m7.8 5.3 8.5 4.5"/></symbol><symbol id="ni-ship" viewBox="0 0 24 24"><path d="M14 17.5V6a1.5 1.5 0 0 0-1.5-1.5h-8A1.5 1.5 0 0 0 3 6v10.5a1 1 0 0 0 1 1h1.5"/><path d="M14.5 17.5h-5"/><path d="M18.5 17.5h1.5a1 1 0 0 0 1-1v-3.4a1 1 0 0 0-.2-.6l-3.3-4.1a1 1 0 0 0-.8-.4H14"/><circle cx="16.5" cy="17.5" r="2"/><circle cx="7.5" cy="17.5" r="2"/></symbol><symbol id="ni-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol><symbol id="ni-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="ni-plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8.2v7.6M8.2 12h7.6"/></symbol><symbol id="ni-files" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.8l2.2 2.4h7a2 2 0 0 1 2 2v7.6a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 10.5h17"/></symbol><symbol id="ni-needs" viewBox="0 0 24 24"><circle cx="9" cy="7.5" r="3.5"/><path d="M2.5 20v-1a5.5 5.5 0 0 1 5.5-5.5h2"/><path d="M17.5 12.5a3 3 0 0 0-3 3v2l-1.2 1.8h8.4L20.5 17.5v-2a3 3 0 0 0-3-3z"/><path d="M16.4 21.2a1.3 1.3 0 0 0 2.2 0"/></symbol><symbol id="ni-ask" viewBox="0 0 24 24"><path d="M20.5 11.6a8.2 8.2 0 0 1-12 7.3L4 20.2l1.3-4.3a8.2 8.2 0 1 1 15.2-4.3z"/><path d="M10.1 9.4a2 2 0 1 1 2.7 1.9c-.5.2-.8.6-.8 1.1v.7M12 15.6h.01"/></symbol><symbol id="ni-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol><symbol id="ni-doc" viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h5"/></symbol><symbol id="ni-upload" viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5"/><path d="M12 17.5v-6M9.5 14l2.5-2.5 2.5 2.5"/></symbol><symbol id="ni-headset" viewBox="0 0 24 24"><path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2"/><rect x="3.5" y="13" width="4" height="6" rx="1.6"/><rect x="16.5" y="13" width="4" height="6" rx="1.6"/><path d="M18.5 19c0 1.4-1.6 2.2-4 2.2H12.5"/></symbol></defs></svg>
 <script src="sb-loader.js?v=1"></script><!-- Sellybot's loader: first in <body>, not deferred (sb-loader.js) -->
 <script src="sb-dialog.js?v=1" defer></script><!-- Sellybot's own confirm / prompt boxes (sb-dialog.js) -->
 
@@ -2996,17 +3026,21 @@
           <button type="button" id="ddTryBot" role="menuitem"><span class="dd-ic"><svg class="ni" aria-hidden="true"><use href="#ni-try"/></svg></span><span><b>جرّب مساعدك</b><small>كلّمه زي ما زبونك هيكلّمه</small></span></button>
         </div>
       </div>
-      <!-- the customers and the sales: «زبايني», «💬 محادثاتي» (Inbox.cs, hidden until the admin opens it), «📣 ابعت عرض». The analytics are
+      <!-- the customers and the sales: «زبايني», «محادثاتي» (Inbox.cs) and «فريقك», «زباين محتاجينك», «السيريالات والضمان», «ابعت عرض», «معلومات». The analytics are
            in the Shopify / EasyOrders pages («📊 التحليلات»): «📊 تحليلات متجري» left this menu (the user, 2026-12-03), and #stats goes there -->
       <div class="dd">
         <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddSales"><svg class="ni" aria-hidden="true"><use href="#ni-trend"/></svg>زباينك <span class="nb" id="needsGrpNb" hidden title="زباين مستنيين ردّك"></span><svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <div class="dd-menu" id="ddSales" role="menu" aria-label="زباينك ومبيعاتك">
           <button data-tab="customers" data-feat="crm" role="menuitem"><span class="dd-ic"><svg class="ni" aria-hidden="true"><use href="#ni-users"/></svg></span><span><b>زبايني</b><small>ملف لكل زبون بأوردراته</small></span></button>
-          <button data-tab="sellychat" data-feat="inbox" role="menuitem"><span class="dd-ic"><svg class="ni" aria-hidden="true"><use href="#ni-inbox"/></svg></span><span><b>محادثاتي</b><small>كل رسايل زباينك في مكان واحد</small></span></button>
+          <button data-tab="sellychat" data-feat="inbox" role="menuitem"><span class="dd-ic"><svg class="ni" aria-hidden="true"><use href="#ni-inbox"/></svg></span><span><b>محادثاتي</b><small>كل اللي كلّموك في جدول واحد</small></span></button>
+          <!-- «فريقك» (its own page, the user, 2026-12-27): SellyChat's employees -->
+          <button data-tab="team" data-feat="inbox" role="menuitem"><span class="dd-ic"><svg class="ni" aria-hidden="true"><use href="#ni-headset"/></svg></span><span><b>فريقك</b><small>موظفين بيردّوا معاك على الزباين</small></span></button>
           <!-- «زباين محتاجينك» (Needs.cs, needs.js): the customers the assistant handed to the store; the number = still waiting -->
           <button data-tab="needs" role="menuitem"><span class="dd-ic"><svg class="ni" aria-hidden="true"><use href="#ni-needs"/></svg></span><span><b>زباين محتاجينك <span class="nb" id="needsNb" hidden></span></b><small>اللي المساعد حوّلهم ليك</small></span></button>
           <button data-tab="serials" role="menuitem"><span class="dd-ic"><svg class="ni" aria-hidden="true"><use href="#ni-serial"/></svg></span><span><b>السيريالات والضمان</b><small>اختياري: كل قطعة بالمورد والضمان بتاعها</small></span></button>
           <button data-tab="offers" data-feat="broadcast" id="bcTabBtn" class="nav2" role="menuitem"><span class="cn-nw"><svg class="ni" aria-hidden="true"><use href="#ni-offer"/></svg>ابعت عرض</span><span class="dd-ic cn-nm"><svg class="ni" aria-hidden="true"><use href="#ni-offer"/></svg></span><span class="cn-nm"><b>ابعت عرض</b><small>عرضك يوصل لزباينك</small></span></button>
+          <!-- «معلومات» (the user, 2026-12-27): what each page above does, and how the owner gains from it -->
+          <button data-tab="salesinfo" role="menuitem"><span class="dd-ic"><svg class="ni" aria-hidden="true"><use href="#ni-info"/></svg></span><span><b>معلومات</b><small>كل صفحة هنا بتعمل إيه، وتستفيد منها إزاي</small></span></button>
         </div>
       </div>
       <div class="dd">
@@ -5870,41 +5904,132 @@
 
   <!-- SellyChat («💬 محادثاتي», Inbox.cs): every channel's customers in one list (inbox.html), the owner and their team answer there.
        This tab opens it and manages the team. Hidden until the admin opens it (me.hide "inbox"). -->
+  <!-- «محادثاتي» (the user, 2026-12-27: «فورمال اكتر» + a table of everyone who talked to the store, and a button to the chat page): the
+       conversations of api/inbox.ashx?action=list (Inbox.cs, 40 at a time, older by «before»), 10 a page; «افتح الشات» opens that chat in
+       inbox.html (#<chan>/<chat>). «فريقك» is its own page (data-panel="team"); «بيعمل إيه؟» went to «زباينك» ← «معلومات» -->
   <section data-panel="sellychat" data-feat="inbox" hidden>
-    <div class="page-title"><div><h2>💬 محادثاتي <span class="new-tag">جديد</span></h2><p>كل رسايل زباينك من الواتساب والمسنجر والإنستجرام وتيليجرام في مكان واحد، وانت وفريقك تردّوا منه.</p></div></div>
+    <div class="page-title"><div><h2>محادثاتي</h2><p>كل محادثات زباينك من الواتساب والمسنجر والإنستجرام وتيليجرام. افتح أي محادثة عشان تقراها وترد منها.</p></div>
+      <div class="pt-acts"><a class="btn dn-addbtn" id="scOpenAll" href="inbox.html" target="_blank" rel="noopener" style="text-decoration:none"><svg class="ni" aria-hidden="true"><use href="#ni-inbox"/></svg>افتح SellyChat</a></div></div>
     <div class="msg mt-top" id="scTop" hidden></div>
-    <div class="card mt-card">
-      <div class="shop-head">
-        <div class="shop-logo mt-logo sc-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-4 3v-3H6a2 2 0 0 1-2-2z"/><path d="M14.5 8.2c0-1-.9-1.7-2.3-1.7S9.8 7.2 9.8 8.4s1.1 1.6 2.4 1.9 2.5.8 2.5 2-1 2-2.6 2-2.4-.8-2.4-1.8"/></svg></div>
-        <div><h3 style="margin:0">SellyChat</h3>
-          <p class="sub" style="margin:2px 0 0">صندوق رسايل متجرك وفريقك.</p></div>
+    <div class="card dn-table sc-table">
+      <div class="dn-th sc-th">
+        <div class="sc-views" id="scViews" role="group" aria-label="المحادثات">
+          <button type="button" data-scv="waiting" class="on" aria-pressed="true">مستنية رد <span class="n" id="scNWait"></span></button>
+          <button type="button" data-scv="all" aria-pressed="false">كلها <span class="n" id="scNAll"></span></button>
+          <button type="button" data-scv="done" aria-pressed="false">خلصت <span class="n" id="scNDone"></span></button>
+        </div>
+        <div class="sc-filt">
+          <select id="scChan" aria-label="القناة"><option value="">كل القنوات</option><option value="wa">واتساب</option><option value="fb">مسنجر</option><option value="ig">إنستجرام</option><option value="tg">تيليجرام</option></select>
+          <input type="search" id="scQ" maxlength="60" placeholder="دوّر بالاسم أو الرقم" aria-label="دوّر بالاسم أو الرقم">
+        </div>
       </div>
-      <div class="mt-body" id="scBody"></div>
+      <div id="scList"></div>
     </div>
-    <div class="card" style="margin-top:16px">
-      <div class="why" style="margin:0">
-        <b>بيعمل إيه؟</b>
-        <ul>
-          <li><span>📥</span><div><b>كل القنوات في قايمة واحدة</b><small>الواتساب (كل أرقامك)، والمسنجر، والإنستجرام، وتيليجرام. «مستنية رد» بتوريك اللي محدش رد عليه لسه.</small></div></li>
-          <li><span>🤖</span><div><b>المساعد بيرد زي ما هو</b><small>وردوده بتظهر قدامك. ولما انت أو حد من فريقك يرد على زبون، المساعد يسيبكم في المحادثة دي <span data-quiet>ربع ساعة</span> (<a href="#" data-quiet-go>غيّر المدة</a>). وتقدر تسكّته في محادثة معينة خالص.</small></div></li>
-          <li><span>👥</span><div><b>فريقك معاك</b><small>كل موظف يدخل بحسابه. وزّعوا المحادثات، واكتبوا ملاحظات الزبون مابيشوفهاش، واعملوا ردود جاهزة.</small></div></li>
-          <li><span>🔔</span><div><b>صوت وإشعار</b><small>أول ما زبون يكتب، الصفحة بترن، وتقدر تفعّل إشعارات الموبايل والكمبيوتر.</small></div></li>
-        </ul>
-      </div>
+    <p class="hint">شات الموقع مش هنا: الزبون على موقعك بيكلّم المساعد على طول. ولو عايز توقّف المساعد على قناة كلها، اقفله من صفحتها في «ربط بحساباتك». ولو على كل القنوات مرة واحدة: «وقّف ردود المساعد» في «المساعد». وعلى الموبايل: افتح SellyChat، ومن قايمة المتصفح اختار «إضافة إلى الشاشة الرئيسية»، فيبقى زي التطبيق.</p>
+  </section>
+
+  <!-- «فريقك» (the user, 2026-12-27: its own page): SellyChat's employees, api/inbox.ashx?action=team | staff-add | staff-reset | staff-remove -->
+  <section data-panel="team" data-feat="inbox" hidden>
+    <div class="page-title"><div><h2>فريقك</h2><p>موظفينك بيدخلوا SellyChat بإيميلهم وباسورد بنعمله احنا، ويشوفوا المحادثات ويردّوا. مايقدروش يفتحوا لوحة التحكم ولا إعدادات متجرك.</p></div></div>
+    <div class="msg mt-top" id="tmTop" hidden></div>
+    <div id="scPass"></div>
+    <div class="card dn-table" id="scTeam">
+      <div class="dn-th"><div class="dn-th-t"><h3>الموظفين <span class="n" id="scTeamN"></span></h3><p class="hint" id="scSeats"></p></div></div>
+      <div id="scAgents"></div>
     </div>
-    <div class="card mt-card" id="scTeam" style="margin-top:16px" hidden>
-      <h3 style="margin:0">👥 فريقك</h3>
-      <p class="sub" style="margin:4px 0 0">كل موظف بيدخل SellyChat بإيميله وباسورد بنعمله احنا، ويشوف المحادثات ويرد. مايقدرش يفتح لوحة التحكم ولا إعدادات متجرك.</p>
-      <div class="sc-team" id="scAgents"></div>
-      <div id="scPass"></div>
+    <div class="card sc-addc">
+      <h3>ضيف موظف</h3>
+      <p class="sub">اكتب اسمه وإيميله، وهيظهرلك باسورد تبعته له مع لينك الدخول.</p>
       <form class="sc-add" id="scAdd" autocomplete="off">
         <div><label for="scName">اسم الموظف</label><input type="text" id="scName" maxlength="60" placeholder="مثلًا: منى"></div>
         <div><label for="scEmail">إيميله</label><input type="email" id="scEmail" maxlength="150" dir="ltr" placeholder="mona@example.com"></div>
-        <button class="btn" type="submit" id="scAddBtn">➕ ضيفه</button>
+        <button class="btn dn-addbtn" type="submit" id="scAddBtn"><svg class="ni" aria-hidden="true"><use href="#ni-plus"/></svg>ضيفه</button>
       </form>
-      <p class="hint" id="scSeats"></p>
     </div>
-    <p class="hint">شات الموقع مش جوه SellyChat: الزبون على موقعك بيكلّم المساعد على طول. ولو عايز توقّف المساعد على قناة كلها، اقفله من صفحتها في «🔗 ربط بحساباتك». ولو على كل القنوات مرة واحدة: «وقّف ردود المساعد» في «المساعد».</p>
+    <p class="hint">دول غير «الموظفين» جوه «متجري» اللي بيدخلوا بكود على الواتساب. ولو عايز زبون معيّن تروح محادثاته لموظف، اختاره من ملف الزبون في «زبايني» ← «مسؤول عنه».</p>
+  </section>
+
+  <!-- «زباينك» ← «معلومات» (the user, 2026-12-27): what each page under «زباينك» does and how the owner gains from it. The facts are
+       sitebot's: 21-customers.md, 24-sellychat.md, 10-whatsapp-growth-features.md («زباين محتاجينك»), 22-whats-new.md (serials),
+       18-send-an-offer.md — a fact changed there changes here (and in the app's sales_info_screen.dart) -->
+  <section data-panel="salesinfo" hidden>
+    <div class="page-title"><div><h2>زباينك: كل صفحة بتعمل إيه؟</h2><p>الصفحات اللي تحت «زباينك» بتساعدك تعرف زبونك، وترد عليه، وتبيعله تاني. دي كل واحدة، وتستفيد منها إزاي.</p></div></div>
+    <div class="dn-guide">
+      <section class="card dn-g" data-feat="crm">
+        <h3><span class="dn-gi" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-users"/></svg></span>زبايني</h3>
+        <p class="dn-g-sub">ملف لكل زبون برقم موبايله: أوردراته وحالة كل واحد، وكلامه معاك، وملاحظاتك عليه.</p>
+        <ul>
+          <li><b>اعرف زبونك قبل ما ترد:</b> دوّر برقمه أو اسمه، واكتب ملاحظة زي مقاسه أو ميعاد التوصيل، وحط علامة زي «مهم» أو «ماتشحنلوش». المساعد كمان بيشوفها ويناديه باسمه.</li>
+          <li><b>بيع تاني للي اشترى منك:</b> مجموعات جاهزة زي «اشتروا واختفوا» و«سابوا السلة» و«سألوا وماشتروش»، ومع كل مجموعة «ابعتلهم عرض» (من باقة «المتقدمة»).</li>
+          <li><b>وفّر شحنة هترجع:</b> الزبون اللي رجّع قبل كده بيظهرلك عليه تنبيه قبل ما تشحن، فتكلّمه الأول أو تاخد الشحن مقدم (من باقة «المتقدمة»).</li>
+          <li><b>ماتنساش حد:</b> كل زبون في مرحلة (مهتم، بنتكلم، اشترى…)، و«المتابعات» بتفكّرك تكلّمه في الميعاد اللي تختاره.</li>
+        </ul>
+        <div class="row"><button class="btn ghost sm" type="button" data-goto="customers">افتح «زبايني» ←</button></div>
+      </section>
+      <section class="card dn-g" data-feat="inbox">
+        <h3><span class="dn-gi" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-inbox"/></svg></span>محادثاتي</h3>
+        <p class="dn-g-sub">كل محادثات الواتساب (كل أرقامك) والمسنجر والإنستجرام وتيليجرام في جدول واحد.</p>
+        <ul>
+          <li><b>شوف مين مستني رد:</b> «مستنية رد» فيها اللي محدش رد عليهم لسه، أو اللي المساعد طلب فيهم حد منكم.</li>
+          <li><b>رد من مكان واحد:</b> «افتح الشات» بيفتح المحادثة في SellyChat، وردّك بيوصل من نفس الرقم أو الصفحة اللي الزبون كلّمك عليها.</li>
+          <li><b>المساعد بيفضل يرد:</b> ولما انت أو حد من فريقك يرد على زبون، بيسيبكم في المحادثة دي <span data-quiet>ربع ساعة</span> (<a href="#" data-quiet-go>غيّر المدة</a>). وتقدر تسكّته في محادثة معينة خالص.</li>
+          <li><b>ابدأ انت الكلام:</b> اكتب رقم الزبون في البحث جوه SellyChat، وابعتله واتساب من رقم متجرك.</li>
+          <li><b>صوت وإشعار:</b> الصفحة بترن أول ما زبون يكتب، وتقدر تفعّل إشعارات الموبايل والكمبيوتر.</li>
+        </ul>
+        <div class="row"><button class="btn ghost sm" type="button" data-goto="sellychat">افتح «محادثاتي» ←</button></div>
+      </section>
+      <section class="card dn-g">
+        <h3><span class="dn-gi" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-needs"/></svg></span>زباين محتاجينك</h3>
+        <p class="dn-g-sub">الزباين اللي المساعد حوّلهم ليك: طلبوا يكلّموا حد، أو عندهم شكوى، أو عايزين حاجة مش في داتاك زي طلب جملة أو مشكلة في أوردر.</p>
+        <ul>
+          <li><b>زبون واحد في سطر واحد:</b> السبب وطلبه، وطلب كام مرة، ووصلك التنبيه ولا لأ.</li>
+          <li><b>رد بدوسة:</b> «افتح المحادثة»، أو «كلّمه على واتساب» لزبون شات الموقع، وبعدين «خلصت». ولو رديت عليه بنفسك بتتعلّم «خلصت» لوحدها.</li>
+          <li><b>ابدأ بيهم كل يوم:</b> الرقم اللي جنب اسمها في القايمة = زباين لسه مستنيينك.</li>
+        </ul>
+        <div class="row"><button class="btn ghost sm" type="button" data-goto="needs">افتح «زباين محتاجينك» ←</button></div>
+      </section>
+      <section class="card dn-g">
+        <h3><span class="dn-gi" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-serial"/></svg></span>السيريالات والضمان</h3>
+        <p class="dn-g-sub">اختياري، للي بيبيع قطع ليها سيريال: موبايلات وأجهزة وإلكترونيات.</p>
+        <ul>
+          <li><b>سجّل كل قطعة:</b> السيريال والمنتج، والمورد وتاريخ الشرا والبيع والزبون ومدة الضمان لو عندك. واحدة واحدة أو من ملف Excel.</li>
+          <li><b>المساعد يرد على الضمان:</b> الزبون يبعت السيريال مكتوب أو صورته، والمساعد يقوله المنتج واتباع امتى والضمان شغال لحد امتى.</li>
+          <li><b>ارجع للمورد على طول:</b> لو القطعة فيها مشكلة، بيجيلك تنبيه فيه القطعة والمورد واتباعت امتى ولمين. والزبون مابيعرفش اسم المورد.</li>
+        </ul>
+        <div class="row"><button class="btn ghost sm" type="button" data-goto="serials">افتح «السيريالات والضمان» ←</button></div>
+      </section>
+      <section class="card dn-g" data-feat="broadcast">
+        <h3><span class="dn-gi" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-offer"/></svg></span>ابعت عرض</h3>
+        <p class="dn-g-sub">عرض أو خبر جديد يوصل لزباينك على الواتساب من رقم متجرك، وعلى تيليجرام من بوت متجرك.</p>
+        <ul>
+          <li><b>اختار مين يوصله:</b> اللي كلّموك، أو اللي عملوا أوردرات، أو مجموعة من «زبايني»، أو أرقامك من ملف Excel.</li>
+          <li><b>جرّبه الأول:</b> شوف شكل الرسالة، وابعتها لرقمك قبل ما تبعت للكل.</li>
+          <li><b>بيتبعت على مهله</b> عشان رقم متجرك يفضل آمن، وكل رسالة في آخرها «وقف» للي مش عايز.</li>
+          <li><b>لما الزبون يرد</b>، المساعد بيرد عليه وهو عارف العرض.</li>
+        </ul>
+        <div class="row"><button class="btn ghost sm" type="button" data-goto="offers">افتح «ابعت عرض» ←</button></div>
+      </section>
+      <section class="card dn-g" data-feat="inbox">
+        <h3><span class="dn-gi" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-headset"/></svg></span>فريقك</h3>
+        <p class="dn-g-sub">موظفينك يردّوا معاك على الزباين من SellyChat، من غير ما يفتحوا لوحة التحكم.</p>
+        <ul>
+          <li><b>كل موظف بحسابه:</b> ضيف اسمه وإيميله، وابعتله الباسورد ولينك الدخول.</li>
+          <li><b>وزّعوا المحادثات:</b> كل محادثة ليها مسؤول، والموظف اللي يرد على محادثة مش مع حد بتبقى بتاعته. وزبون معيّن تقدر تخليه دايمًا مع موظف من «زبايني» ← «مسؤول عنه».</li>
+          <li><b>ملاحظات وردود جاهزة:</b> ملاحظة للفريق الزبون مابيشوفهاش، وردود جاهزة تكتبها مرة وتبعتها بـ «/».</li>
+        </ul>
+        <div class="row"><button class="btn ghost sm" type="button" data-goto="team">افتح «فريقك» ←</button></div>
+      </section>
+      <section class="card dn-g dn-g-wide">
+        <h3><span class="dn-gi" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-target"/></svg></span>لو وقتك قليل</h3>
+        <ol class="dn-flow">
+          <li><span class="dn-fn">1</span><div><b>كل يوم الصبح</b><small>«زباين محتاجينك»، وبعدها «مستنية رد» في «محادثاتي».</small></div></li>
+          <li><span class="dn-fn">2</span><div><b>كل يوم قبل الشحن</b><small>بص على تنبيه المرتجع فوق في «زبايني» (من باقة «المتقدمة»).</small></div></li>
+          <li><span class="dn-fn">3</span><div><b>كل أسبوع</b><small>مجموعة واحدة من «زبايني»، وعرض واحد ليها من «ابعت عرض».</small></div></li>
+          <li><span class="dn-fn">4</span><div><b>لما أوردر يرجع</b><small>اتأكد إن حالته «رجع»، عشان التنبيه يبقى صح.</small></div></li>
+        </ol>
+        <p class="dn-g-note">بلاش عروض كتير لنفس الناس: هيبعتوا «وقف» أو يبلّغوا عن رقمك. ولا ترفض زبون عشان رجّع مرة واحدة، يمكن المقاس كان غلط.</p>
+      </section>
+    </div>
   </section>
 
   <!-- «فكّر معانا» (Council.cs): an idea -> seven advisors argue -> one verdict. Its own prepaid tokens. Hidden until the admin opens it (me.hide "council"). -->
@@ -6962,6 +7087,7 @@
     if (tab === "council") loadCouncil();
     if (tab === "telegram") loadTg(); else tgStopPoll();
     if (tab === "sellychat") loadSc();
+    if (tab === "team") loadTeam();
     if (tab === "data" || tab === "look" || tab === "install" || tab === "shopify" || tab === "easyorders" || tab === "woocommerce") loadLocks();
     if (tab === "salla" || (tab === "zid" && (me.zid || {}).connected)) loadGrowth();   // the abandoned-cart box
     if (PF_TABS[tab]) { if (tab !== "data" && !APPS[tab]) kitTo(tab); pfShow(tab, sub || pfCur[tab]); }   // the page's tabs; the chat's code + steps + domains come with it
@@ -6984,7 +7110,7 @@
   }
   // the pages this account can open (an old link or a step back to one it can't: the home)
   function tabOk(t) {
-    return ["home", "data", "look", "install", "wa", "offers", "settings", "plan", "support", "calc", "claude", "serials", "needs"].indexOf(t) >= 0 || (t === "admin" && me.isAdmin) || (t === "social" && !$("socialTabBtn").hidden) || (t === "telegram" && hasF("telegram")) || ((t === "shopify" || t === "easyorders" || t === "woocommerce") && hasF(t)) || (t === "salla" && !!me.salla) || (t === "zid" && (hasF("woocommerce") || (me.zid || {}).connected)) || (t === "customers" && hasF("crm")) || (t === "stats" && hasF("stats")) || (t === "council" && hasF("council")) || (t === "sellychat" && hasF("inbox")) || ((t === "shop" || t === "ads") && !!me.shop);
+    return ["home", "data", "look", "install", "wa", "offers", "settings", "plan", "support", "calc", "claude", "serials", "needs", "salesinfo"].indexOf(t) >= 0 || (t === "admin" && me.isAdmin) || (t === "social" && !$("socialTabBtn").hidden) || (t === "telegram" && hasF("telegram")) || ((t === "shopify" || t === "easyorders" || t === "woocommerce") && hasF(t)) || (t === "salla" && !!me.salla) || (t === "zid" && (hasF("woocommerce") || (me.zid || {}).connected)) || (t === "customers" && hasF("crm")) || (t === "stats" && hasF("stats")) || (t === "council" && hasF("council")) || ((t === "sellychat" || t === "team") && hasF("inbox")) || ((t === "shop" || t === "ads") && !!me.shop);
   }
   // «رجوع» / «قدّام»: the page in the address. A customer's file (#customers/2010…) has its own handler further down.
   addEventListener("popstate", function () {
@@ -7052,7 +7178,7 @@
     var xp = /[?&]xpay=(cs_[A-Za-z0-9_]{5,90})(?=&|#|$)/.exec(location.search);
     if (xp) { if (history.replaceState) history.replaceState(null, "", location.pathname + "#plan"); cardBack(xp[1], 0); }
     // a link from a message (the welcome, «رسالة للتجار»'s step-by-step ones) still opens its page after signing in
-    var want = fresh && !/^#(customers\/(?:\d{8,15}|fb:\d{5,25})|order\/\d{1,12}|shop(\/[a-z]+)?|ads|calc|claude|data(\/item\/\d{1,9}|\/(add|items|ask|guide))?|wa|social|telegram|sellychat|customers|council|support|(shopify|easyorders|woocommerce|salla|install)(\/[a-z]+)?|look|settings|offers|plan|zid|needs(\/\d{1,12})?)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15}|fb:\d{5,25})$/.exec(want);   // #customers/2010… (or fb:<psid>, Messenger) = that customer's file
+    var want = fresh && !/^#(customers\/(?:\d{8,15}|fb:\d{5,25})|order\/\d{1,12}|shop(\/[a-z]+)?|ads|calc|claude|data(\/item\/\d{1,9}|\/(add|items|ask|guide))?|wa|social|telegram|sellychat|team|salesinfo|customers|council|support|(shopify|easyorders|woocommerce|salla|install)(\/[a-z]+)?|look|settings|offers|plan|zid|needs(\/\d{1,12})?)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15}|fb:\d{5,25})$/.exec(want);   // #customers/2010… (or fb:<psid>, Messenger) = that customer's file
     var ordH = /^order\/(\d{1,12})$/.exec(want);   // #order/12 = that «متجري» order (the order chips of «💬 محادثاتي»)
     var itemH = /^data\/item\/(\d{1,9})$/.exec(want);   // #data/item/12 = that text of «علّم مساعدك» open (DataConflicts.cs's WhatsApp links)
     if (itemH) want = "data/items";
@@ -10762,67 +10888,180 @@
   // ---------------- Telegram (api/telegram.ashx). «اعمل بوت متجرك» opens Sellybot's bot on Telegram with a one-time code; the owner
   // presses Start, then «🤖 اعمل بوت متجرك», then Create, and the new bot links itself. This page polls until it shows up. ----------------
   var tgSt = null, tgPollT = null, tgPollUntil = 0;
-  // ---------------- SellyChat («💬 محادثاتي», inbox.html; the team here, api/inbox.ashx) ----------------
-  var scSt = null, scPw = null;   // scPw: an employee's new password, shown once
-  async function loadSc() {
-    scPw = null;
-    try { scSt = await api("api/inbox.ashx?action=team"); scTop("", true); } catch (e) { scSt = null; scTop(e.message, false); }
-    renderSc();
-  }
+  // ---------------- «محادثاتي» (the user, 2026-12-27): a table of the conversations, api/inbox.ashx?action=list (Inbox.cs, 40 at a time,
+  // older ones by «before» = the last one's time), 10 a page; «افتح الشات» opens it in SellyChat (inbox.html#<chan>/<chat>) ----------------
+  var SC = { view: "waiting", chan: "", q: "", rows: [], more: false, busy: false, seq: 0, start: null, auto: true };
+  var SC_CH = { wa: "واتساب", fb: "مسنجر", ig: "إنستجرام", tg: "تيليجرام" };
+  function scChat(c) { return "inbox.html#" + c.chan + "/" + encodeURIComponent(c.chat); }
   function scTop(text, ok) { var el = $("scTop"); el.hidden = !text; el.textContent = text || ""; el.className = "msg mt-top " + (ok ? "ok" : "err"); }
+  function loadSc() { SC.auto = true; scLoad(false); }
+  async function scLoad(older) {
+    var my = ++SC.seq; SC.busy = true;
+    if (!older) { SC.rows = []; SC.more = false; cardsPaged.at.sc = 1; $("scList").innerHTML = '<p class="hint sc-wait">بنجيب المحادثات…</p>'; }
+    var u = "api/inbox.ashx?action=list&view=" + SC.view + (SC.chan ? "&chan=" + SC.chan : "") + (SC.q ? "&q=" + encodeURIComponent(SC.q) : "") +
+      (older && SC.rows.length ? "&before=" + encodeURIComponent(SC.rows[SC.rows.length - 1].at) : "");
+    try {
+      var r = await api(u); if (my !== SC.seq) return;
+      // «before» is rounded on the way to SQL, so the last one can come again: one row per chat
+      var seen = {}; SC.rows.forEach(function (c) { seen[c.chan + "|" + c.chat] = 1; });
+      SC.rows = SC.rows.concat((r.chats || []).filter(function (c) { return !seen[c.chan + "|" + c.chat]; })); SC.more = !!r.more; if (!older) SC.start = r.start || null;
+      var k = r.counts || {};
+      $("scNWait").textContent = k.waiting ? "(" + fmt(k.waiting) + ")" : "";
+      $("scNAll").textContent = k.all ? "(" + fmt(k.all) + ")" : "";
+      $("scNDone").textContent = k.all > (k.open || 0) ? "(" + fmt(k.all - (k.open || 0)) + ")" : "";
+      scTop("", true);
+      // nobody waits but there are conversations: all of them (inbox.html does the same)
+      if (!older && SC.auto && SC.view === "waiting" && !SC.rows.length && !SC.q && !SC.chan && k.all > 0) { SC.auto = false; scView("all"); return; }
+    } catch (e) {
+      if (my !== SC.seq) return;
+      if (e.code === "plan_locked") openLock("inbox"); else scTop(e.message, false);
+    }
+    SC.busy = false; scDraw();
+  }
+  function scView(v) {
+    SC.view = v;
+    document.querySelectorAll("#scViews [data-scv]").forEach(function (b) { var on = b.dataset.scv === v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    scLoad(false);
+  }
+  document.querySelectorAll("#scViews [data-scv]").forEach(function (b) { b.onclick = function () { SC.auto = false; scView(b.dataset.scv); }; });
+  $("scChan").onchange = function () { SC.chan = this.value; scLoad(false); };
+  var scQT = 0;
+  $("scQ").oninput = function () { var v = this.value.trim(); clearTimeout(scQT); scQT = setTimeout(function () { if (v === SC.q) return; SC.q = v; scLoad(false); }, 400); };
+  function scDraw() {
+    var box = $("scList"); box.textContent = "";
+    var rows = SC.rows;
+    if (!rows.length) {
+      var em = mtEl("div", "sc-empty");
+      if (SC.q) {
+        em.appendChild(mtEl("p", "", "مفيش محادثات بـ «" + SC.q + "»."));
+        var st = SC.start;   // a number typed: start a WhatsApp chat with it (InboxStart.cs)
+        if (st && st.phone && st.can) {
+          var a = mtEl("a", "btn sm", "ابدأ محادثة واتساب مع " + (st.name || st.local)); a.href = "inbox.html#new/" + st.phone; a.target = "_blank"; a.rel = "noopener"; a.style.textDecoration = "none";
+          em.appendChild(a);
+        }
+      } else if (SC.view === "waiting") {
+        em.appendChild(mtEl("p", "", "مفيش زباين مستنيين رد دلوقتي."));
+        var all = mtEl("button", "btn ghost sm", "كل المحادثات"); all.type = "button"; all.onclick = function () { scView("all"); }; em.appendChild(all);
+      } else if (SC.view === "done") em.appendChild(mtEl("p", "", "مفيش محادثات خلصت."));
+      else {
+        em.appendChild(mtEl("p", "", SC.chan ? "مفيش محادثات على " + SC_CH[SC.chan] + " لسه." : "لسه مفيش محادثات. أول ما زبون يكلّمك على الواتساب أو المسنجر أو الإنستجرام أو تيليجرام، محادثته هتظهر هنا."));
+        if (!SC.chan) { var ln = mtEl("button", "btn sm", "اربط الواتساب"); ln.type = "button"; ln.onclick = function () { go("wa"); }; em.appendChild(ln); }
+      }
+      box.appendChild(em); return;
+    }
+    var wrap = mtEl("div", "dn-tbl-w"), nav = document.createElement("nav"), per = 10;
+    nav.className = "cr-pager sp-pager"; nav.setAttribute("aria-label", "صفحات المحادثات"); nav.hidden = true;
+    var tb = mtEl("table", "dn-tbl sc-tbl");
+    tb.innerHTML = '<thead><tr><th scope="col">الزبون</th><th scope="col" class="sc-c-ch">القناة</th><th scope="col" class="sc-c-last">آخر رسالة</th><th scope="col" class="sc-c-st">الحالة</th><th scope="col" class="sc-c-at">إمتى</th><th scope="col" aria-label="فتح"></th></tr></thead>';
+    var body = document.createElement("tbody"); tb.appendChild(body); wrap.appendChild(tb);
+    box.appendChild(wrap); box.appendChild(nav);
+    var olderB = null;
+    if (SC.more) { olderB = mtEl("button", "btn ghost sm sc-older", "محادثات أقدم"); olderB.type = "button"; olderB.onclick = function () { olderB.disabled = true; olderB.textContent = "بنجيب…"; scLoad(true); }; }
+    (function draw(n) {
+      var pages = Math.max(1, Math.ceil(rows.length / per)), p = Math.max(1, Math.min(n || 1, pages));
+      cardsPaged.at.sc = p; body.textContent = "";
+      rows.slice((p - 1) * per, p * per).forEach(function (c) { body.appendChild(scRow(c)); });
+      if (olderB) { olderB.hidden = p < pages; if (!olderB.parentNode) box.appendChild(olderB); }
+      if (rows.length <= per) { nav.hidden = true; nav.innerHTML = ""; return; }
+      pgDraw(nav, { page: p, pages: pages, total: rows.length, per: per }, body.children.length, p, function () { return false; }, function (k) {
+        draw(k);
+        if (wrap.getBoundingClientRect().top < 60) wrap.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      }, SC.more ? "محادثة (وفيه أقدم)" : "محادثة");
+    })(cardsPaged.at.sc);
+  }
+  function scState(c) {
+    if (c.status === "done") return ["خلصت", ""];
+    if (c.needs) return ["محتاج حد منكم", "warn"];
+    if (c.lastFrom === 1) return ["مستنية رد", "warn"];
+    return ["اتردّ عليها", "ok"];
+  }
+  function scRow(c) {
+    var tr = document.createElement("tr"); tr.tabIndex = 0;
+    function td(cls) { var x = document.createElement("td"); if (cls) x.className = cls; return x; }
+    var ch = SC_CH[c.kind] || SC_CH[c.chan] || "", st = scState(c);
+    var nameTd = td(""), nm = mtEl("div", "dn-nm"), av = mtEl("span", "ic sc-av"), tx = mtEl("div");
+    av.setAttribute("aria-hidden", "true"); var first = (c.name || "").trim().charAt(0);
+    if (first && !/[\d+]/.test(first)) av.textContent = first; else av.innerHTML = '<svg class="ni"><use href="#ni-chat"/></svg>';
+    tx.style.minWidth = "0";
+    var b = mtEl("b", "", c.name || ""); if (c.unread) { var un = mtEl("span", "sc-un", fmt(c.unread) + " جديدة"); b.appendChild(un); }
+    tx.appendChild(b);
+    var sub = mtEl("span", "sc-sub"); if (c.sub === c.name) sub.hidden = true; else if (c.phone) { var ph = document.createElement("bdi"); ph.dir = "ltr"; ph.textContent = c.sub; sub.appendChild(ph); } else sub.textContent = c.sub || ch;
+    tx.appendChild(sub);
+    var sm = mtEl("small", "", ch + " · " + st[0] + " · " + ago(c.at)); tx.appendChild(sm);
+    nm.appendChild(av); nm.appendChild(tx); nameTd.appendChild(nm);
+    var chTd = td("sc-c-ch"); chTd.appendChild(mtEl("span", "dn-kind", ch));
+    var lastTd = td("sc-c-last"), lp = mtEl("div", "sc-last");
+    if (c.lastFrom === 2 || c.lastFrom === 3) lp.appendChild(mtEl("span", "sc-from", c.lastFrom === 2 ? "المساعد: " : "ردّكم: "));
+    lp.appendChild(document.createTextNode(c.last || "")); lp.title = c.last || ""; lastTd.appendChild(lp);
+    var stTd = td("sc-c-st"), sp = mtEl("span", "sc-st" + (st[1] ? " " + st[1] : ""), st[0]); stTd.appendChild(sp);
+    if (c.assignedName) stTd.appendChild(mtEl("small", "sc-who", "مع " + c.assignedName));
+    if (c.botOff) stTd.appendChild(mtEl("small", "sc-who", "المساعد ساكت هنا"));
+    var atTd = td("sc-c-at dn-date"); atTd.textContent = ago(c.at); atTd.title = new Date(c.at).toLocaleString("ar-EG");
+    var act = td("dn-act"), a = mtEl("a", "btn ghost sm", "افتح الشات"); a.href = scChat(c); a.target = "_blank"; a.rel = "noopener"; a.style.textDecoration = "none";
+    a.onclick = function (e) { e.stopPropagation(); }; act.appendChild(a);
+    tr.onclick = function () { a.click(); };
+    tr.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); a.click(); } };
+    [nameTd, chTd, lastTd, stTd, atTd, act].forEach(function (x) { tr.appendChild(x); });
+    return tr;
+  }
+
+  // ---------------- «فريقك» (its own page, the user, 2026-12-27): SellyChat's employees (api/inbox.ashx?action=team) ----------------
+  var scSt = null, scPw = null;   // scPw: an employee's new password, shown once
+  async function loadTeam() {
+    scPw = null;
+    try { scSt = await api("api/inbox.ashx?action=team"); tmTop("", true); } catch (e) { scSt = null; if (e.code === "plan_locked") openLock("inbox"); else tmTop(e.message, false); }
+    renderScTeam();
+  }
+  function tmTop(text, ok) { var el = $("tmTop"); el.hidden = !text; el.textContent = text || ""; el.className = "msg mt-top " + (ok ? "ok" : "err"); }
   async function scPost(action, body, okText) {
     try {
       scSt = await api("api/inbox.ashx?action=" + action, { method: "POST", json: body || {} });
       if (scSt.password) scPw = { email: scSt["for"], password: scSt.password };
-      scTop("", true); renderSc(); if (okText) toast(okText); return true;
+      tmTop("", true); renderScTeam(); if (okText) toast(okText); return true;
     }
     catch (e) { if (e.code === "plan_locked") openLock("inbox"); else toast(e.message); return false; }
   }
-  function renderSc() {
-    var body = $("scBody"); body.textContent = ""; $("scTeam").hidden = true;
-    if (!scSt) return;
-    var k = scSt.counts || {};
-    var stx = mtEl("div", "sc-chans");
-    stx.appendChild(mtEl("span", "", "⏳ مستنية رد: " + fmt(k.waiting || 0)));
-    stx.appendChild(mtEl("span", "", "💬 مفتوحة: " + fmt(k.open != null ? k.open : k.all || 0)));
-    if (k.unread) stx.appendChild(mtEl("span", "", "🔴 فيها رسايل جديدة: " + fmt(k.unread)));
-    body.appendChild(stx);
-    var row = mtEl("div", "mt-row");
-    var open = mtEl("a", "btn", "💬 افتح SellyChat"); open.style.textDecoration = "none"; open.href = "inbox.html"; open.target = "_blank"; open.rel = "noopener";
-    row.appendChild(open);
-    body.appendChild(row);
-    body.appendChild(mtEl("p", "hint", "على الموبايل: افتحه، وبعدين من قايمة المتصفح اختار «إضافة إلى الشاشة الرئيسية»، فيبقى زي التطبيق بالظبط."));
-    renderScTeam();
-  }
   function renderScTeam() {
-    $("scTeam").hidden = false;
-    var list = $("scAgents"); list.textContent = "";
+    var list = $("scAgents"); list.textContent = ""; $("scPass").textContent = "";
+    if (!scSt) { $("scTeamN").textContent = ""; $("scSeats").textContent = ""; return; }
     var staff = scSt.staff || [];
-    if (!staff.length) list.appendChild(mtEl("p", "hint", "لسه مفيش موظفين. ضيف أول واحد تحت."));
-    staff.forEach(function (a) {
-      var r = mtEl("div", "sc-agent"), who = mtEl("div", "who");
-      who.appendChild(mtEl("b", "", a.name)); who.appendChild(mtEl("small", "", a.email));
-      if (a.lastAt) who.appendChild(mtEl("span", "hint", "آخر دخول: " + ago(a.lastAt)));
-      r.appendChild(who);
-      var rs = mtEl("button", "btn ghost sm", "🔑 باسورد جديد"); rs.type = "button";
-      rs.onclick = function () { sbConfirm("القديم هيبطل يشتغل، وهيخرج من أي جهاز داخل منه.", { title: "نعمل باسورد جديد لـ " + a.name + "؟", ok: "اعمل باسورد جديد", no: "لأ" }).then(function (y) { if (y) scPost("staff-reset", { id: a.id }, "اتعمل باسورد جديد"); }); };
-      var rm = mtEl("button", "btn ghost sm", "امسحه"); rm.type = "button";
-      rm.onclick = function () { sbConfirm("مش هيقدر يدخل SellyChat تاني، والمحادثات اللي كانت معاه هترجع لمحدش.", { title: "نمسح " + a.name + " من فريقك؟", ok: "امسحه", no: "سيبه", danger: true }).then(function (y) { if (y) { scPw = null; scPost("staff-remove", { id: a.id }, "اتمسح"); } }); };
-      r.appendChild(rs); r.appendChild(rm); list.appendChild(r);
-    });
-    var pw = $("scPass"); pw.textContent = "";
+    $("scTeamN").textContent = staff.length ? "(" + fmt(staff.length) + ")" : "";
+    $("scSeats").textContent = "تقدر تضيف لحد " + fmt(scSt.seats) + " موظفين.";
+    if (!staff.length) { var em = mtEl("div", "sc-empty"); em.appendChild(mtEl("p", "", "لسه مفيش موظفين. ضيف أول واحد من «ضيف موظف» تحت.")); list.appendChild(em); }
+    else {
+      var wrap = mtEl("div", "dn-tbl-w"), tb = mtEl("table", "dn-tbl sc-tbl tm-tbl");
+      tb.innerHTML = '<thead><tr><th scope="col">الاسم</th><th scope="col" class="tm-c-mail">الإيميل</th><th scope="col" class="tm-c-at">آخر دخول</th><th scope="col" aria-label="تعديل"></th></tr></thead>';
+      var body = document.createElement("tbody"); tb.appendChild(body); wrap.appendChild(tb); list.appendChild(wrap);
+      staff.forEach(function (a) {
+        var tr = document.createElement("tr"); tr.className = "tm-row";
+        var n = document.createElement("td"), nm = mtEl("div", "dn-nm"), av = mtEl("span", "ic sc-av", (a.name || "").trim().charAt(0)), tx = mtEl("div");
+        av.setAttribute("aria-hidden", "true"); tx.style.minWidth = "0";
+        tx.appendChild(mtEl("b", "", a.name));
+        var sm = mtEl("small"); var em2 = document.createElement("bdi"); em2.dir = "ltr"; em2.textContent = a.email; sm.appendChild(em2); sm.appendChild(document.createTextNode(a.lastAt ? " · آخر دخول " + ago(a.lastAt) : " · لسه مادخلش")); tx.appendChild(sm);
+        nm.appendChild(av); nm.appendChild(tx); n.appendChild(nm);
+        var m = mtEl("td", "tm-c-mail"), mb = document.createElement("bdi"); mb.dir = "ltr"; mb.textContent = a.email; m.appendChild(mb);
+        var at = mtEl("td", "tm-c-at dn-date", a.lastAt ? ago(a.lastAt) : "لسه مادخلش");
+        var act = mtEl("td", "dn-act");
+        var rs = mtEl("button", "btn ghost sm", "باسورد جديد"); rs.type = "button";
+        rs.onclick = function () { sbConfirm("القديم هيبطل يشتغل، وهيخرج من أي جهاز داخل منه.", { title: "نعمل باسورد جديد لـ " + a.name + "؟", ok: "اعمل باسورد جديد", no: "لأ" }).then(function (y) { if (y) scPost("staff-reset", { id: a.id }, "اتعمل باسورد جديد"); }); };
+        var rm = mtEl("button", "btn ghost sm", "امسحه"); rm.type = "button";
+        rm.onclick = function () { sbConfirm("مش هيقدر يدخل SellyChat تاني، والمحادثات اللي كانت معاه هترجع لمحدش.", { title: "نمسح " + a.name + " من فريقك؟", ok: "امسحه", no: "سيبه", danger: true }).then(function (y) { if (y) { scPw = null; scPost("staff-remove", { id: a.id }, "اتمسح"); } }); };
+        act.appendChild(rs); act.appendChild(rm);
+        [n, m, at, act].forEach(function (x) { tr.appendChild(x); });
+        body.appendChild(tr);
+      });
+    }
     if (scPw) {
-      var box = mtEl("div", "sc-pass");
-      box.appendChild(mtEl("b", "", "🔑 ابعت البيانات دي للموظف (مش هتظهر تاني):"));
+      var box = mtEl("div", "sc-pass card");
+      box.appendChild(mtEl("b", "", "ابعت البيانات دي للموظف (مش هتظهر تاني):"));
       var text = "ادخل SellyChat من " + location.origin + "/inbox.html\nالإيميل: " + scPw.email + "\nالباسورد: " + scPw.password;
       var sb = mtEl("span", "scope-box"), code = mtEl("code", "", text), cp = mtEl("button", "btn ghost sm", "نسخ"); cp.type = "button";
       code.style.whiteSpace = "pre-wrap"; code.style.fontFamily = "inherit"; code.style.lineHeight = "1.8"; code.dir = "rtl";
       cp.onclick = function () { copyBtn(cp, text); };
       sb.appendChild(code); sb.appendChild(cp); box.appendChild(sb);
-      box.appendChild(mtEl("small", "", "لو نسيه، دوس «🔑 باسورد جديد» جنب اسمه."));
-      pw.appendChild(box);
+      box.appendChild(mtEl("small", "", "لو نسيه، دوس «باسورد جديد» جنب اسمه."));
+      $("scPass").appendChild(box);
     }
-    $("scSeats").textContent = "تقدر تضيف لحد " + fmt(scSt.seats) + " موظفين.";
   }
   $("scAdd").onsubmit = async function (e) {
     e.preventDefault();
@@ -10830,7 +11069,7 @@
     if (name.length < 2) { toast("اكتب اسم الموظف."); return; }
     if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) { toast("الإيميل شكله مش مظبوط."); return; }
     $("scAddBtn").disabled = true;
-    if (await scPost("staff-add", { name: name, email: email }, "✅ اتضاف")) { $("scName").value = ""; $("scEmail").value = ""; }
+    if (await scPost("staff-add", { name: name, email: email }, "اتضاف")) { $("scName").value = ""; $("scEmail").value = ""; }
     $("scAddBtn").disabled = false;
   };
 
@@ -13733,7 +13972,7 @@
   // ---------------- 🧭 «ابدأ هنا»: three steps to start, our services guide, and every page ----------------
   var GD_LINKS = [["home", "🏠", "الرئيسية"], ["data", "🎓", "علّم مساعدك"], ["look", "🎨", "شكل الشات"], ["settings", "⚙️", "المساعد"], ["install", "🌐", "موقع تاني"],
     ["wa", "📱", "واتساب"], ["social", "💬", "مسنجر وإنستجرام"], ["telegram", "✈️", "تيليجرام"], ["shopify", "🛍️", "Shopify"], ["easyorders", "🟠", "EasyOrders"], ["woocommerce", "🟣", "WooCommerce"], ["zid", "🛍️", "Zid"], ["shop", "🏪", "متجري"], ["ads", "🎯", "أدوات التتبع"], ["customers", "👥", "زبايني"],
-    ["sellychat", "💬", "محادثاتي"], ["needs", "🙋", "زباين محتاجينك"], ["offers", "📣", "ابعت عرض"], ["council", "🧠", "فكّر معانا"], ["plan", "💎", "باقتي"],
+    ["sellychat", "💬", "محادثاتي"], ["team", "🎧", "فريقك"], ["needs", "🙋", "زباين محتاجينك"], ["offers", "📣", "ابعت عرض"], ["council", "🧠", "فكّر معانا"], ["plan", "💎", "باقتي"],
     ["calc", "🧮", "احسبها الأول"], ["support", "🎧", "الدعم"]];
   function navOn(tab) { if (tab === "support") return true; var b = document.querySelector('.links [data-tab="' + tab + '"]'); return !!b && !b.hidden && !b.classList.contains("pv-off"); }
   function gdState() {
@@ -14247,9 +14486,9 @@
     if (path === "/m/growth") return go(/^\d{1,12}$/.test(q.get("needs") || "") ? "needs/" + q.get("needs") : "wa");   // «زباين محتاجينك» on that customer
     if (/^\/m\/support/.test(path)) return go("support");
     if (/^\/m\/offers/.test(path)) return go(hasF("broadcast") ? "offers" : "home");
-    if (path === "/m/data") return go("data" + (/^(add|items|ask)$/.test(q.get("tab") || "") ? "/" + q.get("tab") : ""));   // ?tab=ask = «أسئلة مستنية ردّك»
-    var tab = { "/m/data": "data", "/m/plan": "plan", "/m/wa": "wa", "/m/wa-lines": "wa", "/m/council": "council", "/m/meta": "social", "/m/tg": "telegram", "/m/crm": "customers", "/m/chats": "sellychat", "/m/serials": "serials" }[path];
-    go(tab && (tab !== "council" || hasF("council")) && (tab !== "customers" || hasF("crm")) && (tab !== "sellychat" || hasF("inbox")) ? tab : "home");
+    if (path === "/m/data") return go("data" + (/^(add|items|ask|guide)$/.test(q.get("tab") || "") ? "/" + q.get("tab") : ""));   // ?tab=ask = «أسئلة مستنية ردّك»
+    var tab = { "/m/data": "data", "/m/plan": "plan", "/m/wa": "wa", "/m/wa-lines": "wa", "/m/council": "council", "/m/meta": "social", "/m/tg": "telegram", "/m/crm": "customers", "/m/chats": "sellychat", "/m/inbox-team": "team", "/m/sales-info": "salesinfo", "/m/serials": "serials" }[path];
+    go(tab && (tab !== "council" || hasF("council")) && (tab !== "customers" || hasF("crm")) && ((tab !== "sellychat" && tab !== "team") || hasF("inbox")) ? tab : "home");
   }
   // «متجري» on that tab, then (once it's open) the order / product
   function ntShop(view, then) {
@@ -14272,7 +14511,7 @@
     wa: ["whatsapp", "تربط واتساب متجرك خطوة بخطوة"], plan: ["plan", "تشترك أو تجدد باقتك خطوة بخطوة"],
     social: ["messenger", "تربط صفحتك والإنستجرام خطوة بخطوة"], telegram: ["telegram", "تعمل بوت متجرك على تيليجرام خطوة بخطوة"],
     calc: ["calc", "تحسب مكسبك من كل أوردر خطوة بخطوة"], settings: ["assistant", "اسم المساعد وأسلوبه خطوة بخطوة"], customers: ["customers", "«زبايني» خطوة بخطوة"],
-    sellychat: ["inbox", "«محادثاتي» انت وفريقك خطوة بخطوة"], offers: ["offers", "تبعت عرض لزباينك خطوة بخطوة"], council: ["council", "«فكّر معانا» خطوة بخطوة"] };   // «📊 تحليلات متجري» draws its own title: its link is in stats.js
+    sellychat: ["inbox", "«محادثاتي» انت وفريقك خطوة بخطوة"], team: ["inbox", "«محادثاتي» انت وفريقك خطوة بخطوة"], offers: ["offers", "تبعت عرض لزباينك خطوة بخطوة"], council: ["council", "«فكّر معانا» خطوة بخطوة"] };   // «📊 تحليلات متجري» draws its own title: its link is in stats.js
   Object.keys(PAGE_VID).forEach(function (k) {
     var t = document.querySelector('section[data-panel="' + k + '"] > .page-title');
     if (!t) return;

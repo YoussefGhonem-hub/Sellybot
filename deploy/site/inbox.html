@@ -427,7 +427,9 @@
     var d;
     try { d = await api(url); } catch (e) { if (e.status === 401) location.reload(); return; }
     notifyNew(d.chats);
-    chats = older ? chats.concat(d.chats) : d.chats;
+    // «before» is rounded on the way to SQL, so the last one can come again: one row per chat
+    var seen = {}; if (older) chats.forEach(function (c) { seen[c.chan + "|" + c.chat] = 1; });
+    chats = older ? chats.concat(d.chats.filter(function (c) { return !seen[c.chan + "|" + c.chat]; })) : d.chats;
     if (!older) startS = d.start || null;
     $("nWaiting").textContent = d.counts.waiting; $("nMine").textContent = d.counts.mine; $("nAll").textContent = d.counts.all;
     document.title = (d.counts.unread ? "(" + d.counts.unread + ") " : "") + "SellyChat";

@@ -68,7 +68,9 @@ class MMoreScreen extends StatelessWidget {
               if (!Session.I.isStaff) const _Item('🙋', 'زباين محتاجينك', '/m/needs', sub: 'اللي المساعد حوّلهم ليك', badge: 'needs'),
               if (me.can('broadcast')) const _Item('📣', 'ابعت عرض', '/m/offers'),
               if (!Session.I.isStaff) const _Item('🔢', 'السيريالات والضمان', '/m/serials', sub: 'اختياري: كل قطعة بالمورد والضمان بتاعها'),
-              if (inboxTab) const _Item('👩‍💼', 'فريق المحادثات', '/m/inbox-team', sub: 'الموظفين اللي بيردوا على الزباين'),
+              // «فريقك» and «معلومات» (the user, 2026-12-27): the web's #team and #salesinfo under «زباينك»
+              if (me.can('inbox') && !Session.I.isStaff) const _Item('🎧', 'فريقك', '/m/inbox-team', sub: 'موظفين بيردّوا معاك على الزباين', mi: Icons.headset_mic_outlined),
+              if (!Session.I.isStaff) const _Item('ℹ️', 'معلومات', '/m/sales-info', sub: 'كل صفحة هنا بتعمل إيه، وتستفيد منها إزاي', mi: Icons.info_outline_rounded),
             ]),
             // outside «متجري», like the web's menu (the user, 2026-12-13)
             if (me.hasShop)

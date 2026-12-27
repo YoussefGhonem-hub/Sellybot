@@ -56,7 +56,9 @@
 - «شكل الشات» (شكل الفقاعة ولونها): https://sellybot.online/dashboard.html#look
 
 ## زباينه ومبيعاته
-- «محادثاتي» (رسايل زباينه من كل مكان): https://sellybot.online/dashboard.html#sellychat
+- «محادثاتي» (جدول بكل اللي كلّموه من كل مكان، وزرار «افتح الشات» لكل محادثة): https://sellybot.online/dashboard.html#sellychat
+- «فريقك» (موظفين بيردّوا معاه على الزباين في SellyChat): https://sellybot.online/dashboard.html#team
+- «معلومات» تحت «زباينك» (كل صفحة في «زباينك» بتعمل إيه وإزاي يستفيد منها): https://sellybot.online/dashboard.html#salesinfo
 - «زباين محتاجينك» (الزباين اللي المساعد حوّلهم ليه، و«✓ خلصت» لكل واحد): https://sellybot.online/dashboard.html#needs
 - «زبايني» (ملف لكل زبون والمجموعات والمتابعات): https://sellybot.online/dashboard.html#customers
 - «ابعت عرض» (عرض لزباينه على واتساب وتيليجرام): https://sellybot.online/dashboard.html#offers

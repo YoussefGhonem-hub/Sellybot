@@ -1,8 +1,8 @@
 // The bar's «المحادثات» tab: SellyChat's list (inbox.html's side list).
 //   GET ?action=list&view=waiting|mine|all|done&chan=&q=&before=<the last chat's at> -> {chats, counts:{waiting, mine, all, unread}, more}
 //   40 a page; chan "" (all), "wa" (every WhatsApp number), "wa<line>" (one number: wa0 the main one, wa<WaLines.Id> an extra
-//   one), "fb", "ig", "tg". The card: the channel, the name, the last message and who sent it (🤖 the assistant, ↩️ the store),
-//   the unread count, who it's with, «🙋 محتاج حد», «🤖 ساكت».
+//   one), "fb", "ig", "tg". The card: the channel, the name, the last message and who sent it («المساعد:» / «ردّكم:», the web's
+//   «محادثاتي» table, the user 2026-12-27: formal, no emoji), the unread count, who it's with, «محتاج حد منكم», «المساعد ساكت هنا».
 //   Asked again every 6 s while this tab is in front (InboxPolling); a new customer message buzzes like the web's beep.
 //   «محادثة جديدة» (InboxStart.cs, inbox.html startCard / startChat / newBtn): a number typed in the search answers `start`
 //   {phone, local, name, orders, can} (null otherwise), shown at the top while no chat in the list has that phone; the ＋ beside the
@@ -234,7 +234,7 @@ class _ChatsState extends State<_Chats> with InboxPolling {
   /// the ＋ beside the search (inbox.html newBtn)
   Future<void> _newChat() async {
     final v = await prompt(context,
-        title: '💬 محادثة جديدة', body: 'اكتب موبايل الزبون، وهتبدأ محادثة واتساب معاه من رقم المتجر.', hint: '01001234567', ok: 'ابدأ', required: true, keyboard: TextInputType.phone, maxLength: 20);
+        title: 'محادثة جديدة', body: 'اكتب موبايل الزبون، وهتبدأ محادثة واتساب معاه من رقم المتجر.', hint: '01001234567', ok: 'ابدأ', required: true, keyboard: TextInputType.phone, maxLength: 20);
     if (v == null || v.trim().isEmpty || !mounted) return;
     await _startChat(v.trim());
   }
@@ -254,8 +254,8 @@ class _ChatsState extends State<_Chats> with InboxPolling {
       title: 'المحادثات',
       leading: const TabBack(),
       actions: [
-        IconButton(tooltip: '⚡ الردود الجاهزة', onPressed: () => openSnippets(context), icon: const Icon(Icons.bolt_rounded)),
-        if (InboxWho.owner) IconButton(tooltip: '👥 فريقك', onPressed: () => context.push('/m/inbox-team'), icon: const Icon(Icons.group_outlined)),
+        IconButton(tooltip: 'الردود الجاهزة', onPressed: () => openSnippets(context), icon: const Icon(Icons.bolt_rounded)),
+        if (InboxWho.owner) IconButton(tooltip: 'فريقك', onPressed: () => context.push('/m/inbox-team'), icon: const Icon(Icons.group_outlined)),
         const SizedBox(width: 4),
       ],
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -333,25 +333,25 @@ class _ChatsState extends State<_Chats> with InboxPolling {
 
   Widget _empty(BuildContext context) {
     final s = Sb.of(context);
-    // no channel linked at all (the owner's me): nothing can come in, so «مفيش حد مستني رد 👌» would read as all's well (the CRO review)
+    // no channel linked at all (the owner's me): nothing can come in, so «مفيش زباين مستنيين رد» would read as all's well (the CRO review)
     final me = Me.I.value, lk = me.m('linked');
     if (me.has('orderConfirm') && q.isEmpty && !me.m('orderConfirm').b('whatsapp') && !lk.b('fb') && !lk.b('ig') && !lk.b('tg')) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
         child: Column(children: [
-          const Text('🔗', style: TextStyle(fontSize: 38)),
+          Icon(Icons.link_rounded, size: 38, color: s.muted),
           const SizedBox(height: 10),
           const Text('لسه مفيش قناة مربوطة', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text('فمفيش رسايل هتوصل هنا. اربط واتساب المتجر أو صفحتك على فيسبوك وإنستجرام، ورسايل زباينك هتظهر هنا.',
               textAlign: TextAlign.center, style: TextStyle(color: s.muted, fontSize: 14, height: 1.5)),
           const SizedBox(height: 14),
-          FilledButton(onPressed: () => context.push('/m/wa'), child: const Text('🔗 اربط حساباتك')),
+          FilledButton(onPressed: () => context.push('/m/wa'), child: const Text('اربط حساباتك')),
         ]),
       );
     }
     final title = switch (view) {
-      'waiting' => 'مفيش حد مستني رد 👌',
+      'waiting' => 'مفيش زباين مستنيين رد دلوقتي',
       'mine' => 'مفيش محادثات معاك',
       'done' => 'مفيش محادثات خلصت',
       _ => 'لسه مفيش محادثات',
@@ -364,7 +364,7 @@ class _ChatsState extends State<_Chats> with InboxPolling {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
       child: Column(children: [
-        const Text('💬', style: TextStyle(fontSize: 38)),
+        Icon(Icons.inbox_outlined, size: 38, color: s.muted),
         const SizedBox(height: 10),
         Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
@@ -463,7 +463,7 @@ class _StartCard extends StatelessWidget {
                 height: 44,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(shape: BoxShape.circle, color: can ? s.brand : s.line),
-                child: busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : const Text('💬', style: TextStyle(fontSize: 20)),
+                child: busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : const Icon(Icons.chat_outlined, size: 20, color: Colors.white),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -495,9 +495,9 @@ class _ChatCard extends StatelessWidget {
     final from = c.i('lastFrom');
     final assigned = c['assigned'];
     final tags = <Widget>[
-      if (c.b('needs')) Pill('🙋 محتاج حد', color: s.warn),
-      if (c.b('botOff')) const Pill('🤖 ساكت') else if (c.s('pausedUntil').isNotEmpty) Pill('🤫 المساعد ساكت لحد ${clockTill(c.s('pausedUntil'))}', color: s.warn),
-      if (c.s('assignedName').isNotEmpty) Pill('👤 ${assigned is num && assigned.toInt() == InboxWho.id ? 'معاك' : c.s('assignedName')}'),
+      if (c.b('needs')) Pill('محتاج حد منكم', color: s.warn),
+      if (c.b('botOff')) const Pill('المساعد ساكت هنا') else if (c.s('pausedUntil').isNotEmpty) Pill('المساعد ساكت لحد ${clockTill(c.s('pausedUntil'))}', color: s.warn),
+      if (c.s('assignedName').isNotEmpty) Pill(assigned is num && assigned.toInt() == InboxWho.id ? 'معاك' : 'مع ${c.s('assignedName')}'),
     ];
     return InkWell(
       onTap: onTap,
@@ -516,7 +516,11 @@ class _ChatCard extends StatelessWidget {
               const SizedBox(height: 1),
               Row(children: [
                 Expanded(
-                  child: Text('${from == 2 ? '🤖 ' : from == 3 ? '↩️ ' : ''}${c.s('last')}',
+                  child: Text.rich(
+                      TextSpan(children: [
+                        if (from == 2 || from == 3) TextSpan(text: from == 2 ? 'المساعد: ' : 'ردّكم: ', style: TextStyle(color: s.ink, fontWeight: FontWeight.w500)),
+                        TextSpan(text: c.s('last')),
+                      ]),
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: strong ? s.ink : s.muted, fontWeight: strong ? FontWeight.w600 : FontWeight.w400, fontSize: 13.5)),
                 ),
                 if (unread > 0) ...[
