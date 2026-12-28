@@ -2984,13 +2984,9 @@
   @media (min-width:1200px){
     :is([data-panel="wa"],[data-panel="social"],[data-panel="telegram"]):not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;align-items:start}
     :is([data-panel="wa"],[data-panel="social"],[data-panel="telegram"]) > *{grid-column:1 / -1;min-width:0}
-    /* WhatsApp: linking the number (+ another number) | the WhatsApp extras */
-    [data-panel="wa"] > .card{grid-column:1;margin-top:0 !important;margin-bottom:16px}
-    [data-panel="wa"] > #growth{grid-column:2;grid-row:2 / span 2}
-    /* Messenger + Instagram: how it works | the two cards (each linking flow, when open, gets the whole width) */
-    [data-panel="social"]{grid-template-columns:minmax(0,1fr) minmax(0,2fr) !important;grid-auto-flow:row dense}
-    [data-panel="social"] > .card:not(#mtEasy):not(#mtApp){grid-column:1}
-    [data-panel="social"] > .mt-grid{grid-column:2}
+    /* WhatsApp's «رسايل البيع» and «تقارير وتنبيهات» (tabs since 2026-12-28): their boxes two by two */
+    :is(#growth,#grAlerts){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;align-items:start}
+    :is(#growth,#grAlerts) > :is(.shop-head,.gr-owner,.msg){grid-column:1 / -1}
     /* Telegram: the cards side by side */
     [data-panel="telegram"] > .card{grid-column:auto;margin-top:0 !important;margin-bottom:16px !important}
     /* «زبايني»: «ضيف زباين»'s two boxes side by side (the old customers under them), «المرتجعات»'s two cards side by side */
@@ -3030,7 +3026,7 @@
 </head>
 <body>
 <!-- the line icons of the menu, its lists and the pages' tabs (the user, 2026-12-03: formal icons instead of emoji); <svg class="ni"><use href="#ni-…"/></svg> -->
-<svg id="niSprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ni-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol><symbol id="ni-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5V15h4v5.5"/></symbol><symbol id="ni-plan" viewBox="0 0 24 24"><path d="M6.5 3.5h11l3.5 5.5-9 11.5L3 9z"/><path d="M3 9h18M10 3.5 8.5 9l3.5 11.5L15.5 9 14 3.5"/></symbol><symbol id="ni-link" viewBox="0 0 24 24"><path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l2.9-2.9a4.6 4.6 0 0 0-6.5-6.5l-1.6 1.6"/><path d="M14 10.5a4.5 4.5 0 0 0-6.8-.5l-2.9 2.9a4.6 4.6 0 0 0 6.5 6.5l1.6-1.6"/></symbol><symbol id="ni-store" viewBox="0 0 24 24"><path d="M3.5 9 5 4h14l1.5 5"/><path d="M3.5 9a2.8 2.8 0 0 0 5.7 0 2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.7 0"/><path d="M5 11.5v9h14v-9"/><path d="M10 20.5V16h4v4.5"/></symbol><symbol id="ni-data" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></symbol><symbol id="ni-chat" viewBox="0 0 24 24"><path d="M20.5 14.5a2 2 0 0 1-2 2H8l-4.5 4V5.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/><path d="M8 8.5h8M8 12h5"/></symbol><symbol id="ni-trend" viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="m4.5 15.5 5-5 3.5 3.5 6.5-6.5"/><path d="M15 7.5h4.5V12"/></symbol><symbol id="ni-more" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></symbol><symbol id="ni-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.8 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.7 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol><symbol id="ni-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/></symbol><symbol id="ni-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.6-.7 1.6-1.5 0-.9-.7-1.2-.7-2 0-.9.8-1.5 1.6-1.5h1.8a3.8 3.8 0 0 0 3.8-3.8c0-4.6-3.8-8.2-8.1-8.2z"/><circle cx="7.6" cy="11.4" r=".9"/><circle cx="10" cy="7.6" r=".9"/><circle cx="14.8" cy="7.6" r=".9"/></symbol><symbol id="ni-bot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11.5" rx="3"/><path d="M12 8V4.5M2.5 13v3M21.5 13v3M9.5 12.5v1.5M14.5 12.5v1.5"/><circle cx="12" cy="3.8" r=".9"/></symbol><symbol id="ni-try" viewBox="0 0 24 24"><path d="M7.8 19.8A8.5 8.5 0 1 0 4.2 16.2L3 21z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></symbol><symbol id="ni-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2a5 5 0 0 1 3 4.6V20"/></symbol><symbol id="ni-inbox" viewBox="0 0 24 24"><path d="M21 12.5h-5.5l-1.8 2.8h-3.4l-1.8-2.8H3"/><path d="M5.8 5.2 3 12.5v5.5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5.5l-2.8-7.3A2 2 0 0 0 16.4 4H7.6a2 2 0 0 0-1.8 1.2z"/></symbol><symbol id="ni-offer" viewBox="0 0 24 24"><path d="M3.5 10.5v3a1 1 0 0 0 1 1h2.2l5.8 4.5v-14L6.7 9.5H4.5a1 1 0 0 0-1 1z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.8 6.2a8.5 8.5 0 0 1 0 11.6"/></symbol><symbol id="ni-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/><path d="M19 3v3M17.5 4.5h3"/></symbol><symbol id="ni-idea" viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1v.1h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></symbol><symbol id="ni-calc" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.2"/><path d="M8.5 6.5h7v3h-7z"/><path d="M8.5 13.5h.01M12 13.5h.01M15.5 13.5h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01"/></symbol><symbol id="ni-video" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m10 9 5 3-5 3z"/></symbol><symbol id="ni-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></symbol><symbol id="ni-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></symbol><symbol id="ni-gplay" viewBox="-2 -2 28 28"><path fill="currentColor" stroke="none" d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></symbol><symbol id="ni-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></symbol><symbol id="ni-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></symbol><symbol id="ni-apple" viewBox="-2 -2 28 28"><path fill="currentColor" stroke="none" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol><symbol id="ni-desktop" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 20.5h8M12 16.5v4"/></symbol><symbol id="ni-orders" viewBox="0 0 24 24"><path d="M6 3h12v18l-2.5-1.7L13 21l-2.5-1.7L8 21l-2-1.4z"/><path d="M9 7.5h6M9 11h6M9 14.5h3.5"/></symbol><symbol id="ni-stats" viewBox="0 0 24 24"><path d="M3.5 3.5v17h17"/><path d="M8 16.5v-4M12.5 16.5V8M17 16.5v-6"/></symbol><symbol id="ni-serial" viewBox="0 0 24 24"><path d="M4 6v12M7 6v12M10.5 6v12M13 6v12M17 6v12M20 6v12"/></symbol><symbol id="ni-box" viewBox="0 0 24 24"><path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/><path d="m7.8 5.3 8.5 4.5"/></symbol><symbol id="ni-ship" viewBox="0 0 24 24"><path d="M14 17.5V6a1.5 1.5 0 0 0-1.5-1.5h-8A1.5 1.5 0 0 0 3 6v10.5a1 1 0 0 0 1 1h1.5"/><path d="M14.5 17.5h-5"/><path d="M18.5 17.5h1.5a1 1 0 0 0 1-1v-3.4a1 1 0 0 0-.2-.6l-3.3-4.1a1 1 0 0 0-.8-.4H14"/><circle cx="16.5" cy="17.5" r="2"/><circle cx="7.5" cy="17.5" r="2"/></symbol><symbol id="ni-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol><symbol id="ni-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="ni-plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8.2v7.6M8.2 12h7.6"/></symbol><symbol id="ni-files" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.8l2.2 2.4h7a2 2 0 0 1 2 2v7.6a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 10.5h17"/></symbol><symbol id="ni-needs" viewBox="0 0 24 24"><circle cx="9" cy="7.5" r="3.5"/><path d="M2.5 20v-1a5.5 5.5 0 0 1 5.5-5.5h2"/><path d="M17.5 12.5a3 3 0 0 0-3 3v2l-1.2 1.8h8.4L20.5 17.5v-2a3 3 0 0 0-3-3z"/><path d="M16.4 21.2a1.3 1.3 0 0 0 2.2 0"/></symbol><symbol id="ni-ask" viewBox="0 0 24 24"><path d="M20.5 11.6a8.2 8.2 0 0 1-12 7.3L4 20.2l1.3-4.3a8.2 8.2 0 1 1 15.2-4.3z"/><path d="M10.1 9.4a2 2 0 1 1 2.7 1.9c-.5.2-.8.6-.8 1.1v.7M12 15.6h.01"/></symbol><symbol id="ni-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol><symbol id="ni-doc" viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h5"/></symbol><symbol id="ni-upload" viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5"/><path d="M12 17.5v-6M9.5 14l2.5-2.5 2.5 2.5"/></symbol><symbol id="ni-pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10 9.2v5.6M14 9.2v5.6"/></symbol><symbol id="ni-headset" viewBox="0 0 24 24"><path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2"/><rect x="3.5" y="13" width="4" height="6" rx="1.6"/><rect x="16.5" y="13" width="4" height="6" rx="1.6"/><path d="M18.5 19c0 1.4-1.6 2.2-4 2.2H12.5"/></symbol><symbol id="ni-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol><symbol id="ni-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></symbol><symbol id="ni-send" viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.6l6.8 2.6 2.6 6.8z"/><path d="m20.5 3.5-10.2 9.7"/></symbol><symbol id="ni-return" viewBox="0 0 24 24"><path d="M9 13.5 4.5 9 9 4.5"/><path d="M4.5 9H15a5 5 0 0 1 0 10h-3.5"/></symbol></defs></svg>
+<svg id="niSprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ni-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol><symbol id="ni-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5V15h4v5.5"/></symbol><symbol id="ni-plan" viewBox="0 0 24 24"><path d="M6.5 3.5h11l3.5 5.5-9 11.5L3 9z"/><path d="M3 9h18M10 3.5 8.5 9l3.5 11.5L15.5 9 14 3.5"/></symbol><symbol id="ni-link" viewBox="0 0 24 24"><path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l2.9-2.9a4.6 4.6 0 0 0-6.5-6.5l-1.6 1.6"/><path d="M14 10.5a4.5 4.5 0 0 0-6.8-.5l-2.9 2.9a4.6 4.6 0 0 0 6.5 6.5l1.6-1.6"/></symbol><symbol id="ni-store" viewBox="0 0 24 24"><path d="M3.5 9 5 4h14l1.5 5"/><path d="M3.5 9a2.8 2.8 0 0 0 5.7 0 2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.7 0"/><path d="M5 11.5v9h14v-9"/><path d="M10 20.5V16h4v4.5"/></symbol><symbol id="ni-data" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></symbol><symbol id="ni-chat" viewBox="0 0 24 24"><path d="M20.5 14.5a2 2 0 0 1-2 2H8l-4.5 4V5.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/><path d="M8 8.5h8M8 12h5"/></symbol><symbol id="ni-trend" viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="m4.5 15.5 5-5 3.5 3.5 6.5-6.5"/><path d="M15 7.5h4.5V12"/></symbol><symbol id="ni-more" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></symbol><symbol id="ni-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.8 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.7 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol><symbol id="ni-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/></symbol><symbol id="ni-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.6-.7 1.6-1.5 0-.9-.7-1.2-.7-2 0-.9.8-1.5 1.6-1.5h1.8a3.8 3.8 0 0 0 3.8-3.8c0-4.6-3.8-8.2-8.1-8.2z"/><circle cx="7.6" cy="11.4" r=".9"/><circle cx="10" cy="7.6" r=".9"/><circle cx="14.8" cy="7.6" r=".9"/></symbol><symbol id="ni-bot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11.5" rx="3"/><path d="M12 8V4.5M2.5 13v3M21.5 13v3M9.5 12.5v1.5M14.5 12.5v1.5"/><circle cx="12" cy="3.8" r=".9"/></symbol><symbol id="ni-try" viewBox="0 0 24 24"><path d="M7.8 19.8A8.5 8.5 0 1 0 4.2 16.2L3 21z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></symbol><symbol id="ni-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2a5 5 0 0 1 3 4.6V20"/></symbol><symbol id="ni-inbox" viewBox="0 0 24 24"><path d="M21 12.5h-5.5l-1.8 2.8h-3.4l-1.8-2.8H3"/><path d="M5.8 5.2 3 12.5v5.5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5.5l-2.8-7.3A2 2 0 0 0 16.4 4H7.6a2 2 0 0 0-1.8 1.2z"/></symbol><symbol id="ni-offer" viewBox="0 0 24 24"><path d="M3.5 10.5v3a1 1 0 0 0 1 1h2.2l5.8 4.5v-14L6.7 9.5H4.5a1 1 0 0 0-1 1z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.8 6.2a8.5 8.5 0 0 1 0 11.6"/></symbol><symbol id="ni-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/><path d="M19 3v3M17.5 4.5h3"/></symbol><symbol id="ni-idea" viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1v.1h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></symbol><symbol id="ni-calc" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.2"/><path d="M8.5 6.5h7v3h-7z"/><path d="M8.5 13.5h.01M12 13.5h.01M15.5 13.5h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01"/></symbol><symbol id="ni-video" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m10 9 5 3-5 3z"/></symbol><symbol id="ni-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></symbol><symbol id="ni-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></symbol><symbol id="ni-gplay" viewBox="-2 -2 28 28"><path fill="currentColor" stroke="none" d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></symbol><symbol id="ni-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></symbol><symbol id="ni-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></symbol><symbol id="ni-apple" viewBox="-2 -2 28 28"><path fill="currentColor" stroke="none" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol><symbol id="ni-desktop" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 20.5h8M12 16.5v4"/></symbol><symbol id="ni-orders" viewBox="0 0 24 24"><path d="M6 3h12v18l-2.5-1.7L13 21l-2.5-1.7L8 21l-2-1.4z"/><path d="M9 7.5h6M9 11h6M9 14.5h3.5"/></symbol><symbol id="ni-stats" viewBox="0 0 24 24"><path d="M3.5 3.5v17h17"/><path d="M8 16.5v-4M12.5 16.5V8M17 16.5v-6"/></symbol><symbol id="ni-serial" viewBox="0 0 24 24"><path d="M4 6v12M7 6v12M10.5 6v12M13 6v12M17 6v12M20 6v12"/></symbol><symbol id="ni-box" viewBox="0 0 24 24"><path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/><path d="m7.8 5.3 8.5 4.5"/></symbol><symbol id="ni-ship" viewBox="0 0 24 24"><path d="M14 17.5V6a1.5 1.5 0 0 0-1.5-1.5h-8A1.5 1.5 0 0 0 3 6v10.5a1 1 0 0 0 1 1h1.5"/><path d="M14.5 17.5h-5"/><path d="M18.5 17.5h1.5a1 1 0 0 0 1-1v-3.4a1 1 0 0 0-.2-.6l-3.3-4.1a1 1 0 0 0-.8-.4H14"/><circle cx="16.5" cy="17.5" r="2"/><circle cx="7.5" cy="17.5" r="2"/></symbol><symbol id="ni-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol><symbol id="ni-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="ni-plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8.2v7.6M8.2 12h7.6"/></symbol><symbol id="ni-files" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.8l2.2 2.4h7a2 2 0 0 1 2 2v7.6a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 10.5h17"/></symbol><symbol id="ni-needs" viewBox="0 0 24 24"><circle cx="9" cy="7.5" r="3.5"/><path d="M2.5 20v-1a5.5 5.5 0 0 1 5.5-5.5h2"/><path d="M17.5 12.5a3 3 0 0 0-3 3v2l-1.2 1.8h8.4L20.5 17.5v-2a3 3 0 0 0-3-3z"/><path d="M16.4 21.2a1.3 1.3 0 0 0 2.2 0"/></symbol><symbol id="ni-ask" viewBox="0 0 24 24"><path d="M20.5 11.6a8.2 8.2 0 0 1-12 7.3L4 20.2l1.3-4.3a8.2 8.2 0 1 1 15.2-4.3z"/><path d="M10.1 9.4a2 2 0 1 1 2.7 1.9c-.5.2-.8.6-.8 1.1v.7M12 15.6h.01"/></symbol><symbol id="ni-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol><symbol id="ni-doc" viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h5"/></symbol><symbol id="ni-upload" viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5"/><path d="M12 17.5v-6M9.5 14l2.5-2.5 2.5 2.5"/></symbol><symbol id="ni-pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10 9.2v5.6M14 9.2v5.6"/></symbol><symbol id="ni-headset" viewBox="0 0 24 24"><path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2"/><rect x="3.5" y="13" width="4" height="6" rx="1.6"/><rect x="16.5" y="13" width="4" height="6" rx="1.6"/><path d="M18.5 19c0 1.4-1.6 2.2-4 2.2H12.5"/></symbol><symbol id="ni-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol><symbol id="ni-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></symbol><symbol id="ni-send" viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.6l6.8 2.6 2.6 6.8z"/><path d="m20.5 3.5-10.2 9.7"/></symbol><symbol id="ni-return" viewBox="0 0 24 24"><path d="M9 13.5 4.5 9 9 4.5"/><path d="M4.5 9H15a5 5 0 0 1 0 10h-3.5"/></symbol><symbol id="ni-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2H4.4z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></symbol></defs></svg>
 <script src="sb-loader.js?v=1"></script><!-- Sellybot's loader: first in <body>, not deferred (sb-loader.js) -->
 <script src="sb-dialog.js?v=1" defer></script><!-- Sellybot's own confirm / prompt boxes (sb-dialog.js) -->
 
@@ -3814,7 +3810,7 @@
             <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true">✅</span><div class="st-tx"><b>اتسلّم أو رجع</b><span class="pf-who in">في «زبايني»</span>
               <p>حالة الأوردر ونسبة استلام الزبون بتتحدث لوحدها من شركة الشحن، فتعرف مين بيستلم ومين بيرجّع.</p></div></li>
           </ol>
-          <div class="pf-also" data-feat="carts restock"><b>ومن «🚀 مميزات الواتساب» في صفحة الواتساب كمان:</b>
+          <div class="pf-also" data-feat="carts restock"><b>ومن «رسايل البيع» في صفحة الواتساب كمان:</b>
             <span data-feat="carts">🛒 الزبون اللي ساب منتجات في السلة ومكمّلش الطلب يوصله تذكير.</span>
             <span data-feat="restock">🔔 الزبون اللي سأل على منتج خلصان يوصله رسالة أول ما يرجع.</span><div class="pf-wa" data-wa="cart restock"></div></div>
           <p class="pf-foot">💡 رسايل الزبون كلها بتطلع من <b>رقم واتساب متجرك</b>، فلازم يكون مربوط من صفحة الواتساب. وكل رسالة ليها زرار تشغّلها أو تقفلها بيه في <a href="#" class="pf-more" data-pf-go="orders">📲 الطلبات والواتساب ←</a><span class="pf-ship-only" hidden> و<a href="#" class="pf-more" data-pf-go="ship">🚚 شركات الشحن ←</a></span></p>
@@ -4226,7 +4222,7 @@
             <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true">✅</span><div class="st-tx"><b>اتسلّم أو رجع</b><span class="pf-who in">في «زبايني»</span>
               <p>حالة الأوردر ونسبة استلام الزبون بتتحدث لوحدها من شركة الشحن، فتعرف مين بيستلم ومين بيرجّع.</p></div></li>
           </ol>
-          <div class="pf-also" data-feat="restock"><b>ومن «🚀 مميزات الواتساب» في صفحة الواتساب كمان:</b>
+          <div class="pf-also" data-feat="restock"><b>ومن «رسايل البيع» في صفحة الواتساب كمان:</b>
             <span>🔔 الزبون اللي سأل على منتج خلصان يوصله رسالة أول ما يرجع.</span><div class="pf-wa" data-wa="restock"></div></div>
           <p class="pf-foot">💡 رسايل الزبون كلها بتطلع من <b>رقم واتساب متجرك</b>، فلازم يكون مربوط من صفحة الواتساب. وكل رسالة ليها زرار تشغّلها أو تقفلها بيه في <a href="#" class="pf-more" data-pf-go="orders">📲 الطلبات والواتساب ←</a><span class="pf-ship-only" hidden> و<a href="#" class="pf-more" data-pf-go="ship">🚚 شركات الشحن ←</a></span></p>
                   </div>
@@ -4820,7 +4816,7 @@
             <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true">✅</span><div class="st-tx"><b>اتسلّم أو رجع</b><span class="pf-who in">في «زبايني»</span>
               <p>حالة الأوردر ونسبة استلام الزبون بتتحدث لوحدها من WooCommerce ومن شركة الشحن، فتعرف مين بيستلم ومين بيرجّع.</p></div></li>
           </ol>
-          <div class="pf-also" data-feat="restock"><b>ومن «🚀 مميزات الواتساب» في صفحة الواتساب كمان:</b>
+          <div class="pf-also" data-feat="restock"><b>ومن «رسايل البيع» في صفحة الواتساب كمان:</b>
             <span>🔔 الزبون اللي سأل على منتج خلصان يوصله رسالة أول ما يرجع.</span><div class="pf-wa" data-wa="restock"></div></div>
           <p class="pf-foot">💡 رسايل الزبون كلها بتطلع من <b>رقم واتساب متجرك</b>، فلازم يكون مربوط من صفحة الواتساب. وكل رسالة ليها زرار تشغّلها أو تقفلها بيه في <a href="#" class="pf-more" data-pf-go="orders">📲 الطلبات والواتساب ←</a><span class="pf-ship-only" hidden> و<a href="#" class="pf-more" data-pf-go="ship">🚚 شركات الشحن ←</a></span></p>
                   </div>
@@ -5117,6 +5113,17 @@
   <!-- WhatsApp -->
   <section data-panel="wa" hidden>
     <div class="page-title"><div><h2>المساعد على الواتساب</h2><p>نفس المساعد، بنفس داتا متجرك وطريقة كلامه، يرد على زباينك على رقم واتساب المتجر 24 ساعة.</p></div></div>
+    <!-- the page in tabs (the user, 2026-12-28: «عدل صفحه المساعد على الواتساب واعمل تابات لتسهيل الصفحه»); #wa/<tab>. A tab whose
+         features aren't in the plan goes with them (data-feat). The app's wa_screen.dart has the same five tabs (/m/wa?tab=). -->
+    <div class="ptabs pf-tabs" id="waTabs" role="tablist" aria-label="أقسام «المساعد على الواتساب»">
+      <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-link"/></svg></span>الربط</button>
+      <button type="button" role="tab" data-pf="lines" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-users"/></svg></span>الأرقام والفريق</button>
+      <button type="button" role="tab" data-pf="sell" aria-selected="false" data-feat="carts restock"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-send"/></svg></span>رسايل البيع</button>
+      <button type="button" role="tab" data-pf="alerts" aria-selected="false" data-feat="report handoff"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-bell"/></svg></span>تقارير وتنبيهات</button>
+      <button type="button" role="tab" data-pf="info" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-info"/></svg></span>معلومات</button>
+    </div>
+    <!-- «الربط»: the number, the way to link it, on/off, a test message -->
+    <div data-pfp="link" role="tabpanel">
     <div class="card">
       <div class="shop-head">
         <div class="shop-logo wa-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></div>
@@ -5127,15 +5134,6 @@
       <div class="grp-ch in" id="grpCh_wa" hidden></div><!-- a merchant's stores and the number each one answers on (grpCh) -->
       <div id="waOff">
         <div class="wa-up" id="waUp" hidden></div>
-        <div class="why" id="waWhy">
-          <b>إزاي بيشتغل؟</b>
-          <ul>
-            <li><span>💬</span><div><b>نفس ردود الموقع</b><small>نفس الداتا والتعليمات<span data-feat="tracking"> وتتبع الأوردرات</span>، بس على رقم الواتساب بتاعك وبشكل رسايل الواتساب.</small></div></li>
-            <li><span>🧠</span><div><b>فاكر المحادثة</b><small>بيفتكر كلام الزبون في آخر 24 ساعة، ولو بعت كذا رسالة ورا بعض بيرد عليهم مرة واحدة.</small></div></li>
-            <li><span>🙋</span><div><b>لو رديت بنفسك بيسكت</b><small>لما ترد على زبون من موبايلك، المساعد يسيبلك المحادثة دي <span data-quiet>ربع ساعة</span>. <a href="#" data-quiet-go>غيّر المدة</a></small></div></li>
-            <li><span>📊</span><div><b>من نفس رصيدك</b><small>كل رد على الواتساب بيتحسب رسالة من رصيد باقتك، زي الموقع بالظبط. الجروبات مش بيرد فيها.</small></div></li>
-          </ul>
-        </div>
         <div id="waPlat">
           <h4 class="steps-title" id="waStepsT">الربط في دقيقة، من غير أي حسابات</h4>
           <ol class="steps shop-steps" id="waSteps">
@@ -5213,9 +5211,21 @@
       </div>
       <div class="msg" id="waMsg"></div>
     </div>
+    </div>
 
-    <!-- more than one WhatsApp number, and who holds each (WaLines.cs, api/wa-lines.ashx) -->
-    <div class="card" id="wl" hidden style="margin-top:16px">
+    <!-- «الأرقام والفريق»: more than one WhatsApp number, and who holds each (WaLines.cs, api/wa-lines.ashx). Before the main number is
+         linked: what it is for and the way to «الربط» (#wlNeed) -->
+    <div data-pfp="lines" role="tabpanel" hidden>
+    <div class="card" id="wlNeed" hidden>
+      <div class="shop-head">
+        <div class="shop-logo wl-logo" aria-hidden="true">👥</div>
+        <div><h3 style="margin:0">أرقام الواتساب والفريق</h3>
+          <p class="sub" style="margin:2px 0 0">عندك أكتر من رقم واتساب وعليهم موظفين؟ اربطهم كلهم، والمساعد يرد على كل رقم. واكتب اسم الموظف جنب رقمه، فالتنبيهات تروح للموظفين بالدور.</p></div>
+      </div>
+      <p class="hint" style="margin:14px 0 10px">اربط رقم المتجر الأساسي الأول، وبعدها تقدر تضيف هنا أرقام تانية.</p>
+      <button class="btn" type="button" data-pf-go="link">📱 اربط رقم المتجر</button>
+    </div>
+    <div class="card" id="wl" hidden>
       <div class="shop-head">
         <div class="shop-logo wl-logo" aria-hidden="true">👥</div>
         <div><h3 style="margin:0">أرقام الواتساب والفريق <span class="new-tag">جديد</span></h3>
@@ -5237,17 +5247,16 @@
       </div>
       <div class="msg" id="wlMsg"></div>
     </div>
+    </div>
 
-    <!-- WhatsApp growth features: messages Sellybot sends by itself from the store's number (Growth.cs, api/growth.ashx) -->
-    <div class="card gr" id="growth" data-feat="carts waimages restock report handoff" style="margin-top:16px">
+    <!-- «رسايل البيع» (Growth.cs, api/growth.ashx): messages Sellybot sends by itself from the store's number, each to one customer for
+         something they did. «تقارير وتنبيهات» after it is the same api, what reaches the owner. -->
+    <div data-pfp="sell" role="tabpanel" hidden>
+    <div class="card gr" id="growth" data-feat="carts restock">
       <div class="shop-head">
         <div class="shop-logo gr-logo" aria-hidden="true">🚀</div>
-        <div><h3 style="margin:0">مميزات الواتساب <span class="new-tag">جديد</span></h3>
+        <div><h3 style="margin:0">رسايل البيع</h3>
           <p class="sub" style="margin:2px 0 0">رسايل بتتبعت لوحدها من رقم متجرك، كل واحدة لزبون معيّن بسبب حاجة عملها، عشان تبيع أكتر وماتفوّتش زبون.</p></div>
-      </div>
-      <div class="gr-owner" data-feat="report handoff">
-        <label for="grOwner"><b>📱 رقمك انت على الواتساب</b><small>التقرير الأسبوعي وتنبيه «زبون محتاجك» بيوصلوك على الرقم ده من رقم المتجر. لو كتبت نفس رقم المتجر، تنبيهات الزباين بتوصلك من رقم Sellybot عشان يجيلك إشعار.</small></label>
-        <div class="shop-form"><input type="tel" id="grOwner" class="ltr" maxlength="20" placeholder="01001234567" autocomplete="tel"><button class="btn ghost" id="grOwnerSave" type="button">💾 حفظ</button></div>
       </div>
       <div class="oc-box" id="gfCarts" data-feat="carts">
         <label class="toggle"><input type="checkbox" id="cartToggle"><span class="tg" aria-hidden="true"></span>
@@ -5291,12 +5300,6 @@
         <div class="oc-warn" id="lkWarn" hidden></div>
         <div class="oc-list" id="lkList"></div>
       </div>
-      <div class="oc-box" id="gfImages" data-feat="waimages">
-        <div class="gr-static"><span class="gr-ic" aria-hidden="true">📷</span>
-          <span class="grow"><b>المساعد بيفهم الصور</b><small>الزبون يبعت صورة منتج شافه في حتة تانية، والمساعد يدوّر في منتجاتك ويرشّحله الأقرب بسعره ولينكه. ولو صورة مشكلة، يعتذر ويقوله إنك هتتابع معاه.</small></span>
-          <span class="st-pill" id="imgState"></span></div>
-        <p class="hint" style="margin:8px 0 0">🎤 والفويس نوت كمان: المساعد بيسمعها ويرد عليها زي الرسالة المكتوبة.</p>
-      </div>
       <div class="oc-box" id="gfRestock" data-feat="restock">
         <label class="toggle"><input type="checkbox" id="rsToggle"><span class="tg" aria-hidden="true"></span>
           <span><b>🔔 «بلّغني لما يرجع»</b><small>زبون سأل على منتج أو مقاس خلصان؟ المساعد يعرض يبلّغه، ولو وافق، يوصله رسالة من رقم متجرك أول ما المنتج يرجع المخزون، فيه لينكه.</small></span></label>
@@ -5314,6 +5317,22 @@
           <div class="oc-warn" id="rsWarn" hidden></div>
           <div class="oc-list" id="rsList"></div>
         </div>
+      </div>
+      <div class="msg" id="grMsg"></div>
+    </div>
+    </div>
+
+    <!-- «تقارير وتنبيهات»: what reaches the owner on their own number -->
+    <div data-pfp="alerts" role="tabpanel" hidden>
+    <div class="card gr" id="grAlerts" data-feat="report handoff">
+      <div class="shop-head">
+        <div class="shop-logo gr-logo" aria-hidden="true">📊</div>
+        <div><h3 style="margin:0">تقارير وتنبيهات</h3>
+          <p class="sub" style="margin:2px 0 0">بيوصلوك انت على رقمك: المساعد عمل إيه، وأول ما زبون يحتاجك.</p></div>
+      </div>
+      <div class="gr-owner" data-feat="report handoff">
+        <label for="grOwner"><b>📱 رقمك انت على الواتساب</b><small>التقرير الأسبوعي وتنبيه «زبون محتاجك» بيوصلوك على الرقم ده من رقم المتجر. لو كتبت نفس رقم المتجر، تنبيهات الزباين بتوصلك من رقم Sellybot عشان يجيلك إشعار.</small></label>
+        <div class="shop-form"><input type="tel" id="grOwner" class="ltr" maxlength="20" placeholder="01001234567" autocomplete="tel"><button class="btn ghost" id="grOwnerSave" type="button">💾 حفظ</button></div>
       </div>
       <div class="oc-box" id="gfReport" data-feat="report">
         <label class="toggle"><input type="checkbox" id="rpToggle"><span class="tg" aria-hidden="true"></span>
@@ -5340,7 +5359,7 @@
           <summary>💡 إزاي بتشتغل؟</summary>
           <div>• شغالة على <b>الواتساب</b> و<b>شات الموقع</b>. على الموقع المساعد بياخد رقم الزبون الأول.<br>
           • التنبيه بيوصلك من رقم المتجر على <b>رقمك انت</b> (اكتبه فوق)، ومعاه لينك تكلّم الزبون منه. مرة واحدة لكل زبون كل ساعتين.<br>
-          • عندك أكتر من رقم واتساب وعليهم موظفين؟ اكتب اسم الموظف جنب رقمه في «👥 أرقام الواتساب والفريق» فوق، والتنبيهات تروح لهم <b>بالدور</b> بدل ما تيجي ليك لوحدك.<br>
+          • عندك أكتر من رقم واتساب وعليهم موظفين؟ اكتب اسم الموظف جنب رقمه في <a href="#wa/lines" data-pf-go="lines">«الأرقام والفريق»</a>، والتنبيهات تروح لهم <b>بالدور</b> بدل ما تيجي ليك لوحدك.<br>
           • لو رديت على الزبون بنفسك من رقم المتجر، المساعد بيسكت في المحادثة دي <span data-quiet>ربع ساعة</span>. <a href="#" data-quiet-go>غيّر المدة</a><br>
           • كل الزباين اللي طلبوك بيظهروا في <a href="#needs" data-go-needs>«زباين محتاجينك»</a>، حتى لو التنبيه ماوصلكش.</div>
         </details>
@@ -5349,7 +5368,29 @@
           <a class="btn ghost sm" id="hoNeeds" href="#needs" data-go-needs style="margin-top:8px;display:inline-flex;text-decoration:none">🙋 افتح «زباين محتاجينك» <span class="nb" id="hoNeedsNb" hidden></span></a>
         </div>
       </div>
-      <div class="msg" id="grMsg"></div>
+      <div class="msg" id="grMsgB"></div>
+    </div>
+    </div>
+
+    <!-- «معلومات»: how it works, and the pictures + voice notes it understands -->
+    <div data-pfp="info" role="tabpanel" hidden>
+    <div class="card">
+        <div class="why" id="waWhy" style="margin:0">
+          <b>إزاي بيشتغل؟</b>
+          <ul>
+            <li><span>💬</span><div><b>نفس ردود الموقع</b><small>نفس الداتا والتعليمات<span data-feat="tracking"> وتتبع الأوردرات</span>، بس على رقم الواتساب بتاعك وبشكل رسايل الواتساب.</small></div></li>
+            <li><span>🧠</span><div><b>فاكر المحادثة</b><small>بيفتكر كلام الزبون في آخر 24 ساعة، ولو بعت كذا رسالة ورا بعض بيرد عليهم مرة واحدة.</small></div></li>
+            <li><span>🙋</span><div><b>لو رديت بنفسك بيسكت</b><small>لما ترد على زبون من موبايلك، المساعد يسيبلك المحادثة دي <span data-quiet>ربع ساعة</span>. <a href="#" data-quiet-go>غيّر المدة</a></small></div></li>
+            <li><span>📊</span><div><b>من نفس رصيدك</b><small>كل رد على الواتساب بيتحسب رسالة من رصيد باقتك، زي الموقع بالظبط. الجروبات مش بيرد فيها.</small></div></li>
+          </ul>
+        </div>
+      <div class="oc-box" id="gfImages" data-feat="waimages">
+        <div class="gr-static"><span class="gr-ic" aria-hidden="true">📷</span>
+          <span class="grow"><b>المساعد بيفهم الصور</b><small>الزبون يبعت صورة منتج شافه في حتة تانية، والمساعد يدوّر في منتجاتك ويرشّحله الأقرب بسعره ولينكه. ولو صورة مشكلة، يعتذر ويقوله إنك هتتابع معاه.</small></span>
+          <span class="st-pill" id="imgState"></span></div>
+        <p class="hint" style="margin:8px 0 0">🎤 والفويس نوت كمان: المساعد بيسمعها ويرد عليها زي الرسالة المكتوبة.</p>
+      </div>
+    </div>
     </div>
   </section>
 
@@ -5730,8 +5771,16 @@
   <section data-panel="social" hidden>
     <div class="page-title"><div><h2>مسنجر وإنستجرام</h2><p>نفس المساعد، بنفس داتا متجرك وطريقة كلامه، يرد على رسايل صفحتك على فيسبوك والدايركت على الإنستجرام.</p></div></div>
     <div class="msg mt-top" id="mtTop" hidden></div>
-    <div class="grp-ch" id="grpCh_mt" hidden></div><!-- a merchant's stores and the Page each one answers on (grpCh) -->
-    <div class="card" style="margin-bottom:16px">
+    <!-- the page in tabs (the user, 2026-12-28: «صفحه مسنجر وإنستجرام عايزك تبسطها واستخدم تابات للعرض»); #social/<tab>. It opens on
+         «صفحتك وحسابك» once a Page or an account is linked (me.linked), else on «الربط». The app's meta_screen.dart has the same tabs. -->
+    <div class="ptabs pf-tabs" id="mtTabs" role="tablist" aria-label="أقسام «مسنجر وإنستجرام»">
+      <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-link"/></svg></span>الربط</button>
+      <button type="button" role="tab" data-pf="pages" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-chat"/></svg></span>صفحتك وحسابك</button>
+      <button type="button" role="tab" data-pf="info" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-info"/></svg></span>معلومات</button>
+    </div>
+    <!-- «معلومات»: how it works, and what the 24 hours mean -->
+    <div data-pfp="info" role="tabpanel" hidden>
+    <div class="card" id="mtInfo">
       <div class="why" style="margin:0">
         <b>إزاي بيشتغل؟</b>
         <ul>
@@ -5741,7 +5790,13 @@
           <li><span>📊</span><div><b>من نفس رصيدك</b><small>كل رد بيتحسب رسالة من رصيد باقتك، زي الموقع والواتساب بالظبط.</small></div></li>
         </ul>
       </div>
+      <p class="hint" style="margin:14px 0 0">فيسبوك وإنستجرام بيسمحوا بالرد على الزبون لحد 24 ساعة من آخر رسالة بعتها، والمساعد بيرد في ثواني، فده مش بيأثر عليه. وكومنتات بوستاتك وإعلاناتك على <b>فيسبوك</b> بيرد عليها كمان (لو فعّلت «نشاط المجتمع» وانت بتضيفنا على صفحتك)، ولو الكومنت عن السعر بيبعته في رسالة خاصة. كومنتات الإنستجرام لسه لأ، رسايله بس.</p>
     </div>
+    </div>
+    <!-- «الربط»: «ضيفنا على صفحتك» (and the old own-app way, hidden); a merchant's stores and the Page each one answers on (grpCh) -->
+    <div data-pfp="link" role="tabpanel">
+    <div class="grp-ch" id="grpCh_mt" hidden></div>
+    <div class="card" id="mtNoWay" hidden><div class="mt-soon" style="margin:0">🚧 الربط بالمسنجر والإنستجرام هيتفتح لمتجرك قريب جدًا. أول ما يجهز هتلاقي خطواته هنا.</div></div>
     <!-- «ضيفنا على صفحتك» (Meta.cs MetaEasy, dbo.MetaRequests): the owner adds Sellybot's Facebook account to their Page with
          messages-only access and asks here; the super admin links the Page from admin.html. No Meta app of their own. -->
     <div class="card" id="mtEasy" style="margin-bottom:16px" hidden>
@@ -5897,11 +5952,11 @@
             <div class="mt-stp-body">
               <ul class="mt-path" data-fblang="ar">
                 <li>افتح صفحتك وانسخ اللينك من فوق (أو <b>مشاركة</b> ← <b>نسخ الرابط</b>)</li>
-                <li>حطه هنا تحت، ودوس الزرار. أول ما نربطها هيوصلك واتساب، وهتلاقيها في كارت المسنجر تحت</li>
+                <li>حطه هنا تحت، ودوس الزرار. أول ما نربطها هيوصلك واتساب، وهتلاقيها في «صفحتك وحسابك»</li>
               </ul>
               <ul class="mt-path" data-fblang="en">
                 <li>افتح صفحتك وانسخ اللينك من فوق (أو <b dir="ltr">Share</b> ← <b dir="ltr">Copy link</b>)</li>
-                <li>حطه هنا تحت، ودوس الزرار. أول ما نربطها هيوصلك واتساب، وهتلاقيها في كارت المسنجر تحت</li>
+                <li>حطه هنا تحت، ودوس الزرار. أول ما نربطها هيوصلك واتساب، وهتلاقيها في «صفحتك وحسابك»</li>
               </ul>
               <div class="shop-fields mt-fields">
                 <div><label for="mtEasyPage"><span data-fblang="ar">لينك صفحتك على فيسبوك</span><span data-fblang="en">لينك صفحتك على فيسبوك</span></label>
@@ -5992,6 +6047,9 @@
         </ol>
       </div>
     </div>
+    </div>
+    <!-- «صفحتك وحسابك»: each one's state, on/off, the customers it brought, unlinking -->
+    <div data-pfp="pages" role="tabpanel" hidden>
     <div class="mt-grid">
       <div class="card mt-card" id="mtFb" data-ch="fb" data-feat="messenger">
         <div class="shop-head">
@@ -6010,7 +6068,7 @@
         <div class="mt-body"></div>
       </div>
     </div>
-    <p class="hint">فيسبوك وإنستجرام بيسمحوا بالرد على الزبون لحد 24 ساعة من آخر رسالة بعتها، والمساعد بيرد في ثواني، فده مش بيأثر عليه. وكومنتات بوستاتك وإعلاناتك على <b>فيسبوك</b> بيرد عليها كمان (لو فعّلت «نشاط المجتمع» وانت بتضيفنا على صفحتك)، ولو الكومنت عن السعر بيبعته في رسالة خاصة. كومنتات الإنستجرام لسه لأ، رسايله بس.</p>
+    </div>
   </section>
 
   <!-- Telegram (Telegram.cs, api/telegram.ashx): the store's own bot. «اعمل بوت متجرك» makes it through Sellybot's manager bot
@@ -7221,7 +7279,7 @@
     if (tab === "stats" && me) { var stTo = me.shopify && me.shopify.domain && hasF("shopify") ? "shopify/stats" : hasF("easyorders") && eoState().connected ? "easyorders/stats" : hasF("woocommerce") && wooState().connected ? "woocommerce/stats" : ""; if (stTo) tab = stTo; }
     var shopTo = /^shop\/([a-z]+)$/.exec(tab); if (shopTo) { tab = "shop"; shopTo = shopTo[1]; }
     var needsTo = /^needs\/(\d{1,12})$/.exec(tab); if (needsTo) { tab = "needs"; needsTo = +needsTo[1]; }   // «زباين محتاجينك» on that customer (the 🔔, the WhatsApp alert)   // shop/menu = that tab of «متجري» (a button in «الجديد»)
-    var sub = /^(shopify|easyorders|woocommerce|salla|zid|install|data|settings|offers|customers)\/([a-z]+)$/.exec(tab); if (sub) { tab = sub[1]; sub = sub[2]; }   // #shopify/chat = that tab
+    var sub = /^(shopify|easyorders|woocommerce|salla|zid|install|data|settings|offers|customers|wa|social)\/([a-z]+)$/.exec(tab); if (sub) { tab = sub[1]; sub = sub[2]; }   // #shopify/chat = that tab
     var dnAddNow = tab === "data" && sub === "add"; if (dnAddNow) sub = "items";   // the old «ضيف داتا» tab (#data/add) = the table with its add window open
     // «عندك تعديلات ماتحفظتش» (the CRO review): leaving «المساعد» or «شكل الشات» with changes not saved asks first
     if (!o.force && tab !== current && LEAVE && LEAVE[current] && LEAVE[current]()) { leaveAsk(sub ? tab + "/" + sub : tab, o.pop); return; }
@@ -7259,7 +7317,8 @@
     if (tab === "team") loadTeam();
     if (tab === "data" || tab === "look" || tab === "install" || tab === "shopify" || tab === "easyorders" || tab === "woocommerce") loadLocks();
     if (tab === "salla" || (tab === "zid" && (me.zid || {}).connected)) loadGrowth();   // the abandoned-cart box
-    if (PF_TABS[tab]) { if (tab !== "data" && tab !== "settings" && tab !== "offers" && tab !== "customers" && !APPS[tab]) kitTo(tab); pfShow(tab, sub || pfCur[tab]); }   // the page's tabs; the chat's code + steps + domains come with it
+    if (tab === "social" && !sub && !pfCur.social) pfCur.social = (me.linked || {}).fb || (me.linked || {}).ig ? "pages" : "link";   // a linked Page: its state first
+    if (PF_TABS[tab]) { if (tab !== "data" && tab !== "settings" && tab !== "offers" && tab !== "customers" && tab !== "wa" && tab !== "social" && !APPS[tab]) kitTo(tab); pfShow(tab, sub || pfCur[tab]); }   // the page's tabs; the chat's code + steps + domains come with it
     if (APPS[tab]) loadShip(tab);
     if (tab === "shopify" || tab === "easyorders" || tab === "woocommerce") loadShip(tab === "shopify" ? "shopify" : tab === "woocommerce" ? "wc" : "eo");   // «🚚 شركات الشحن» (ship-out.js)   // which features this store's plan doesn't include
     if (tab === "data") { loadGaps(); loadCfs(); }
@@ -7286,7 +7345,7 @@
     if (!me || $("appView").hidden) return;
     var hh = location.hash.replace(/^#/, ""), t = hh.split("/")[0] || "home";
     var nd = /^needs\/(\d{1,12})$/.exec(hh); if (nd && tabOk("needs")) { if (current === "needs") loadNeeds(+nd[1]); else go(hh, { pop: true }); return; }   // «زباين محتاجينك» on that customer
-    if (t === current) { var ps = /^(shopify|easyorders|woocommerce|salla|zid|install|data|settings|offers|customers)\/([a-z]+)$/.exec(hh); if (ps && PF_TABS[t]) pfShow(t, ps[2]); return; }
+    if (t === current) { var ps = /^(shopify|easyorders|woocommerce|salla|zid|install|data|settings|offers|customers|wa|social)\/([a-z]+)$/.exec(hh); if (ps && PF_TABS[t]) pfShow(t, ps[2]); return; }
     if (!tabOk(t)) { go("home", { pop: true }); return; }
     go(PF_TABS[t] && /^[a-z]+\/[a-z]+$/.test(hh) ? hh : t, { pop: true });
   });
@@ -7357,7 +7416,7 @@
     // #shop/nopic = the products with no picture (the answer to a products sheet sent on Sellybot's WhatsApp, OwnerFiles.cs)
     if (shopV && shopV[1] === "ads") want = "ads";   // an old link (#shop/ads: the reels, Claude's connector)
     else if (shopV) { want = "shop"; try { sessionStorage.setItem("sm-view", shopV[1] === "nopic" ? "products" : shopV[1]); if (shopV[1] === "nopic") sessionStorage.setItem("sm-arg", "nopic"); } catch (e) { } }
-    var pfW = /^(shopify|easyorders|woocommerce|salla|zid|install|data|settings|offers|customers)\/([a-z]+)$/.exec(want);   // #shopify/chat = that tab of the page
+    var pfW = /^(shopify|easyorders|woocommerce|salla|zid|install|data|settings|offers|customers|wa|social)\/([a-z]+)$/.exec(want);   // #shopify/chat = that tab of the page
     if (pfW) want = pfW[1];
     goReady = false; go(tabOk(want.replace(/^needs\/\d{1,12}$/, "needs")) ? want : "home");   // #needs/<id>: «زباين محتاجينك» on that customer
     if (file && current === "customers") crOpen(file[1]);
@@ -9280,14 +9339,14 @@
     }
   }
   // ---------------- the tabs of the Shopify / EasyOrders / «موقع تاني» pages ----------------
-  var PF_TABS = { shopify: "shopTabs", easyorders: "eoTabs", woocommerce: "wooTabs", salla: "saTabs", zid: "zidTabs", install: "siteTabs", data: "dataTabs", settings: "setTabs", offers: "bcTabs", customers: "crTabs" }, pfCur = {};
+  var PF_TABS = { shopify: "shopTabs", easyorders: "eoTabs", woocommerce: "wooTabs", salla: "saTabs", zid: "zidTabs", install: "siteTabs", data: "dataTabs", settings: "setTabs", offers: "bcTabs", customers: "crTabs", wa: "waTabs", social: "mtTabs" }, pfCur = {};
   if (lsGet("sb-cr-guide") === null) pfCur.customers = "guide";   // «زبايني» opens on «معلومات» the first visit (the guide used to open by itself)
   function pfFirst(page) { return $(PF_TABS[page]).querySelector("[data-pf]").dataset.pf; }
   function pfHash(page) { return PF_TABS[page] && pfCur[page] && pfCur[page] !== pfFirst(page) ? "/" + pfCur[page] : ""; }
   function pfShow(page, sub) {
     var bar = $(PF_TABS[page]); if (!bar) return;
     var btn = bar.querySelector('[data-pf="' + sub + '"]');
-    if (!btn || btn.hidden) btn = bar.querySelector("[data-pf]");
+    if (!btn || btn.hidden || btn.classList.contains("pv-off")) btn = bar.querySelector("[data-pf]:not([hidden]):not(.pv-off)") || bar.querySelector("[data-pf]");
     pfCur[page] = sub = btn.dataset.pf;
     if (page === "customers" && sub === "guide" && current === page) lsSet("sb-cr-guide", "1");
     bar.querySelectorAll("[data-pf]").forEach(function (b) { var on = b === btn; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
@@ -10894,7 +10953,7 @@
     if (waiting) {
       var w = mtEl("div", "mt-ask");
       w.appendChild(mtEl("b", "", "⏳ طلبك وصلنا " + ago(r.updatedAt) + "."));
-      w.appendChild(document.createTextNode(" هنقبل الإضافة من فيسبوك ونربط صفحتك بنفسنا، وأول ما تتربط هيوصلك رسالة على الواتساب وهتلاقيها في كارت المسنجر تحت. مش محتاج تعمل حاجة تانية."));
+      w.appendChild(document.createTextNode(" هنقبل الإضافة من فيسبوك ونربط صفحتك بنفسنا، وأول ما تتربط هيوصلك رسالة على الواتساب وهتلاقيها في «صفحتك وحسابك». مش محتاج تعمل حاجة تانية."));
       var pg = mtEl("div", "hint ltr", r.pageUrl + (r.igUser ? "  ·  @" + r.igUser : "")); pg.style.marginTop = "4px"; w.appendChild(pg);
       var row = mtEl("div", "mt-row"), ed = mtEl("button", "btn ghost sm", "تعديل الطلب"), cx = mtEl("button", "btn ghost sm", "إلغاء الطلب");
       ed.type = cx.type = "button";
@@ -10914,7 +10973,7 @@
       p.appendChild(mtEl("div", "hint", "اعمل اللي في الرسالة، وبعدين دوس «ابعت الطلب تاني» تحت."));
       st.appendChild(p);
     } else if (r && r.status === "done" && fbLinked) {
-      st.appendChild(mtEl("div", "mt-ask ok", "✅ صفحتك اتربطت عن طريقنا. لو حبيت توقف المساعد: «إلغاء الربط» في كارت المسنجر تحت، وشيل حساب Sellybot من «الوصول إلى الصفحة»."));
+      st.appendChild(mtEl("div", "mt-ask ok", "✅ صفحتك اتربطت عن طريقنا. لو حبيت توقف المساعد: «إلغاء الربط» في «صفحتك وحسابك»، وشيل حساب Sellybot من «الوصول إلى الصفحة»."));
     }
     $("mtEasySub").textContent = fbLinked ? "صفحتك مربوطة. الخطوات هنا لو حبيت تربط صفحة تانية." : waiting ? "من غير developers.facebook ولا أرقام. طلبك عندنا دلوقتي."
       : "من غير developers.facebook ولا أرقام: بتضيف حساب Sellybot على صفحتك بصلاحية الرسايل والكومنتات بس، وإحنا نربطها لك. والإنستجرام لازم يكون حساب احترافي (Professional) ومربوط بصفحتك.";
@@ -11050,7 +11109,7 @@
     });
   }
   function renderMt(ch) {
-    if (ch === "fb") grpCh("mt", mt && mt.stores);
+    if (ch === "fb") { grpCh("mt", mt && mt.stores); $("mtNoWay").hidden = !(mt && $("mtEasy").hidden && $("mtApp").hidden); }   // «الربط» with no way in yet
     var F = MT[ch], body = $(ch === "fb" ? "mtFb" : "mtIg").querySelector(".mt-body"), d = mt && mt[ch];
     body.textContent = "";
     if (!d) return;
@@ -11072,9 +11131,14 @@
         var E = mt.easy, ask = E && E.request, asked = !!(ask && ask.status === "pending" && (ch === "fb" || ask.igUser));
         if (!MT_OWN_APP) {   // the old way is hidden: «ضيفنا على صفحتك» is the only way in
           body.appendChild(mtEl("div", "mt-soon", asked ? "⏳ طلب الربط وصلنا، وهنربط " + (ch === "fb" ? "صفحتك" : "حسابك") + " من عندنا. أول ما يتربط هيظهر هنا."
-            : E && E.open ? (ch === "fb" ? "👆 اربط صفحتك من «ضيفنا على صفحتك» فوق، وأول ما نربطها هتظهر هنا."
-              : "👆 اكتب يوزر الإنستجرام في طلب «ضيفنا على صفحتك» فوق، وأول ما نربطه هيظهر هنا.")
+            : E && E.open ? (ch === "fb" ? "لسه مش مربوطة. اربطها من «الربط»: بتضيفنا على صفحتك وتبعتلنا لينكها، وأول ما نربطها هتظهر هنا."
+              : "لسه مش مربوط. اكتب يوزر الإنستجرام في طلب الربط في «الربط»، وأول ما نربطه هيظهر هنا.")
             : "🚧 الربط بـ" + F.name + " هيتفتح قريب جدًا. أول ما يجهز هتلاقي خطواته هنا."));
+          if (!asked && E && E.open) {   // one tap to the steps
+            var gl = mtEl("button", "btn sm", ch === "fb" ? "🔗 اربط صفحتك" : "🔗 ضيف الإنستجرام"); gl.type = "button"; gl.style.marginTop = "10px";
+            gl.onclick = function () { pfShow("social", "link"); window.scrollTo({ top: 0, behavior: "smooth" }); };
+            body.appendChild(gl);
+          }
           return;
         }
         body.appendChild(mtEl("div", "mt-soon", asked ? "⏳ طلب الربط وصلنا، وهنربط " + (ch === "fb" ? "صفحتك" : "حسابك") + " من عندنا. أول ما يتربط هيظهر هنا."
@@ -11134,7 +11198,8 @@
       pick_fb: "لقينا أكتر من صفحة. اختار صفحة متجرك تحت 👇", pick_ig: "لقينا أكتر من حساب إنستجرام. اختار حساب متجرك تحت 👇",
       cancel: "الربط اتلغى. تقدر تبدأ تاني في أي وقت.", locked: "الميزة دي مش في باقتك. رقّي باقتك من «باقتي»." }[k] || q.get("metaMsg") || "حصلت مشكلة وإحنا بنربط. جرّب تاني.";
     mtTop(text, /^(ok|pick)_/.test(k));
-    if (history.replaceState) history.replaceState(null, "", location.pathname + "#social");
+    pfCur.social = /^(ok|pick)_/.test(k) ? "pages" : "link";
+    if (history.replaceState) history.replaceState(null, "", location.pathname + "#social" + (pfCur.social === "pages" ? "/pages" : ""));
   })();
 
   // ---------------- Telegram (api/telegram.ashx). «اعمل بوت متجرك» opens Sellybot's bot on Telegram with a one-time code; the owner
@@ -11825,7 +11890,7 @@
   // what's missing for the messages to go out, shared by every feature
   function grBase(warn) {
     if (!gr.service) warn.push("⚠️ الواتساب مش شغال دلوقتي، فالرسايل مش هتتبعت. هو جوه كل الباقات: " + waSubTx() + " من «باقتي».");
-    else if (!gr.whatsapp) warn.push("⚠️ واتساب المتجر مش مربوط، فالرسايل مش هتتبعت. اربطه من فوق.");
+    else if (!gr.whatsapp) warn.push("⚠️ واتساب المتجر مش مربوط، فالرسايل مش هتتبعت. اربطه من «الربط» فوق.");
   }
   var CART_ST = { waiting: "⏳ مستني ميعاده", sent: "📤 اتبعت", recovered: "🎉 اشترى بعد الرسالة", ordered: "✅ اشترى لوحده", skipped: "— ماتبعتتش", failed: "⚠️ محتاج تبص عليه" };
   function renderGrowth() {
@@ -11929,12 +11994,12 @@
     saveGrowth("report-daily", { enabled: want }, want ? "ملخص كل صباح اتفعّل ✅ أول واحد بكرة الساعة 9" : "ملخص كل صباح اتقفل", this);
   };
   $("rdNow").onclick = async function () {
-    var b = this; b.disabled = true; setMsg("grMsg", "");
+    var b = this; b.disabled = true; setMsg("grMsgB", "");
     try {
       var r = await api("api/growth.ashx?action=report-now", { method: "POST", json: { daily: true } });
       $("rdPreview").textContent = r.text.replace(/\*/g, ""); $("rdPreview").hidden = false;
       toast("الملخص اتبعتلك على الواتساب ✅");
-    } catch (err) { setMsg("grMsg", err.message); }
+    } catch (err) { setMsg("grMsgB", err.message); }
     b.disabled = false;
   };
   $("rpToggle").onchange = function () {
@@ -11943,12 +12008,12 @@
     saveGrowth("report", { enabled: want }, want ? "التقرير الأسبوعي اتفعّل ✅ أول واحد يوم السبت الصبح" : "التقرير الأسبوعي اتقفل", this);
   };
   $("rpNow").onclick = async function () {
-    var b = this; b.disabled = true; setMsg("grMsg", "");
+    var b = this; b.disabled = true; setMsg("grMsgB", "");
     try {
       var r = await api("api/growth.ashx?action=report-now", { method: "POST", json: {} });
       $("rpPreview").textContent = r.text.replace(/\*/g, ""); $("rpPreview").hidden = false;
       toast("التقرير اتبعتلك على الواتساب ✅");
-    } catch (err) { setMsg("grMsg", err.message); }
+    } catch (err) { setMsg("grMsgB", err.message); }
     b.disabled = false;
   };
   $("rsToggle").onchange = function () {
@@ -11956,10 +12021,11 @@
     if (want && locks.restock) { this.checked = false; openLock("restock"); return; }
     saveGrowth("restock", { enabled: want }, want ? "«بلّغني لما يرجع» اتفعّلت ✅" : "«بلّغني لما يرجع» اتقفلت", this);
   };
+  function grMsgId() { return pfCur.wa === "alerts" ? "grMsgB" : "grMsg"; }
   async function saveGrowth(action, json, okText, t) {
-    if (t) t.disabled = true; setMsg("grMsg", "");
+    if (t) t.disabled = true; setMsg("grMsg", ""); setMsg("grMsgB", "");
     try { gr = await api("api/growth.ashx?action=" + action, { method: "POST", json: json }); renderGrowth(); if (okText) toast(okText); return true; }
-    catch (err) { setMsg("grMsg", err.message); if (t && t.type === "checkbox") t.checked = !t.checked; return false; }
+    catch (err) { setMsg(grMsgId(), err.message); if (t && t.type === "checkbox") t.checked = !t.checked; return false; }
     finally { if (t) t.disabled = false; }
   }
   $("grOwnerSave").onclick = function () { saveGrowth("owner", { phone: $("grOwner").value.trim() }, $("grOwner").value.trim() ? "اتحفظ رقمك ✓" : "اتشال رقمك", this); };
@@ -12543,7 +12609,7 @@
     $("crAlertT").textContent = "أول ما زبون رجّع قبل كده (أو علّمت عليه «ماتشحنلوش») يعمل أوردر جديد، يوصل تنبيه على الواتساب " + ((a.team || []).length ? "لفريقك بالدور (" + a.team.join("، ") + ")" : "على رقمك") + " قبل ما تشحن، ويبان هنا فوق وجنب الأوردر في تأكيد الطلبات.";
     if (a.on && !cr.shopify && !cr.eo && !cr.wc && !cr.zid && !cr.own) w.push("ℹ️ التنبيه محتاج متجرك مربوط («متجري» أو Shopify ربط كامل أو EasyOrders أو WooCommerce)، عشان نعرف بالأوردر أول ما يتعمل.");
     if (a.on && a.cant) w.push("ℹ️ " + a.cant + "، فالتنبيه هيظهر هنا بس ومش هيتبعت على الواتساب.");
-    else if (a.on && !(a.team || []).length && !a.owner) w.push("ℹ️ اكتب رقمك في صفحة «واتساب» (مميزات الواتساب) عشان التنبيه يوصلك.");
+    else if (a.on && !(a.team || []).length && !a.owner) w.push("ℹ️ اكتب رقمك في صفحة «واتساب» ← «تقارير وتنبيهات» عشان التنبيه يوصلك.");
     dnWarn($("crAlertW"), w);
   }
   $("crAlert").onchange = async function () {
@@ -13454,7 +13520,7 @@
       var coming = waSvc().coming;   // a plan with WhatsApp inside is waiting for approval: nothing to buy, it comes with the plan
       if (coming) blocked = "الواتساب جاي مع باقة «" + coming + "»، ومش محتاج تطلبه لوحده. أول ما الإدارة توافق على طلبك، هتلاقي هنا زرار «📱 اربط واتساب المتجر» على طول.";
       var up = !coming && wa.platformAvailable && wa.upsell;   // the WhatsApp service is what's in the way: sell it instead of a plain notice
-      $("waUp").hidden = !up; $("waWhy").hidden = $("waStepsT").hidden = $("waSteps").hidden = !!up;
+      $("waUp").hidden = !up; $("waStepsT").hidden = $("waSteps").hidden = !!up;
       if (up) { renderUpsell(up); blocked = ""; } else stopUpsell();
       $("waPlatBlocked").hidden = !blocked; $("waPlatBlocked").textContent = blocked ? "ℹ️ " + blocked : "";
       $("waLink").hidden = !!blocked || !!up;
@@ -13464,7 +13530,7 @@
       if (freeNote) $("waFreeNote").innerHTML = '<b>🎁 أول ' + (fsv.freeDays === 2 ? "يومين" : fmt(fsv.freeDays) + " أيام") + ' ببلاش</b> بيبدأوا من أول ما تربط رقمك، والمساعد يرد على زباينك طول الوقت ده.' +
         ' لو ربطت النهارده يفضل شغال لحد ' + dateAr(new Date(Date.now() + (fsv.freeDays || 3) * 864e5).toISOString()) + '، وبعدها الواتساب بس بيقف لحد ما تشترك في باقة.' +
         '<br>ضيف بيانات متجرك الأول (المنتجات والأسعار والشحن) عشان يرد صح: <a href="#data">🎓 علّم مساعدك</a>';
-      $("wl").hidden = true; stopLineQr();   // «أرقام الواتساب والفريق» needs the main number first
+      $("wl").hidden = true; $("wlNeed").hidden = false; stopLineQr();   // «أرقام الواتساب والفريق» needs the main number first
       stopQr(); return;
     }
     stopUpsell();
@@ -13608,7 +13674,7 @@
   // linked by their own QR, unlinked and removed. Alerts go to the named numbers in turn (Team in WaLines.cs).
   var wl = null, wlQrId = null, wlQrSrc = "", wlQrTimer = null;
   async function loadLines() {
-    if (!wa || !wa.connected) { $("wl").hidden = true; return; }
+    if (!wa || !wa.connected) { $("wl").hidden = true; $("wlNeed").hidden = false; return; }
     try { wl = await api("api/wa-lines.ashx"); renderLines(); } catch (e) { setMsg("wlMsg", e.message); }
   }
   function wlPost(action, body, btn, okText) {
@@ -13621,13 +13687,14 @@
   function renderLines() {
     var card = $("wl");
     card.hidden = !wl || !wl.mainConnected || !(wa && wa.connected);
+    $("wlNeed").hidden = !card.hidden;   // the tab's way to «الربط» until then
     if (card.hidden) { stopLineQr(); return; }
     if (wlQrId != null && !wlQrTimer && !wlQrBusy && current === "wa") setTimeout(pollLineQr, 0);   // a QR on screen keeps refreshing
     var list = $("wlList"); list.textContent = "";
     var lines = wl.lines || [];
     lines.forEach(function (l) {
       var row = document.createElement("div"); row.className = "wl-row" + (l.main ? " main" : "") + (!l.works && !l.main ? " off" : ""); row.dataset.id = l.id;
-      var pill = l.main ? (l.linked ? "✅ مربوط" : "📱 مستني الـ QR فوق") : !l.assigned ? "⏳ بنجهّزلك رقم" : !l.works ? "⚠️ مش ضمن اشتراكك" : l.linked ? "✅ مربوط" : l.relink ? "📵 اتفصل، اربطه تاني" : "📱 مستني تمسح الـ QR";
+      var pill = l.main ? (l.linked ? "✅ مربوط" : "📱 مستني الـ QR في «الربط»") : !l.assigned ? "⏳ بنجهّزلك رقم" : !l.works ? "⚠️ مش ضمن اشتراكك" : l.linked ? "✅ مربوط" : l.relink ? "📵 اتفصل، اربطه تاني" : "📱 مستني تمسح الـ QR";
       var head = '<div class="wl-head"><span class="wl-n">' + l.index + '</span><b>' + esc(l.label) + '</b>' + (l.main ? '<span class="st-pill">⭐ الأساسي</span>' : '') +
         '<span class="st-pill' + (l.linked && l.works ? ' answered' : '') + '">' + pill + '</span>' + (l.top ? '<span class="wl-top">🏆 أكتر رقم بيرد</span>' : '') + '</div>';
       var st = l.stats || {};
@@ -13648,7 +13715,7 @@
       }
       var acts = document.createElement("div"); acts.className = "wl-acts";
       function act(text, cls, fn) { var b = document.createElement("button"); b.type = "button"; b.className = "btn sm " + cls; b.textContent = text; b.onclick = function () { fn(b); }; acts.appendChild(b); }
-      if (l.main) { var h = document.createElement("span"); h.className = "hint"; h.style.margin = "0"; h.textContent = "الرقم الأساسي بتربطه وتفكه من فوق، ومنه بتطلع رسايل التأكيد والعروض."; acts.appendChild(h); }
+      if (l.main) { var h = document.createElement("span"); h.className = "hint"; h.style.margin = "0"; h.textContent = "الرقم الأساسي بتربطه وتفكه من «الربط»، ومنه بتطلع رسايل التأكيد والعروض."; acts.appendChild(h); }
       else {
         if (!l.assigned) act("🔄 جرّب تاني", "ghost", function (b) { wlPost("link", { id: l.id }, b); });
         else if (l.works && !l.linked && wlQrId !== l.id) act(l.relink ? "📷 اربطه تاني بالـ QR" : "📷 اعرض الـ QR", "", function () { openLineQr(l.id); });
@@ -13672,7 +13739,7 @@
     $("wlTeam").innerHTML = team.length
       ? '🔄 تنبيهات «الزبون محتاجك» والأوردرات اللي مردّش عليها بتتوزع <b>بالدور</b> على: <b>' + team.map(esc).join("، ") + '</b>' + (wl.next ? '. الدور الجاي على <b>' + esc(wl.next) + '</b>.' : '.') +
         ' بتوصلهم على أرقامهم من رقم تاني من أرقام المتجر، ومعاها لينك يكلّموا الزبون منه.'
-      : linked >= 2 ? '💡 اكتب اسم الموظف جنب رقمه، والتنبيهات («الزبون محتاجك» والأوردرات اللي مردّش عليها) تتوزع عليهم بالدور. لحد كده بتوصلك انت' + (wl.ownerPhone ? ' على رقمك.' : '، لو كتبت رقمك في «🚀 مميزات الواتساب» تحت.')
+      : linked >= 2 ? '💡 اكتب اسم الموظف جنب رقمه، والتنبيهات («الزبون محتاجك» والأوردرات اللي مردّش عليها) تتوزع عليهم بالدور. لحد كده بتوصلك انت' + (wl.ownerPhone ? ' على رقمك.' : '، لو كتبت رقمك في «تقارير وتنبيهات».')
       : '💡 لما يبقى عندك رقمين مربوطين أو أكتر وعليهم أسماء الموظفين، التنبيهات تتوزع عليهم بالدور، وتعرف مين بيرد أكتر على الزباين.';
     // the number the owner's reports and alerts come from
     var rep = $("wlRep"), choices = lines.filter(function (l) { return l.linked && l.works; });

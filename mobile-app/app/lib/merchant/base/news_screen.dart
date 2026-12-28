@@ -19,6 +19,8 @@ const _tabs = {
   'woocommerce': '/m/woocommerce', 'zid': '/m/zid', 'serials': '/m/serials', 'needs': '/m/needs',
   'data/guide': '/m/data?tab=guide', 'sellychat': '/m/chats', 'team': '/m/inbox-team', 'salesinfo': '/m/sales-info',
   'data/ask': '/m/data?tab=ask', 'shop/look': '/m/shop-look', 'shop/seasons': '/m/shop-seasons', 'shop/ads': '/m/shop-ads', 'ads': '/m/shop-ads', 'social': '/m/meta',
+  'wa/link': '/m/wa', 'wa/lines': '/m/wa?tab=lines', 'wa/sell': '/m/wa?tab=sell', 'wa/alerts': '/m/wa?tab=alerts', 'wa/info': '/m/wa?tab=info',
+  'social/link': '/m/meta?tab=link', 'social/pages': '/m/meta?tab=pages', 'social/info': '/m/meta?tab=info',
 };
 
 /// a price in EGP, in Latin or Arabic digits: «850 ج.م», «٣٠٠ جنيه»

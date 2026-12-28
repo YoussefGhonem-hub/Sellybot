@@ -171,7 +171,7 @@ class _NeedsScreenState extends State<NeedsScreen> {
     String? to;
     if (on && stop == 'whatsapp') (warn, to) = ('واتساب المتجر مش مربوط، فالمساعد مش هيحوّلك حد.', '/m/wa');
     if (on && (stop == 'service' || stop == 'plan')) (warn, to) = ('باقتك دلوقتي مش بتشغّل التحويل ليك.', '/m/plan');
-    if (on && stop.isEmpty && !w.b('ownerPhone') && !w.b('team')) (warn, to) = ('اكتب رقمك انت على الواتساب في «مميزات الواتساب»، عشان التنبيه يوصلك.', '/m/growth');
+    if (on && stop.isEmpty && !w.b('ownerPhone') && !w.b('team')) (warn, to) = ('اكتب رقمك انت على الواتساب في «تقارير وتنبيهات»، عشان التنبيه يوصلك.', '/m/wa?tab=alerts');
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SwitchRow(

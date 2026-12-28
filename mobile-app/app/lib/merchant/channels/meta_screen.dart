@@ -5,12 +5,15 @@
 //   - per channel (fb when the plan has messenger, ig when it has instagram): pick the Page / account when Meta sent several (pick),
 //     «المساعد بيرد» (enable), the numbers, «افتح المسنجر وجرّب», «🔄 جدّد الربط» (resubscribe), «إلغاء الربط» (unlink, red)
 //   - the owner's own Meta app is hidden on the web (MT_OWN_APP = false), so it isn't here
+//   - in tabs, like the web's #mtTabs (the user, 2026-12-28): «الربط» (ضيفنا على صفحتك) · «صفحتك وحسابك» (the two channels) · «معلومات»;
+//     /m/meta?tab=link|pages|info, else «صفحتك وحسابك» once a Page or an account is linked (me.linked)
 // Every POST answers with the whole state.
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/me.dart';
 import '../../core/sales.dart';
 import '../../ui/kit.dart';
+import 'chat_kit.dart';
 import 'common.dart';
 import 'quiet_time.dart';
 
@@ -20,7 +23,8 @@ const _mt = {
 };
 
 class MMetaScreen extends StatefulWidget {
-  const MMetaScreen({super.key});
+  final String tab;   // ?tab= (the web's #social/<tab>)
+  const MMetaScreen({super.key, this.tab = ''});
   @override
   State<MMetaScreen> createState() => _MMetaScreenState();
 }
@@ -81,34 +85,65 @@ class _MMetaScreenState extends State<MMetaScreen> {
     if (!Me.I.value.b('meta')) {
       return const SbPage(title: 'مسنجر وإنستجرام', body: EmptyState('مسنجر وإنستجرام مش متاحين لمتجرك دلوقتي.', icon: '💬'));
     }
-    return SbPage(
+    final lk = Me.I.value.m('linked');
+    return PfPage(
       title: 'مسنجر وإنستجرام',
+      tab: widget.tab.isNotEmpty ? widget.tab : lk.b('fb') || lk.b('ig') ? 'pages' : 'link',
       actions: [IconButton(tooltip: 'حدّث', icon: const Icon(Icons.refresh_rounded), onPressed: () => key.currentState?.reload())],
-      body: LoadView<Json>(key: key, load: _load, builder: (context, d, reload) => _page(context, fresh ?? d)),
+      onRefresh: () async {
+        await key.currentState?.reload();
+      },
+      tabs: [
+        ('link', 'الربط', (_) => const <Widget>[]),
+        ('pages', 'صفحتك وحسابك', (_) => const <Widget>[]),
+        ('info', 'معلومات', (_) => const <Widget>[]),
+      ],
+      views: LoadView<Json>(
+          key: key,
+          load: _load,
+          refresh: false,   // each tab pulls to refresh by itself (pfPane)
+          builder: (context, d, reload) {
+            final mt = fresh ?? d;
+            return TabBarView(children: [
+              pfPane('link', reload, (context) => _linkTab(context, mt)),
+              pfPane('pages', reload, (context) => _pagesTab(context, mt)),
+              pfPane('info', reload, _infoTab),
+            ]);
+          }),
     );
   }
 
-  Widget _page(BuildContext context, Json mt) {
+  /// «الربط»: «ضيفنا على صفحتك» (the steps, the ask and its state); a merchant's stores and the Page each one answers on
+  List<Widget> _linkTab(BuildContext context, Json mt) => [
+        const PfLead('نفس المساعد، بنفس داتا متجرك وطريقة كلامه، يرد على رسايل صفحتك على فيسبوك والدايركت على الإنستجرام.'),
+        if (top.isNotEmpty) Msg(top, ok: topOk),
+        if (mt.ls('stores').length > 1) GroupChannels(mt.ls('stores')),
+        if (mt.has('easy')) _easy(context, mt) else Note('🚧 الربط بالمسنجر والإنستجرام هيتفتح لمتجرك قريب جدًا. أول ما يجهز هتلاقي خطواته هنا.', color: Sb.of(context).info),
+      ];
+
+  /// «صفحتك وحسابك»: each channel's state, on/off, the customers it brought, unlinking
+  List<Widget> _pagesTab(BuildContext context, Json mt) => [
+        if (top.isNotEmpty) Msg(top, ok: topOk),
+        if (Me.I.can('messenger')) _channel(context, mt, 'fb'),
+        if (Me.I.can('instagram')) _channel(context, mt, 'ig'),
+      ];
+
+  /// «معلومات»: how it works, and what the 24 hours mean
+  List<Widget> _infoTab(BuildContext context) {
     final s = Sb.of(context);
-    return Items([
-      Text('نفس المساعد، بنفس داتا متجرك وطريقة كلامه، يرد على رسايل صفحتك على فيسبوك والدايركت على الإنستجرام.', style: TextStyle(color: s.muted, height: 1.55)),
-      if (top.isNotEmpty) Msg(top, ok: topOk),
-      if (mt.ls('stores').length > 1) GroupChannels(mt.ls('stores')),   // a merchant's stores and the Page each one answers on
-      Expand(
+    return [
+      Panel(
         title: 'إزاي بيشتغل؟',
-        child: Steps([
+        children: [Steps([
           const ('بالطريقة الرسمية، ومن غير باسوردات', 'بتضيف حساب Sellybot على صفحتك بصلاحية الرسايل والكومنتات بس وإحنا نربطها. مفيش باسوردات بتتبعتلنا.'),
           const ('رد في ثواني', 'أي رسالة توصل لصفحتك أو للدايركت، المساعد يرد عليها من داتا متجرك، ويفهم كمان صور المنتجات.'),
           ('لو رديت بنفسك بيسكت', 'لما ترد على زبون بنفسك، المساعد يسيبلك المحادثة دي ${quietWords(quietNow())}. غيّر المدة من «المساعد».'),
           const ('من نفس رصيدك', 'كل رد بيتحسب رسالة من رصيد باقتك، زي الموقع والواتساب بالظبط.'),
-        ]),
+        ])],
       ),
-      if (mt.has('easy')) _easy(context, mt),
-      if (Me.I.can('messenger')) _channel(context, mt, 'fb'),
-      if (Me.I.can('instagram')) _channel(context, mt, 'ig'),
-      Text('فيسبوك وإنستجرام بيسمحوا بالرد على الزبون لحد 24 ساعة من آخر رسالة بعتها، والمساعد بيرد في ثواني، فده مش بيأثر عليه. التعليقات على البوستات مش بيرد عليها، الرسايل بس.',
+      Text('فيسبوك وإنستجرام بيسمحوا بالرد على الزبون لحد 24 ساعة من آخر رسالة بعتها، والمساعد بيرد في ثواني، فده مش بيأثر عليه. وكومنتات بوستاتك وإعلاناتك على فيسبوك بيرد عليها كمان (لو فعّلت «نشاط المجتمع» وانت بتضيفنا على صفحتك)، ولو الكومنت عن السعر بيبعته في رسالة خاصة. كومنتات الإنستجرام لسه لأ، رسايله بس.',
           style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
-    ]);
+    ];
   }
 
   // ---------- «ضيفنا على صفحتك» ----------
@@ -131,7 +166,7 @@ class _MMetaScreenState extends State<MMetaScreen> {
       trailing: fold && e.b('open') ? TextButton(onPressed: () => setState(() => stepsOpen = !stepsOpen), child: Text(stepsOpen ? 'إخفاء' : 'الخطوات')) : null,
       children: [
         if (waiting)
-          Note('⏳ طلبك وصلنا ${ago(r.s('updatedAt'))}. هنقبل الإضافة من فيسبوك ونربط صفحتك في أقرب وقت، وأول ما تتربط هتلاقيها في كارت المسنجر تحت.\n${r.s('pageUrl')}${r.s('igUser').isNotEmpty ? '  ·  @${r.s('igUser')}' : ''}',
+          Note('⏳ طلبك وصلنا ${ago(r.s('updatedAt'))}. هنقبل الإضافة من فيسبوك ونربط صفحتك في أقرب وقت، وأول ما تتربط هتلاقيها في «صفحتك وحسابك».\n${r.s('pageUrl')}${r.s('igUser').isNotEmpty ? '  ·  @${r.s('igUser')}' : ''}',
               color: s.info),
         if (waiting)
           Wrap(spacing: 8, runSpacing: 8, children: [
@@ -148,7 +183,7 @@ class _MMetaScreenState extends State<MMetaScreen> {
         if (r != null && r.s('status') == 'problem')
           Note('⚠️ لسه مقدرناش نربط صفحتك: ${r.s('note')}\nاعمل اللي في الرسالة، وبعدين دوس «ابعت الطلب تاني» تحت.', color: s.warn),
         if (r != null && r.s('status') == 'done' && fbLinked)
-          Note('✅ صفحتك اتربطت عن طريقنا. لو حبيت توقف المساعد: «إلغاء الربط» في كارت المسنجر تحت، وشيل حساب Sellybot من «الوصول إلى الصفحة».', color: s.ok),
+          Note('✅ صفحتك اتربطت عن طريقنا. لو حبيت توقف المساعد: «إلغاء الربط» في «صفحتك وحسابك»، وشيل حساب Sellybot من «الوصول إلى الصفحة».', color: s.ok),
         if (showBody) ..._steps(context, e, resend),
       ],
     );
@@ -245,9 +280,12 @@ class _MMetaScreenState extends State<MMetaScreen> {
           asked
               ? '⏳ طلب الربط وصلنا، وهنربط ${ch == 'fb' ? 'صفحتك' : 'حسابك'} من عندنا. أول ما يتربط هيظهر هنا.'
               : e != null && e.b('open')
-                  ? (ch == 'fb' ? '👆 اربط صفحتك من «ضيفنا على صفحتك» فوق، وأول ما نربطها هتظهر هنا.' : '👆 اكتب يوزر الإنستجرام في طلب «ضيفنا على صفحتك» فوق، وأول ما نربطه هيظهر هنا.')
+                  ? (ch == 'fb' ? 'لسه مش مربوطة. اربطها من «الربط»: بتضيفنا على صفحتك وتبعتلنا لينكها، وأول ما نربطها هتظهر هنا.' : 'لسه مش مربوط. اكتب يوزر الإنستجرام في طلب الربط في «الربط»، وأول ما نربطه هيظهر هنا.')
                   : '🚧 الربط بـ${f.name} هيتفتح قريب جدًا. أول ما يجهز هتلاقي خطواته هنا.',
           color: s.info));
+      if (!asked && e != null && e.b('open')) {
+        children.add(Align(alignment: AlignmentDirectional.centerStart, child: FilledButton(onPressed: () => pfGo(context, 'link'), child: Text(ch == 'fb' ? '🔗 اربط صفحتك' : '🔗 ضيف الإنستجرام'))));
+      }
     } else {
       final stats = <String>[if (l.s('lastAt').isNotEmpty) 'آخر رد: ${ago(l.s('lastAt'))}', d.i('chats7d') > 0 ? '${fmt(d.i('chats7d'))} زبون كلّموك آخر 7 أيام' : 'لسه محدش كلّمك من ساعة الربط'];
       children.addAll([

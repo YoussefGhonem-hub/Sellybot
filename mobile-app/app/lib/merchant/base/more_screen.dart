@@ -50,8 +50,6 @@ class MMoreScreen extends StatelessWidget {
             ('ربط بحساباتك', [
               // linked or not, like the web's menu (the CRO review)
               _Item('💬', 'واتساب', '/m/wa', sub: v.m('orderConfirm').b('whatsapp') ? '✅ مربوط · المساعد بيرد على رقمك' : 'دقيقة من موبايل المتجر، بكود أو QR'),
-              const _Item('📱', 'أرقام زيادة والفريق', '/m/wa-lines'),
-              const _Item('🚀', 'مميزات الواتساب', '/m/growth', sub: 'السلة المتروكة، التقارير، «زبون محتاجك»'),
               if (v.b('meta') && (me.can('messenger') || me.can('instagram'))) _Item('🔗', 'مسنجر وإنستجرام', '/m/meta', sub: v.m('linked').b('fb') || v.m('linked').b('ig') ? '✅ مربوط · المساعد بيرد على صفحتك' : 'المساعد يرد على صفحتك والدايركت'),
               if (me.can('telegram')) _Item('✈️', 'تيليجرام', '/m/tg', sub: v.m('linked').b('tg') ? '✅ مربوط · المساعد بيرد في البوت' : 'المساعد يرد على بوت متجرك'),
               if (me.can('shopify') || v.m('shopify').s('domain').isNotEmpty) const _Item('🛍️', 'Shopify', '/m/shopify', sub: 'الربط، والشات على متجرك، والطلبات'),

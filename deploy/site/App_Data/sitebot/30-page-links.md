@@ -47,7 +47,11 @@
 ## قنوات الرد
 - «واتساب» (ربط رقم متجره بكود من نفس الموبايل أو بالـ QR): https://sellybot.online/dashboard.html#wa
   - فيديو شرح الربط: https://sellybot.online/reels.html#link-whatsapp
+  - تاب «الأرقام والفريق» (أرقام واتساب زيادة واسم الموظف على كل رقم): https://sellybot.online/dashboard.html#wa/lines
+  - تاب «رسايل البيع» (السلة المتروكة و«اتفرجوا ومشتروش» و«بلّغني لما يرجع»): https://sellybot.online/dashboard.html#wa/sell
+  - تاب «تقارير وتنبيهات» (رقمه هو، والتقرير الأسبوعي، وملخص كل صباح، و«الزبون محتاجك»): https://sellybot.online/dashboard.html#wa/alerts
 - «مسنجر وإنستجرام»: https://sellybot.online/dashboard.html#social
+  - تاب «صفحتك وحسابك» (مربوطة ولا لأ، تشغيل وإيقاف، إلغاء الربط): https://sellybot.online/dashboard.html#social/pages
   - فيديو شرح الربط («ضيفنا على صفحتك»): https://sellybot.online/reels.html#link-facebook
 - «تيليجرام»: https://sellybot.online/dashboard.html#telegram
 

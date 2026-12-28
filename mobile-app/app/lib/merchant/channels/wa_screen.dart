@@ -6,20 +6,26 @@
 //     link, «📷 اربطه تاني» first
 //   - linked: the state, «المساعد بيرد على الواتساب» (enable), the numbers, «ابعت رسالة تجربة» (test {phone}), «📱 اربط موبايل تاني»
 //     (unlink), «إلغاء الربط» (disconnect, red)
-//   - the ways to «أرقام الواتساب والفريق» (/m/wa-lines) and «مميزات الواتساب» (/m/growth)
+//   - in tabs, like the web's #waTabs (the user, 2026-12-28): «الربط» (this card) · «الأرقام والفريق» (MWaLinesScreen) ·
+//     «رسايل البيع» and «تقارير وتنبيهات» (MGrowthScreen, each when the plan has its features) · «معلومات»; /m/wa?tab=link|lines|sell|alerts|info
+//     (the old /m/wa-lines and /m/growth open their tab)
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/me.dart';
 import '../../core/sales.dart';
 import '../../ui/kit.dart';
+import 'chat_kit.dart';
 import 'common.dart';
+import 'growth_screen.dart';
 import 'quiet_time.dart';
+import 'wa_lines_screen.dart';
 import 'wa_link.dart';
 
 const waLive = {'WORKING': 'متصل', 'CONNECTED': 'متصل', 'ACTIVE': 'متصل', 'SCAN_QR_CODE': 'مستني مسح الـ QR', 'STARTING': 'بيبدأ…', 'STOPPED': 'متوقف', 'FAILED': 'فيه مشكلة'};
 
 class MWaScreen extends StatefulWidget {
-  const MWaScreen({super.key});
+  final String tab;   // ?tab= (the web's #wa/<tab>)
+  const MWaScreen({super.key, this.tab = ''});
   @override
   State<MWaScreen> createState() => _MWaScreenState();
 }
@@ -52,13 +58,55 @@ class _MWaScreenState extends State<MWaScreen> {
         msgOk = ok;
       });
 
+  // the two feature tabs, each with what the plan has (the web's data-feat on the tab)
+  bool get _sell => ['carts', 'restock'].any(Me.I.can);
+  bool get _alerts => ['report', 'handoff'].any(Me.I.can);
+
   @override
   Widget build(BuildContext context) {
-    return SbPage(
+    final sell = _sell, alerts = _alerts;
+    return PfPage(
       title: 'واتساب',
+      tab: widget.tab,
       actions: [IconButton(tooltip: '🔄 حدّث الحالة', icon: const Icon(Icons.refresh_rounded), onPressed: _reload)],
-      body: LoadView<Json>(key: key, load: _load, builder: (context, d, reload) => _page(context, fresh ?? d)),
+      onRefresh: _reload,
+      tabs: [
+        ('link', 'الربط', (_) => const <Widget>[]),
+        ('lines', 'الأرقام والفريق', (_) => const <Widget>[]),
+        if (sell) ('sell', 'رسايل البيع', (_) => const <Widget>[]),
+        if (alerts) ('alerts', 'تقارير وتنبيهات', (_) => const <Widget>[]),
+        ('info', 'معلومات', (_) => const <Widget>[]),
+      ],
+      // each tab loads its own part (whatsapp.ashx · wa-lines.ashx · growth.ashx) and stays as it was while another one is open
+      views: TabBarView(children: [
+        PfKeep(child: LoadView<Json>(key: key, load: _load, builder: (context, d, reload) => _page(context, fresh ?? d))),
+        const PfKeep(child: MWaLinesScreen()),
+        if (sell) const PfKeep(child: MGrowthScreen(part: 'sell')),
+        if (alerts) const PfKeep(child: MGrowthScreen(part: 'alerts')),
+        pfPane('info', _reload, _info),
+      ]),
     );
+  }
+
+  /// «معلومات»: how it works, and the pictures + voice notes it understands (the web's #waWhy and #gfImages)
+  List<Widget> _info(BuildContext context) {
+    final s = Sb.of(context);
+    return [
+      Panel(title: 'إزاي بيشتغل؟', children: [
+        Steps([
+          const ('نفس ردود الموقع', 'نفس الداتا والتعليمات، بس على رقم الواتساب بتاعك وبشكل رسايل الواتساب.'),
+          const ('فاكر المحادثة', 'بيفتكر كلام الزبون في آخر 24 ساعة، ولو بعت كذا رسالة ورا بعض بيرد عليهم مرة واحدة.'),
+          ('لو رديت بنفسك بيسكت', 'لما ترد على زبون من موبايلك، المساعد يسيبلك المحادثة دي ${quietWords(quietNow())}. غيّر المدة من «المساعد».'),
+          const ('من نفس رصيدك', 'كل رد على الواتساب بيتحسب رسالة من رصيد باقتك، زي الموقع بالظبط. الجروبات مش بيرد فيها.'),
+        ]),
+      ]),
+      if (Me.I.can('waimages'))
+        Panel(
+          title: '📷 المساعد بيفهم الصور',
+          sub: 'الزبون يبعت صورة منتج شافه في حتة تانية، والمساعد يدوّر في منتجاتك ويرشّحله الأقرب بسعره ولينكه. ولو صورة مشكلة، يعتذر ويقوله إنك هتتابع معاه.',
+          children: [Text('🎤 والفويس نوت كمان: المساعد بيسمعها ويرد عليها زي الرسالة المكتوبة.', style: TextStyle(color: s.muted, fontSize: 13))],
+        ),
+    ];
   }
 
   Widget _page(BuildContext context, Json wa) {
@@ -68,29 +116,8 @@ class _MWaScreenState extends State<MWaScreen> {
       if (wa.ls('stores').length > 1) GroupChannels(wa.ls('stores'), wa: true),   // a merchant's stores and the number each one answers on
       if (on) ..._on(context, wa) else ..._off(context, wa),
       if (msg.isNotEmpty) Msg(msg, ok: msgOk),
-      if (on) ...[
-        _goCard(context, '👥', 'أرقام الواتساب والفريق', 'أكتر من رقم وعليهم موظفين؟ اربطهم كلهم، والتنبيهات تروح لهم بالدور.', '/m/wa-lines'),
-      ],
-      if (_growthAny) _goCard(context, '🚀', 'مميزات الواتساب', 'السلة المتروكة، «بلّغني لما يرجع»، التقرير الأسبوعي، «الزبون محتاجك»…', '/m/growth'),
     ]);
   }
-
-  bool get _growthAny => ['carts', 'waimages', 'restock', 'report', 'handoff'].any(Me.I.can);
-
-  Widget _goCard(BuildContext context, String icon, String title, String sub, String path) => CardBox(
-        onTap: () => goTo(context, path),
-        child: Row(children: [
-          Text(icon, style: const TextStyle(fontSize: 22)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-              Text(sub, style: TextStyle(color: Sb.of(context).muted, fontSize: 13)),
-            ]),
-          ),
-          Icon(Icons.chevron_left_rounded, color: Sb.of(context).muted),
-        ]),
-      );
 
   // ---------- not connected ----------
   List<Widget> _off(BuildContext context, Json wa) {
@@ -104,12 +131,6 @@ class _MWaScreenState extends State<MWaScreen> {
     if (up != null) return [_upsell(context, up)];
     return [
       Panel(icon: '💬', title: 'ربط واتساب المتجر', sub: 'اربط رقم واتساب متجرك بـ Sellybot، فأي رسالة توصل للرقم المساعد يرد عليها.', children: [
-        Steps([
-          const ('نفس ردود الموقع', 'نفس الداتا والتعليمات، بس على رقم الواتساب بتاعك وبشكل رسايل الواتساب.'),
-          const ('فاكر المحادثة', 'بيفتكر كلام الزبون في آخر 24 ساعة، ولو بعت كذا رسالة ورا بعض بيرد عليهم مرة واحدة.'),
-          ('لو رديت بنفسك بيسكت', 'لما ترد على زبون من موبايلك، المساعد يسيبلك المحادثة دي ${quietWords(quietNow())}. غيّر المدة من «المساعد».'),
-          const ('من نفس رصيدك', 'كل رد على الواتساب بيتحسب رسالة من رصيد باقتك، زي الموقع بالظبط. الجروبات مش بيرد فيها.'),
-        ]),
         if (blocked.isNotEmpty)
           Note('ℹ️ $blocked', color: s.info)
         else ...[

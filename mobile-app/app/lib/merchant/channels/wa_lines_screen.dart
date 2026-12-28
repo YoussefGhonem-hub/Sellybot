@@ -1,4 +1,5 @@
-// /m/wa-lines «أرقام الواتساب والفريق» (api/wa-lines.ashx, WaLinesHandler in WaLines.cs), the web's #wl card (renderLines):
+// «واتساب»'s tab «الأرقام والفريق» (wa_screen.dart; /m/wa?tab=lines, the old /m/wa-lines) (api/wa-lines.ashx, WaLinesHandler in WaLines.cs),
+// the web's #wl card (renderLines):
 //   - every number with its state, its 30-day numbers, the employee who holds it (staff {id, name})
 //   - an extra number: «🔄 جرّب تاني» (link {id}) while it has no server number, linking by code (pair {id, phone}) or QR (qr {id},
 //     every 4 s), «📱 اربط موبايل تاني» (unlink {id} then link again), «🗑️ شيل الرقم» (remove {id}, red)
@@ -10,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/me.dart';
 import '../../core/sales.dart';
 import '../../ui/kit.dart';
+import 'chat_kit.dart';
 import 'common.dart';
 import 'wa_link.dart';
 
@@ -72,18 +74,15 @@ class _MWaLinesScreenState extends State<MWaLinesScreen> {
   TextEditingController _staffOf(Json l) => staff.putIfAbsent(l.i('id'), () => TextEditingController(text: l.s('staff')));
 
   @override
-  Widget build(BuildContext context) => SbPage(
-        title: 'أرقام الواتساب والفريق',
-        actions: [IconButton(tooltip: 'حدّث', icon: const Icon(Icons.refresh_rounded), onPressed: () => key.currentState?.reload())],
-        body: LoadView<Json>(key: key, load: _load, builder: (context, d, reload) => _page(context, fresh ?? d)),
-      );
+  Widget build(BuildContext context) => LoadView<Json>(key: key, load: _load, builder: (context, d, reload) => _page(context, fresh ?? d));
 
   Widget _page(BuildContext context, Json wl) {
     final s = Sb.of(context);
     if (!wl.b('mainConnected')) {
       return Items([
-        Note('اربط رقم المتجر الأساسي الأول من صفحة الواتساب، وبعدين ضيف أرقام تانية.', color: s.info, icon: '📱'),
-        FilledButton(onPressed: () => goTo(context, '/m/wa'), child: const Text('افتح صفحة الواتساب')),
+        const PfLead('عندك أكتر من رقم واتساب وعليهم موظفين؟ اربطهم كلهم، والمساعد يرد على كل رقم. واكتب اسم الموظف جنب رقمه، فالتنبيهات تروح للموظفين بالدور.'),
+        Note('اربط رقم المتجر الأساسي الأول من «الربط»، وبعدها تقدر تضيف هنا أرقام تانية.', color: s.info, icon: '📱'),
+        FilledButton(onPressed: () => pfGo(context, 'link'), child: const Text('📱 اربط رقم المتجر')),
       ]);
     }
     final lines = wl.ls('lines');
@@ -97,7 +96,7 @@ class _MWaLinesScreenState extends State<MWaLinesScreen> {
           team.isNotEmpty
               ? '🔄 تنبيهات «الزبون محتاجك» والأوردرات اللي مردّش عليها بتتوزع بالدور على: ${team.join('، ')}${wl.s('next').isNotEmpty ? '. الدور الجاي على ${wl.s('next')}.' : '.'} بتوصلهم على أرقامهم من رقم تاني من أرقام المتجر، ومعاها لينك يكلّموا الزبون منه.'
               : linked.length >= 2
-                  ? '💡 اكتب اسم الموظف جنب رقمه، والتنبيهات («الزبون محتاجك» والأوردرات اللي مردّش عليها) تتوزع عليهم بالدور. لحد كده بتوصلك انت${wl.s('ownerPhone').isNotEmpty ? ' على رقمك.' : '، لو كتبت رقمك في «🚀 مميزات الواتساب».'}'
+                  ? '💡 اكتب اسم الموظف جنب رقمه، والتنبيهات («الزبون محتاجك» والأوردرات اللي مردّش عليها) تتوزع عليهم بالدور. لحد كده بتوصلك انت${wl.s('ownerPhone').isNotEmpty ? ' على رقمك.' : '، لو كتبت رقمك في «تقارير وتنبيهات».'}'
                   : '💡 لما يبقى عندك رقمين مربوطين أو أكتر وعليهم أسماء الموظفين، التنبيهات تتوزع عليهم بالدور، وتعرف مين بيرد أكتر على الزباين.',
           color: s.info),
       if (linked.length >= 2) _reportLine(context, wl, linked),

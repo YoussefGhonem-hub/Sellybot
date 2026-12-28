@@ -1,5 +1,7 @@
-// /m/growth «مميزات الواتساب» (api/growth.ashx, Growth.cs), the web's #growth card (renderGrowth): messages Sellybot sends by itself from
-// the store's number. Each part shows only when the plan has it (me.hide: carts, waimages, restock, report, handoff), like data-feat.
+// «واتساب»'s tabs «رسايل البيع» (part 'sell') and «تقارير وتنبيهات» (part 'alerts') (wa_screen.dart; /m/wa?tab=sell|alerts, the old
+// /m/growth = sell) (api/growth.ashx, Growth.cs), the web's #growth and #grAlerts cards (renderGrowth): messages Sellybot sends by itself
+// from the store's number. Each part shows only when the plan has it (me.hide: carts, restock, report, handoff), like data-feat;
+// «المساعد بيفهم الصور» is in «معلومات».
 //   - the owner's own number (owner {phone}) for the report and «الزبون محتاجك»
 //   - 🛒 abandoned carts (carts {enabled, delay, coupon}), 📷 pictures (on with the service), 🔔 back in stock (restock {enabled}),
 //     📊 the weekly report (report {enabled}) and ☀️ the morning summary (report-daily {enabled}), each with «ابعتلي … دلوقتي»
@@ -13,6 +15,7 @@ import '../../core/live.dart';
 import '../../core/me.dart';
 import '../../core/sales.dart';
 import '../../ui/kit.dart';
+import 'chat_kit.dart';
 import 'common.dart';
 
 const _cartSt = {'waiting': '⏳ مستني ميعاده', 'sent': '📤 اتبعت', 'recovered': '🎉 اشترى بعد الرسالة', 'ordered': '✅ اشترى لوحده', 'skipped': '— ماتبعتتش', 'failed': '⚠️ محتاج تبص عليه'};
@@ -192,7 +195,8 @@ Widget _cartRows(BuildContext context, Json ct) => RecentRows(
     );
 
 class MGrowthScreen extends StatefulWidget {
-  const MGrowthScreen({super.key});
+  final String part;   // 'sell' «رسايل البيع» · 'alerts' «تقارير وتنبيهات»
+  const MGrowthScreen({super.key, required this.part});
   @override
   State<MGrowthScreen> createState() => _MGrowthScreenState();
 }
@@ -243,13 +247,9 @@ class _MGrowthScreenState extends State<MGrowthScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => SbPage(
-        title: 'مميزات الواتساب',
-        actions: [IconButton(tooltip: 'حدّث', icon: const Icon(Icons.refresh_rounded), onPressed: () => key.currentState?.reload())],
-        body: ValueListenableBuilder<Json>(
-          valueListenable: Me.I,
-          builder: (context, _, _) => LoadView<Json>(key: key, load: _load, builder: (context, d, reload) => _page(context, fresh ?? d)),
-        ),
+  Widget build(BuildContext context) => ValueListenableBuilder<Json>(
+        valueListenable: Me.I,
+        builder: (context, _, _) => LoadView<Json>(key: key, load: _load, builder: (context, d, reload) => _page(context, fresh ?? d)),
       );
 
   /// what stands in the way of the messages going out (the web's grBase)
@@ -262,23 +262,23 @@ class _MGrowthScreenState extends State<MGrowthScreen> {
   Widget _page(BuildContext context, Json g) {
     final s = Sb.of(context);
     final can = Me.I.can;
-    final any = ['carts', 'waimages', 'restock', 'report', 'handoff'].any(can);
+    final sell = widget.part == 'sell';
+    final any = (sell ? ['carts', 'restock'] : ['report', 'handoff']).any(can);
     return Items([
-      Text('رسايل بتتبعت لوحدها من رقم متجرك، كل واحدة لزبون معيّن بسبب حاجة عملها، عشان تبيع أكتر وماتفوّتش زبون.', style: TextStyle(color: s.muted, height: 1.55)),
+      PfLead(sell ? 'رسايل بتتبعت لوحدها من رقم متجرك، كل واحدة لزبون معيّن بسبب حاجة عملها، عشان تبيع أكتر وماتفوّتش زبون.' : 'بيوصلوك انت على رقمك: المساعد عمل إيه، وأول ما زبون يحتاجك.'),
       if (!g.b('service'))
         Note('⚠️ الواتساب مش شغال دلوقتي، فالرسايل مش هتتبعت.', color: s.warn, action: noSales ? null : TextButton(onPressed: () => goTo(context, '/m/plan?kind=plans'), child: const Text('💎 شوف الباقات')))
       else if (!g.b('whatsapp'))
-        Note('⚠️ واتساب المتجر مش مربوط، فالرسايل مش هتتبعت.', color: s.warn, action: TextButton(onPressed: () => goTo(context, '/m/wa'), child: const Text('اربطه'))),
-      if (can('report') || can('handoff')) _owner(context),
-      if (can('carts')) _carts(context, g),
-      if (can('carts') && g.m('browse').isNotEmpty) _look(context, g),
-      if (can('waimages')) _images(context, g),
-      if (can('restock')) _restock(context, g),
-      if (can('report')) _report(context, g),
-      if (can('report')) _daily(context, g),
-      if (can('handoff')) _handoff(context, g),
-      _follow(context),
-      if (!any) const EmptyState('باقتك مافيهاش مميزات الواتساب دي.', icon: '🚀'),
+        Note('⚠️ واتساب المتجر مش مربوط، فالرسايل مش هتتبعت.', color: s.warn, action: TextButton(onPressed: () => pfGo(context, 'link'), child: const Text('اربطه'))),
+      if (!sell && (can('report') || can('handoff'))) _owner(context),
+      if (sell && can('carts')) _carts(context, g),
+      if (sell && can('carts') && g.m('browse').isNotEmpty) _look(context, g),
+      if (sell && can('restock')) _restock(context, g),
+      if (!sell && can('report')) _report(context, g),
+      if (!sell && can('report')) _daily(context, g),
+      if (!sell && can('handoff')) _handoff(context, g),
+      if (sell) _follow(context),
+      if (!any) EmptyState(sell ? 'باقتك مافيهاش رسايل البيع دي.' : 'باقتك مافيهاش التقارير والتنبيهات دي.', icon: sell ? '🚀' : '📊'),
       if (msg.isNotEmpty) Msg(msg),
     ]);
   }
@@ -430,30 +430,6 @@ class _MGrowthScreenState extends State<MGrowthScreen> {
             small: [ago(r.s('at')), r.s('note')].where((x) => x.isNotEmpty).join(' · '),
           ),
         ),
-      ]),
-    );
-  }
-
-  Widget _images(BuildContext context, Json g) {
-    final s = Sb.of(context);
-    final on = g.m('images').b('on');
-    return CardBox(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('📷', style: TextStyle(fontSize: 20)),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('المساعد بيفهم الصور', style: TextStyle(fontWeight: FontWeight.w600)),
-              Text('الزبون يبعت صورة منتج شافه في حتة تانية، والمساعد يدوّر في منتجاتك ويرشّحله الأقرب بسعره ولينكه. ولو صورة مشكلة، يعتذر ويقوله إنك هتتابع معاه.',
-                  style: TextStyle(color: s.muted, fontSize: 13, height: 1.5)),
-            ]),
-          ),
-          const SizedBox(width: 8),
-          Pill(on ? '✅ شغالة لوحدها' : 'بتشتغل مع الواتساب', color: on ? s.ok : s.muted),
-        ]),
-        const SizedBox(height: 6),
-        Text('🎤 والفويس نوت كمان: المساعد بيسمعها ويرد عليها زي الرسالة المكتوبة.', style: TextStyle(color: s.muted, fontSize: 12.5)),
       ]),
     );
   }

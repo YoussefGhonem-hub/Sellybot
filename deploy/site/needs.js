@@ -82,7 +82,7 @@
     if (w.on && w.stop === "whatsapp") warn = 'واتساب المتجر مش مربوط، فالمساعد مش هيحوّلك حد. <a data-a="go" data-to="wa">اربطه ←</a>';
     else if (w.on && w.stop === "service") warn = 'خدمة الواتساب مش شغالة على حسابك، فالمساعد مش هيحوّلك حد. <a data-a="go" data-to="plan">«باقتي» ←</a>';
     else if (w.on && w.stop === "plan") warn = 'باقتك مافيهاش التحويل ليك. <a data-a="go" data-to="plan">«باقتي» ←</a>';
-    else if (w.on && !w.ownerPhone && !w.team) warn = 'اكتب رقمك انت على الواتساب في «مميزات الواتساب»، عشان التنبيه يوصلك. لحد كده الزباين بيظهروا هنا بس. <a data-a="go" data-to="wa">اكتبه ←</a>';
+    else if (w.on && !w.ownerPhone && !w.team) warn = 'اكتب رقمك انت على الواتساب في «تقارير وتنبيهات»، عشان التنبيه يوصلك. لحد كده الزباين بيظهروا هنا بس. <a data-a="go" data-to="wa/alerts">اكتبه ←</a>';
     el.innerHTML = '<div class="nd-sw' + (w.on ? "" : " off") + '"><label class="toggle"><input type="checkbox" data-a="sw"' + (w.on ? " checked" : "") + ' aria-label="«الزبون محتاجك»"><span class="tg" aria-hidden="true"></span></label>' +
       '<div class="tx">' + (w.on
         ? "<b>«الزبون محتاجك» شغالة</b>لما زبون يطلب يكلّم حد أو يشتكي، المساعد يبلّغك على الواتساب ومعاه السبب، ويظهر هنا."

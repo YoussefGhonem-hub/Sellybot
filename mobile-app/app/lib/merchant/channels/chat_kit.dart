@@ -98,6 +98,12 @@ class _PfTabLabel extends StatelessWidget {
     'sent': Icons.history_rounded,
     // «زبايني» (crm_screen.dart): 'list' · 'add' · 'guide' as above, and «المرتجعات»
     'back': Icons.assignment_return_outlined,
+    // «واتساب» (wa_screen.dart): 'link' · 'info' as above, and «الأرقام والفريق» · «رسايل البيع» · «تقارير وتنبيهات»
+    'lines': Icons.groups_outlined,
+    'sell': Icons.send_outlined,
+    'alerts': Icons.notifications_none_rounded,
+    // «مسنجر وإنستجرام» (meta_screen.dart): «صفحتك وحسابك»
+    'pages': Icons.forum_outlined,
   };
   static final _lead = RegExp(r'^[^\p{L}\p{N}]+', unicode: true);
   @override
@@ -125,6 +131,25 @@ class _PfKeys extends InheritedWidget {
 void pfGo(BuildContext context, String key) {
   final i = context.dependOnInheritedWidgetOfExactType<_PfKeys>()?.keys.indexOf(key) ?? -1;
   if (i >= 0) DefaultTabController.maybeOf(context)?.animateTo(i);
+}
+
+/// a tab of a PfPage (PfPage.views) that is a widget with its own load and list («واتساب»'s numbers and features): kept alive while
+/// another tab is open, like pfPane
+class PfKeep extends StatefulWidget {
+  final Widget child;
+  const PfKeep({super.key, required this.child});
+  @override
+  State<PfKeep> createState() => _PfKeepState();
+}
+
+class _PfKeepState extends State<PfKeep> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
+  }
 }
 
 /// one tab of a PfPage that builds its own views (PfPage.views): its list, pull to refresh, kept alive like the others

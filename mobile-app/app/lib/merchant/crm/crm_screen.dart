@@ -776,7 +776,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
     if (on && a.s('cant').isNotEmpty) {
       w.add('ℹ️ ${a.s('cant')}، فالتنبيه هيظهر هنا بس ومش هيتبعت على الواتساب.');
     } else if (on && team.isEmpty && a.s('owner').isEmpty) {
-      w.add('ℹ️ اكتب رقمك في صفحة «واتساب» (مميزات الواتساب) عشان التنبيه يوصلك.');
+      w.add('ℹ️ اكتب رقمك في صفحة «واتساب» ← «تقارير وتنبيهات» عشان التنبيه يوصلك.');
     }
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

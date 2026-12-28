@@ -352,7 +352,7 @@ List<Widget> pfInfoMore(BuildContext context, String plat) {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(14), border: Border.all(color: s.line)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('ومن «🚀 مميزات الواتساب» في صفحة الواتساب كمان:', style: TextStyle(fontWeight: FontWeight.w700, height: 1.5)),
+              const Text('ومن «رسايل البيع» في صفحة الواتساب كمان:', style: TextStyle(fontWeight: FontWeight.w700, height: 1.5)),
               for (final x in extras) Padding(padding: const EdgeInsets.only(top: 4), child: Text(x, style: const TextStyle(fontSize: 13.5, height: 1.55))),
               WaPreviews([if (sh) 'cart', 'restock'], v),
             ]),
