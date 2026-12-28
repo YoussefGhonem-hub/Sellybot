@@ -18,6 +18,7 @@ const _tabs = {
   'meta': '/m/meta', 'telegram': '/m/tg', 'tg': '/m/tg', 'growth': '/m/growth', 'support': '/m/support', 'shopify': '/m/shopify', 'easyorders': '/m/easyorders',
   'woocommerce': '/m/woocommerce', 'zid': '/m/zid', 'serials': '/m/serials', 'needs': '/m/needs',
   'data/guide': '/m/data?tab=guide', 'sellychat': '/m/chats', 'team': '/m/inbox-team', 'salesinfo': '/m/sales-info',
+  'data/ask': '/m/data?tab=ask', 'shop/look': '/m/shop-look', 'shop/seasons': '/m/shop-seasons', 'shop/ads': '/m/shop-ads', 'ads': '/m/shop-ads', 'social': '/m/meta',
 };
 
 /// a price in EGP, in Latin or Arabic digits: «850 ج.م», «٣٠٠ جنيه»
@@ -92,6 +93,11 @@ class _NewsScreenState extends State<NewsScreen> {
   void _link(Json l) {
     final tab = l.s('tab'), href = l.s('href');
     if (tab.isNotEmpty) {
+      // the clinic's doctors and booking settings are the dashboard's own pages here too (clinic.dart)
+      if (tab == 'shop/doctors' || tab == 'shop/bookset') {
+        openWeb(context, 'dashboard.html#$tab', tab == 'shop/doctors' ? 'الدكاترة' : 'إعدادات الحجز');
+        return;
+      }
       context.push(_tabs[tab] ?? '/m/home');
     } else if (href.isNotEmpty) {
       openWeb(context, href, l.s('label', 'Sellybot'));
