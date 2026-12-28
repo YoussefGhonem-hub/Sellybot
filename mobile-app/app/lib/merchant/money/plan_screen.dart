@@ -474,7 +474,8 @@ class _PlanScreenState extends State<PlanScreen> {
                   TextSpan(text: fmt(tu.i('msgLeft')), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
                   TextSpan(text: ' رسالة', style: TextStyle(color: s.muted, fontSize: 14, fontWeight: FontWeight.w600)),
                 ])),
-                richText(context, 'استخدمت **${fmt(trial ? tu.i('trialUsed') : tu.i('messages'))}** من ${fmt(tu.i('msgLimit'))} رسالة${trial ? '' : c.pool ? '، رصيد واحد للمدة كلها' : ' الشهر ده'}', style: TextStyle(color: s.muted, fontSize: 13)),
+                richText(context, 'استخدمت **${fmt(trial ? tu.i('trialUsed') : msgUsedOf(tu))}** من ${fmt(tu.i('msgLimit'))} رسالة${trial ? '' : c.pool ? '، رصيد واحد للمدة كلها' : ' الشهر ده'}', style: TextStyle(color: s.muted, fontSize: 13)),
+                if (!trial && tu.n('weight') > 1.05) Text(weightNote(tu), style: TextStyle(color: s.muted, fontSize: 12.5)),
                 if (tu.n('extra') > 0) Text(c.pool ? '➕ فيه رصيد إضافي' : '➕ فيه رصيد إضافي الشهر ده', style: TextStyle(color: s.muted, fontSize: 13)),
               ]),
             ),
@@ -916,8 +917,9 @@ class _PlanScreenState extends State<PlanScreen> {
   List<Widget> _plans(BuildContext context, PlanCtx c) {
     final s = Sb.of(context);
     final size = const {'small': 'صغيرة', 'medium': 'متوسطة', 'large': 'كبيرة'}[c.dataSize()];
+    final w = c.weight;
     return [
-      Text('الباقات المتاحة · عدد الرسايل لداتا متجرك ($size)، وكل رد بيتحسب رسالة واحدة', style: TextStyle(color: s.muted, fontSize: 13)),
+      Text(c.dataSize() == 'small' || w <= 1.05 ? 'الباقات المتاحة · داتا متجرك ($size)، وكل رد بيتحسب رسالة واحدة' : 'الباقات المتاحة · داتا متجرك ($size)، فكل رد بيتحسب ${perReply(w)}', style: TextStyle(color: s.muted, fontSize: 13)),
       const SizedBox(height: 10),
       if (c.plans.isEmpty) const EmptyState('مفيش باقات متاحة دلوقتي. كلّمنا على واتساب.', icon: '💎'),
       // «عرض الشهرين» not taken yet comes first, the others keep their order
@@ -1033,7 +1035,7 @@ class _PlanScreenState extends State<PlanScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text.rich(TextSpan(children: [TextSpan(text: fmt(msgs), style: const TextStyle(fontWeight: FontWeight.w800)), TextSpan(text: ' ${c.msgsPer(p)}')])),
                 if (c.poolPlan(p)) Text('للمدة كلها ومابتتجددش أول الشهر. استخدمها براحتك، ولو خلصت بدري اشترك في باقة جديدة وبتبدأ فورًا.', style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
-                Text('تقريبًا، محسوبة على داتا متجرك', style: TextStyle(color: s.muted, fontSize: 12)),
+                Text(c.msgsSub(p), style: TextStyle(color: s.muted, fontSize: 12)),
               ]),
             ),
           ]),

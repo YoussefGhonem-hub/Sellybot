@@ -7,6 +7,19 @@ import 'package:material_ui/material_ui.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
 
+/// what one reply counts on the store's data: «رسالة واحدة» / «رسالتين» / «7 رسايل» (the web's perReply). A plan's number is always its
+/// small-data one (the user, 2026-12-28: «رقم 3000 دا مهم يظهر»); on bigger data one reply counts more of it (Billing.Weight)
+String perReply(num n) {
+  final r = n.round();
+  return r <= 1 ? 'رسالة واحدة' : r == 2 ? 'رسالتين' : r <= 10 ? '${fmt(r)} رسايل' : '${fmt(r)} رسالة';
+}
+
+/// what the replies took of the balance (usage.msgUsed; the replies themselves from an older server)
+int msgUsedOf(Json u) => u.has('msgUsed') ? u.i('msgUsed') : u.i('messages');
+
+/// the web's weightNote: why the balance goes down faster than the replies
+String weightNote(Json u) => 'داتا مساعدك ${u.s('dataSize') == 'medium' ? 'متوسطة' : 'كبيرة'}، فكل رد بيتحسب ${perReply(u.n('weight'))} (المساعد رد ${fmt(u.i('messages'))} رد). صغّر داتا مساعدك لحد 40 ألف حرف من «علّم مساعدك»، وكل رد يتحسب رسالة واحدة.';
+
 class PlanCtx {
   final Json me, pd, mine;
   final Json? shop;
@@ -91,10 +104,9 @@ class PlanCtx {
     return ch <= 40000 ? 'small' : ch <= 150000 ? 'medium' : 'large';
   }
 
-  /// a plan's replies for THIS store = its card's number for the store's data size, the same count the server keeps
-  /// (the web's planMsgs; the store's measured cost per reply no longer changes it, 2cb6675)
+  /// a plan's messages = its card's number for small data, for every store (the web's planMsgs); bigger data counts more per reply (msgsSub)
   int planMsgs(Json x) {
-    final n = x.m('messages').i(dataSize());
+    final n = x.m('messages').i('small');
     return x.b('pool') && !poolPlan(x) ? (n * 30 / (x.i('durationDays') > 0 ? x.i('durationDays') : 30)).round() : n;
   }
 
@@ -102,6 +114,15 @@ class PlanCtx {
   /// started. A store that took it before that day still has its balance a month (no usage.pool): its own card says a month's number
   bool get pool => usage.b('pool');
   bool poolPlan(Json x) => x.b('pool') && !(hasPlan && plan.i('id') == x.i('id') && !plan.b('expired') && !pool);
+  /// under a plan's messages: the store's data size, and what one reply counts on it (the web's msgsSub)
+  /// the ratio of the units one reply takes (plans.ashx units, as Billing.Weight), never of the cards' rounded numbers
+  double get weight {
+    final sz = dataSize();
+    return sz == 'small' || units.n(sz) <= 0 || units.n('small') <= 0 ? 1 : units.n(sz) / units.n('small');
+  }
+
+  String msgsSub(Json x) => weight <= 1.05 ? 'لداتا متجرك (صغيرة)' : 'داتا متجرك ${dataSize() == 'medium' ? 'متوسطة' : 'كبيرة'}، فكل رد بيتحسب ${perReply(weight)}';
+
   String msgsPer(Json x) => poolPlan(x) ? 'رسالة رصيد واحد ${x.i('durationDays') == 60 ? 'لشهرين' : 'لـ ${planDur(x.i('durationDays'))}'}' : 'رسالة في الشهر';
 
   /// its one balance is used up: any plan starts now, whole

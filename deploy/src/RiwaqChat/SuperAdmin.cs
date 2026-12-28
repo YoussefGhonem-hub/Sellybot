@@ -142,14 +142,29 @@ namespace RiwaqChat
         // still stops at the exact number (MsgLimit), so nobody gets less than before; medium and large stay as they are.
         public const long SmallChars = 40000;
         public static long Round(long msgs, long chars) { return chars <= SmallChars && msgs >= 1000 ? msgs / 1000 * 1000 : msgs; }
-        // the limit a store reads («استخدمت X من Y»): its plan's written number + the top-ups; past it, the exact one, so it never reads
-        // «خلصت» while the assistant still answers
-        public static int ShownLimit(SqlConnection c, StoreInfo s, long chars, int used)
+        // What a store reads is always its plan card's number (the user, 2026-12-28, store 67 read «363 من 427» on «الاقتصادية»: «مش عايز
+        // اغير رقم 3,000 … نزود الاستهلاك»). A «رسالة» shown is UnitsSmall units, so «الاقتصادية» reads 3,000 whatever the data size, and
+        // one reply on bigger data counts Weight() of them (medium ≈ 1.9, large ≈ 7). The assistant still stops where it did
+        // (LimitReached: replies against MsgLimit for the data size): replies × Weight reaches the shown limit at that same reply.
+        public static double Weight(SqlConnection c, long chars) { return (double)UnitsPerMsg(c, chars) / Math.Max(1, Units(c, "UnitsSmall")); }
+        public static int ShownUsed(SqlConnection c, long chars, int replies) { return chars <= SmallChars ? replies : (int)Math.Min(int.MaxValue, Math.Round(replies * Weight(c, chars))); }
+        // «رسالة واحدة» / «رسالتين» / «7 رسايل»: what one reply counts
+        public static string WeightWords(double w) { int n = (int)Math.Round(w); return n <= 1 ? "رسالة واحدة" : n == 2 ? "رسالتين" : n <= 10 ? n + " رسايل" : n + " رسالة"; }
+        // the limit a store reads («استخدمت X من Y»): its plan's written number + the top-ups, in those «رسالة»; past it, the exact one,
+        // so it never reads «خلصت» while the assistant still answers. shownUsed = ShownUsed(...)
+        public static int ShownLimit(SqlConnection c, StoreInfo s, int shownUsed)
         {
-            long total = TotalLimit(c, s); int real = MsgLimit(c, total, chars); if (total <= 0) return real;
-            long extra = TopupUnits(c, s), per = Math.Max(1, UnitsPerMsg(c, chars));
-            long shown = Math.Min(real, Round((total - extra) / per, chars) + extra / per);
-            return used < shown ? (int)shown : real;
+            long total = TotalLimit(c, s), per = Math.Max(1, Units(c, "UnitsSmall")); int real = (int)Math.Min(int.MaxValue, total / per); if (total <= 0) return real;
+            long extra = TopupUnits(c, s);
+            long shown = Math.Min(real, Round((total - extra) / per, 0) + extra / per);
+            return shownUsed < shown ? (int)shown : real;
+        }
+        // used and limit as the store reads them; once the assistant stopped nothing is left, whatever the rounding
+        public static void Shown(SqlConnection c, StoreInfo s, long chars, int replies, out int used, out int limit)
+        {
+            used = ShownUsed(c, chars, replies); limit = ShownLimit(c, s, used);
+            long total = TotalLimit(c, s);
+            if (total > 0 && replies >= MsgLimit(c, total, chars)) used = Math.Max(used, limit);
         }
         // this month's replies allowed on the plan (its card's number + top-ups), and the replies used since it started
         public static int PlanMsgLimit(SqlConnection c, StoreInfo s) { return MsgLimit(c, TotalLimit(c, s), DataChars(c, s.Id)); }
@@ -742,11 +757,11 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
 
         // ---------- extra messages worked out from the store's own use: enough to reach the end of the month ----------
         // Pace = this month's messages per day (last month's when it's too early to tell and last month was busier),
-        // need = pace x days left (+10% to spare) - what's left now, rounded up. Priced at the plan's own rate per unit,
-        // with this store's own units per message (its real average after 10 messages, by its data size before that).
+        // need = pace x days left (+10% to spare) - what's left now, rounded up. Priced at the plan's own rate per unit, in the «رسالة»
+        // the store reads (UnitsSmall units, ShownLimit): a reply on bigger data counts Weight() of them.
         public class TopupCalc
         {
-            public long Per;                                    // units one message of this store takes
+            public long Per;                                    // units one «رسالة» takes (UnitsSmall, as ShownLimit counts)
             public int Used, Left, DaysPassed, DaysLeft, Rate, Need, Suggest, Min, Max;
             public decimal PricePerMsg, SuggestPrice;
             public DateTime Until;                              // what the extra messages cover: the month's end, or the plan's end when sooner
@@ -765,23 +780,24 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
             if (s.PoolFrom.HasValue && s.PlanEndsAt.HasValue) until = s.PlanEndsAt.Value;   // one balance: it has to last to the plan's end
             long chars;
             using (var cmd = Db.Cmd(c, "SELECT ISNULL(SUM(CAST(LEN(Content) AS BIGINT)),0) FROM dbo.KnowledgeItems WHERE StoreId=@s", "@s", s.Id)) chars = Convert.ToInt64(cmd.ExecuteScalar());
-            long per = Math.Max(1, UnitsPerMsg(c, chars));   // a reply counts as the plan card counts it (MsgLimit)
-            double passed = Math.Max(1, (now - monthStart).TotalDays), rate = u.Messages / passed;
+            long per = Math.Max(1, Units(c, "UnitsSmall")); double w = Weight(c, chars);   // in the «رسالة» the store reads: a reply on bigger data counts w
+            double passed = Math.Max(1, (now - monthStart).TotalDays), rate = u.Messages * w / passed;
             bool last = false;
             if (passed < 5)
             {
                 var pm = monthStart.AddMonths(-1);
                 var prev = Db.Usage(c, s.Id, pm.ToString("yyyy-MM"));
-                double prevRate = prev.Messages / (double)DateTime.DaysInMonth(pm.Year, pm.Month);
+                double prevRate = prev.Messages * w / DateTime.DaysInMonth(pm.Year, pm.Month);
                 if (prevRate > rate) { rate = prevRate; last = true; }
             }
             double daysLeft = Math.Max(0, (until - now).TotalDays);
-            int left = Math.Max(0, ShownLimit(c, s, chars, u.Messages) - u.Messages);
+            int shownUsed, shownLim; Shown(c, s, chars, u.Messages, out shownUsed, out shownLim);
+            int left = Math.Max(0, shownLim - shownUsed);
             int need = (int)Math.Ceiling(rate * daysLeft * 1.1) - left;
             int suggest = RoundMsgs(Math.Max(need, TopupMinMsgs));
             decimal ppm = PriceFor(c, s, p) * per / Math.Max(1, p.TokenLimit);   // the store's own monthly price (its old price while it holds)
             return new TopupCalc {
-                Per = per, Used = u.Messages, Left = left, DaysPassed = (int)Math.Floor(passed), DaysLeft = (int)Math.Ceiling(daysLeft), Rate = (int)Math.Round(rate),
+                Per = per, Used = shownUsed, Left = left, DaysPassed = (int)Math.Floor(passed), DaysLeft = (int)Math.Ceiling(daysLeft), Rate = (int)Math.Round(rate),
                 Need = Math.Max(0, need), Suggest = suggest, Min = TopupMinMsgs, Max = Math.Max(suggest * 3, (int)Math.Min(int.MaxValue / 2, p.TokenLimit * 2L / per)),
                 PricePerMsg = ppm, SuggestPrice = TopupPrice(ppm, suggest), Until = until, FromLastMonth = last };
         }
@@ -922,7 +938,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
         {
             long limit = TotalLimit(c, s);
             bool trial = OnTrial(s);
-            int msgLimit, left; double pct;
+            int msgLimit, left, shownUsed = 0; double pct;
             Dictionary<string, object> trialInfo = null;
             if (trial)
             {
@@ -942,14 +958,17 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
             }
             else
             {
-                // replies, as the plan card writes them: «استخدمت 38 من 13,000»
-                msgLimit = ShownLimit(c, s, chars, u.Messages);
-                left = Math.Max(0, msgLimit - u.Messages);
-                pct = msgLimit > 0 ? u.Messages * 100.0 / msgLimit : 100;
+                // in the plan card's «رسالة» («استخدمت 2,551 من 3,000»): a reply on bigger data counts Weight() of them
+                Shown(c, s, chars, u.Messages, out shownUsed, out msgLimit);
+                left = Math.Max(0, msgLimit - shownUsed);
+                pct = msgLimit > 0 ? shownUsed * 100.0 / msgLimit : 100;
             }
             var d = new Dictionary<string, object> {
                 { "month", Db.Month }, { "messages", u.Messages }, { "used", u.Weighted }, { "limit", limit }, { "extra", TopupUnits(c, s) },
                 { "trial", trial }, { "msgLimit", msgLimit }, { "msgLeft", left }, { "pct", Math.Min(100, Math.Round(pct, 1)) },
+                // «messages» = the assistant's replies; «msgUsed» = what they took of the balance (more than one each on bigger data: weight)
+                { "msgUsed", trial ? TrialUsed(c, s) : shownUsed }, { "weight", trial ? 1.0 : Math.Round(Weight(c, chars), 2) },
+                { "dataSize", chars <= SmallChars ? "small" : chars <= 150000 ? "medium" : "large" },
                 // one balance for the plan's whole period (StoreInfo.PoolFrom), not a month's: every page says it so
                 { "pool", !trial && s.PoolFrom.HasValue }, { "poolFrom", !trial && s.PoolFrom.HasValue ? s.PoolFrom.Value.ToString("o") : "" } };
             if (trialInfo != null) foreach (var kv in trialInfo) d[kv.Key] = kv.Value;
@@ -1976,8 +1995,8 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
         // Where a store stands right now: its plan, the WhatsApp service, and this month's use (for the request cards)
         static Dictionary<string, object> StoreNow(SqlConnection c, StoreInfo st)
         {
-            var u = Db.PlanUsage(c, st.Id); int lim = Billing.OnTrial(st) ? 0 : Billing.ShownLimit(c, st, Billing.DataChars(c, st.Id), u.Messages);
-            double pct = Billing.OnTrial(st) ? (Billing.TrialEnded(c, st) ? 100 : Billing.TrialUsed(c, st) * 100.0 / Math.Max(1, Billing.FreeMessages(c))) : lim > 0 ? u.Messages * 100.0 / lim : 100;
+            var u = Db.PlanUsage(c, st.Id); int used = u.Messages, lim = 0; if (!Billing.OnTrial(st)) Billing.Shown(c, st, Billing.DataChars(c, st.Id), u.Messages, out used, out lim);
+            double pct = Billing.OnTrial(st) ? (Billing.TrialEnded(c, st) ? 100 : Billing.TrialUsed(c, st) * 100.0 / Math.Max(1, Billing.FreeMessages(c))) : lim > 0 ? used * 100.0 / lim : 100;
             return new Dictionary<string, object> {
                 { "plan", st.PlanName ?? "" }, { "planEnds", st.PlanEndsAt.HasValue ? st.PlanEndsAt.Value.ToString("o") : "" }, { "planExpired", Billing.Expired(st) },
                 { "trial", Billing.OnTrial(st) }, { "waOn", WaAccount.HasService(st) }, { "waInPlan", Billing.WaInPlan(st) },

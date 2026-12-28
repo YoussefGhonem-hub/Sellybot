@@ -25,6 +25,7 @@ import '../../ui/web_screen.dart';
 import '../channels/bot_stop.dart';
 import '../channels/chat_kit.dart' show chatHome;
 import '../catalog/common.dart' show plural;
+import '../money/plan_ctx.dart' show msgUsedOf;
 import 'news_screen.dart';
 
 /// the dashboard's fmtSize: the data's characters as bytes (×2), in Arabic units
@@ -222,7 +223,8 @@ class _MHomeScreenState extends State<MHomeScreen> {
       if (nextStep(me) case final one?) ...[const SizedBox(height: 12), NextStepCard(one)],
       const SizedBox(height: 12),
       KpiGrid([
-        Kpi(label: u.b('pool') ? 'رسايل الباقة' : 'رسايل الشهر', value: fmt(u.i('messages')), icon: '💬'),
+        Kpi(label: u.b('pool') ? 'رسايل الباقة' : 'رسايل الشهر', value: fmt(u.i('messages')), icon: '💬',
+            sub: !u.b('trial') && u.n('weight') > 1.05 ? 'بيتحسبوا ${fmt(msgUsedOf(u))} رسالة من رصيدك' : null),
         Kpi(
           label: 'فاضل',
           value: fmt(left),

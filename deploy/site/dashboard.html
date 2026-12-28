@@ -630,6 +630,7 @@
   .pl-row span.l{flex:1;min-width:0}
   .pl-row b{font-size:14.5px;white-space:nowrap;text-align:end}
   .pl-row small{display:block;font-size:11px;color:var(--muted);font-weight:500}
+  .pl-wnote{font-size:12px;color:var(--muted);margin-top:-4px;padding-inline-start:42px;line-height:1.5}
   .pl ul.pl-feats{margin:12px 0 4px;font-size:13.5px}
   .pl ul.pl-feats li{align-items:flex-start;padding:4px 0;line-height:1.6}
   .pl ul.pl-feats li.more{display:none}
@@ -7476,7 +7477,7 @@
     $("hmMsgs").dataset.n = u.messages || 0; $("hmMsgs").textContent = fmt(u.messages);
     $("hmLeft").dataset.n = left; $("hmLeft").textContent = fmt(left);
     $("hmLeftS").textContent = u.trial ? "رسالة فاضلة من " + fmt(u.msgLimit) + " في التجربة" : "رسالة فاضلة من " + fmt(u.msgLimit) + (u.pool ? " في باقتك" : " الشهر ده");
-    $("hmMsgsS").textContent = "رسالة رد عليها المساعد " + (u.pool ? "من أول الباقة" : "الشهر ده");
+    $("hmMsgsS").textContent = "رسالة رد عليها المساعد " + (u.pool ? "من أول الباقة" : "الشهر ده") + (!u.trial && u.weight > 1.05 ? "، بيتحسبوا " + fmt(msgUsed(u)) + " رسالة من رصيدك" : "");
     $("hmLeftBar").dataset.w = Math.max(0, Math.min(100, 100 - (u.pct || 0)));
     $("hmLeftBar").parentNode.classList.toggle("hot", (u.pct || 0) >= 80);
     // in words like «علّم مساعدك» (the CRO review: «٠ بايت» meant nothing)
@@ -7748,7 +7749,14 @@
   // a plan's replies for THIS store = its card's number for the store's data size, the same count the server keeps (Billing.MsgLimit).
   // (2026-12-13, the user saw «≈ 6,864» on «الاحترافية» for 13,000: the card still divided by the store's measured cost per reply, which 2cb6675 dropped)
   function dataSize() { var ch = me.knowledge.chars; return ch <= 40000 ? "small" : ch <= 150000 ? "medium" : "large"; }
-  function planMsgs(x) { var n = x.messages[dataSize()] || 0; return x.pool && !poolPlan(x) ? Math.round(n * 30 / (x.durationDays || 30)) : n; }
+  // a plan's messages = its card's number for small data, for every store (the user, 2026-12-28: «رقم 3000 دا مهم يظهر»); on bigger data one
+  // reply counts more of them (Billing.Weight on the server, msgsSub / weightNote here)
+  function planMsgs(x) { var n = (x.messages || {}).small || 0; return x.pool && !poolPlan(x) ? Math.round(n * 30 / (x.durationDays || 30)) : n; }
+  function perReply(n) { n = Math.round(n || 1); return n <= 1 ? "رسالة واحدة" : n === 2 ? "رسالتين" : n <= 10 ? fmt(n) + " رسايل" : fmt(n) + " رسالة"; }
+  // the ratio of the units one reply takes (plans.ashx units, as Billing.Weight), never of the cards' rounded numbers
+  function msgsSub() { var sz = dataSize(), U = (plansData && plansData.units) || {}; return sz === "small" || !U[sz] || !U.small ? "لداتا متجرك (صغيرة)" : "داتا متجرك " + (sz === "medium" ? "متوسطة" : "كبيرة") + "، فكل رد بيتحسب " + perReply(U[sz] / U.small); }
+  function weightNote(u) { return "داتا مساعدك " + (u.dataSize === "medium" ? "متوسطة" : "كبيرة") + "، فكل رد بيتحسب " + perReply(u.weight) + " (المساعد رد " + fmt(u.messages) + " رد). صغّر داتا مساعدك لحد 40 ألف حرف من «علّم مساعدك»، وكل رد يتحسب رسالة واحدة."; }
+  function msgUsed(u) { return u.msgUsed != null ? u.msgUsed : u.messages; }
   // «عرض الشهرين» (p.pool, me.usage.pool; the user, 2026-12-16): its messages are one balance for the plan's whole period, from the day it
   // started. A store that took it before that day still has its balance a month (no me.usage.pool), so its own card says a month's number.
   function poolPlan(x) { return !!x.pool && !(me.plan && me.plan.id === x.id && !me.plan.expired && !me.usage.pool); }
@@ -7786,7 +7794,8 @@
       '<div class="mp-b"><div class="mp-ring" id="mpRing" style="--p:0"><b>' + pct + '%<small>' + (tu.trial ? "من رسايل التجربة" : tu.pool ? "من رصيد الباقة" : "من رصيد الشهر") + '</small></b></div>' +
       // what's left is the big number (what matters, and a lone «٠» is only a dot); what was used under it
       '<div class="mp-st"><div class="mp-k">' + (tu.trial ? "فاضلك في التجربة" : tu.pool ? "فاضلك في باقتك" : "فاضلك الشهر ده") + '</div><div class="mp-used">' + fmt(left) + '<small>رسالة</small></div>' +
-      '<div class="mp-left">استخدمت <b>' + fmt(tu.trial ? tu.trialUsed : me.usage.messages) + '</b>' + " من " + fmt(me.usage.msgLimit) + " رسالة" + (tu.trial ? "" : tu.pool ? "، رصيد واحد للمدة كلها" : " الشهر ده") + '</div>' +
+      '<div class="mp-left">استخدمت <b>' + fmt(tu.trial ? tu.trialUsed : msgUsed(me.usage)) + '</b>' + " من " + fmt(me.usage.msgLimit) + " رسالة" + (tu.trial ? "" : tu.pool ? "، رصيد واحد للمدة كلها" : " الشهر ده") + '</div>' +
+      (!tu.trial && me.usage.weight > 1.05 ? '<div class="mp-left mp-weight">' + esc(weightNote(me.usage)) + '</div>' : '') +
       (me.usage.extra > 0 ? '<div class="mp-left">➕ فيه رصيد إضافي' + (tu.pool ? "" : " الشهر ده") + '</div>' : '') + '</div></div>' +
       mpDatesHtml() + '</div>';
     requestAnimationFrame(function () { setTimeout(function () { var r = $("mpRing"); if (r) r.style.setProperty("--p", pct); }, 60); });
@@ -8054,7 +8063,7 @@
           : p.once ? '<div class="old-note">🔁 عرض لمرة واحدة بس: ' + mon + '، وبعدها تكمّل على أي باقة تانية' + (p.noAppGift ? '. كود هدية الأبلكيشن مش بيتطبق عليه' : '') + '</div>'
           : offer && !p.noDiscounts && !mine1 ? '<div class="old-note">🔒 اشترك لحد ' + new Date(offer.day).toLocaleDateString("ar-EG", { day: "numeric", month: "long" }) + '، وجدّد بنفس السعر أول ' + monthsAr(offer.months) + ' في الباقة</div>' : '') +
         '<div class="pl-rows">' +
-          row("💬", "#3b82f6", poolPlan(p) ? "الرسايل، رصيد واحد " + forDur(p.durationDays) : "الرسايل في الشهر", fmt(msgs), "لداتا متجرك (" + { small: "صغيرة", medium: "متوسطة", large: "كبيرة" }[dataSize()] + ")") +
+          row("💬", "#3b82f6", poolPlan(p) ? "الرسايل، رصيد واحد " + forDur(p.durationDays) : "الرسايل في الشهر", fmt(msgs), dataSize() === "small" ? msgsSub() : "") + (dataSize() === "small" ? "" : '<div class="pl-wnote">' + msgsSub() + '</div>') +
           (poolPlan(p) ? '<div class="old-note">💬 الرسايل دي للمدة كلها ومابتتجددش أول الشهر. استخدمها براحتك، ولو خلصت بدري اشترك في باقة جديدة وبتبدأ فورًا.</div>' : '') +
           row("📱", "#16a34a", "الواتساب", "جوه الباقة") +
         '</div>' +
@@ -9024,7 +9033,7 @@
     // messages used and left: the free trial has a fixed number, a plan's are estimated from its units (server side)
     var mu = me.usage, muWait = !(me.plan && me.plan.name) && mu.trialStarted === false, pct = muWait ? 0 : Math.round(mu.pct);
     $("usageLbl").textContent = mu.pool ? "استهلاك الباقة من أولها" : "الاستهلاك الشهر ده";
-    $("usageVal").textContent = "استخدمت " + fmt(mu.trial ? mu.trialUsed : mu.messages) + " رسالة";
+    $("usageVal").textContent = "استخدمت " + fmt(mu.trial ? mu.trialUsed : msgUsed(mu)) + " رسالة";
     // nearly used up (80%+): the bar, the number and the line under it turn red
     var low = pct >= 80;
     $("usageBar").querySelector("i").style.width = Math.max(pct, mu.messages > 0 ? 1 : 0) + "%"; $("usageBar").classList.toggle("hot", low);

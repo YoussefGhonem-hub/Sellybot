@@ -166,8 +166,11 @@ namespace RiwaqChat
             if (!Billing.OnTrial(s) && Billing.Running(s))
             {
                 // the plan's month in numbers, so سيلّي never guesses where a number comes from
-                DateTime? since; var pu = Db.PlanUsage(c, s.Id, out since); int lim = Billing.ShownLimit(c, s, Billing.DataChars(c, s.Id), pu.Messages);
-                sb.Append(s.PoolFrom.HasValue ? "  - 📊 ردود المساعد على الباقة من أولها (رصيد واحد للمدة كلها، مابيتجددش أول الشهر): " : "  - 📊 ردود المساعد على الباقة الشهر ده: ").Append(pu.Messages).Append(lim > 0 ? " من " + lim + " رسالة (فاضله " + Math.Max(0, lim - pu.Messages) + ")" : " رسالة")
+                DateTime? since; var pu = Db.PlanUsage(c, s.Id, out since); long dch = Billing.DataChars(c, s.Id); int used, lim; Billing.Shown(c, s, dch, pu.Messages, out used, out lim);
+                sb.Append(s.PoolFrom.HasValue ? "  - 📊 استهلاك الباقة من أولها (رصيد واحد للمدة كلها، مابيتجددش أول الشهر): " : "  - 📊 استهلاك الباقة الشهر ده: ").Append(used).Append(lim > 0 ? " من " + lim + " رسالة (فاضله " + Math.Max(0, lim - used) + ")" : " رسالة")
+                  // bigger data: one reply counts more than one «رسالة» (Billing.Weight); the plan's own number stays as he bought it
+                  .Append(dch > Billing.SmallChars ? "؛ المساعد رد " + pu.Messages + " رد، وكل رد بيتحسب " + Billing.WeightWords(Billing.Weight(c, dch)) + " لأن داتا مساعده " + (dch <= 150000 ? "متوسطة" : "كبيرة")
+                      + " (" + dch.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture) + " حرف). رقم الباقة نفسه مابيتغيرش، ولو صغّر داتا مساعده لحد 40 ألف حرف من «علّم مساعدك» كل رد يتحسب رسالة واحدة" : "")
                   .Append(since.HasValue ? "، محسوبة من تفعيل الباقة " + ShopRent.When(since.Value) + "؛ رسايل التجربة المجانية قبلها مش محسوبة عليها" : "").Append(".\n");
             }
             if (Billing.LimitReached(c, s))
