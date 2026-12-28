@@ -226,7 +226,7 @@ namespace RiwaqChat
                 var m = Meta(k.Id);
                 Func<object, object> fld = v => { var f = v as Dictionary<string, object>; if (f == null) return null; var o = D("key", ShopJson.At(f, "k"), "type", ShopJson.At(f, "t"), "name", ShopJson.At(f, "n"));
                     if (Has(f, "hint")) o["hint"] = f["hint"]; if (Has(f, "opts")) o["values"] = ShopJson.List(f["opts"]).Select(z => (object)Pair0(z)).ToList(); if (Has(f, "cols")) o["row_fields"] = f["cols"]; return o; };
-                return (object)D("id", k.Id, "name", k.Name[0], "for", k.For, "about", ShopJson.Str(ShopJson.At(m, "about"), 1200), "no_orders", k.Catalog, "current", k.Id == now,
+                return (object)D("id", k.Id, "name", k.Name[0], "for", k.For, "about", ShopJson.Str(ShopJson.At(m, "about"), 1200), "no_orders", k.Catalog, "buys_from_customers", k.Buy, "current", k.Id == now,
                     "sample_store", "https://demo." + Shops.Domain + "/?t=" + k.Id,
                     "choices", ShopJson.List(ShopJson.At(m, "opts")).Select(fld).Where(z => z != null).ToList(),
                     "product_fields", ShopJson.List(ShopJson.At(m, "extras")).Select(fld).Where(z => z != null).ToList());

@@ -102,6 +102,10 @@ namespace RiwaqChat
             // dumbbells, with activity, what the fabric does and coverage on each piece, the look's dots on its own photo, two top-and-bottom
             // «بكدج» and two gear sets (CC0 photos from Wikimedia Commons and PxHere, C:/sellystore-work/haraka-demo)
             new Kit { Key = "active", Slug = "demo-active", StoreSlug = "sellystore-demo-active", Email = "shopdemo-active@sellybot.online", Dir = "shopdemo-active", HashKey = "ShopDemoHashActive" },
+            // «وكالة الخير»: a scrap and used-goods buyer for «وكالة»: copper, brass, aluminium, iron, stainless, cardboard, plastic, cables,
+            // batteries, old ACs, fridges, phones and furniture, by the kilo, the ton or the piece, with a top price or «السعر بعد المعاينة»
+            // (CC0 / public-domain photos from Wikimedia Commons, C:/sellystore-work/wekala-demo)
+            new Kit { Key = "scrap", Slug = "demo-scrap", StoreSlug = "sellystore-demo-scrap", Email = "shopdemo-scrap@sellybot.online", Dir = "shopdemo-scrap", HashKey = "ShopDemoHashScrap" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 
@@ -299,6 +303,9 @@ namespace RiwaqChat
                 cats[ShopJson.Str(ShopJson.At(k, "k"), 20)] = ShopOwner.SaveCatFrom(c, sh, new Dictionary<string, object> { { "name", Pick(n, 0) }, { "nameEn", Pick(n, 1) }, { "descr", Pick(d, 0) }, { "descrEn", Pick(d, 1) }, { "slug", ShopJson.Str(ShopJson.At(k, "k"), 20) }, { "image", pic(ShopJson.Str(ShopJson.At(k, "im"), 40)) }, { "cover", pic(ShopJson.Str(ShopJson.At(k, "cv"), 40)) }, { "inMenu", true }, { "inHome", true } });
             }
 
+            // a buying template («وكالة»): a price of 0 («السعر بعد المعاينة») is let in only while the draft is that template, so it says so first
+            var buyTpl = ShopJson.Str(ShopJson.At(j, "template"), 16);
+            if (ShopTemplates.IsBuy(buyTpl)) { var d0 = Shops.ByStore(c, id).Look(true); d0["template"] = buyTpl; using (var cmd = Db.Cmd(c, "UPDATE dbo.Shops SET Draft=@l WHERE StoreId=@s", "@l", ShopJson.Write(d0), "@s", id)) cmd.ExecuteNonQuery(); Shops.Bump(c, id); }
             sh = Shops.ByStore(c, id); var now = DateTime.UtcNow;
             var bySlug = new Dictionary<string, int>();   // the products by their "s", for the kit's bundles («packs»)
             var hours = new List<KeyValuePair<int, Dictionary<string, object>>>();   // a sample clinic: each doctor's "sched"

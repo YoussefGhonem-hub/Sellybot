@@ -99,7 +99,7 @@ END
             foreach (var k in HeroKeys) if (h.ContainsKey(k) && ShopJson.Write(ShopJson.At(mh, k)) != ShopJson.Write(ShopJson.At(lh, k))) oh[k] = mh[k];
             if (oh.Count > 0) b["hero"] = oh;
             if (raw.ContainsKey("color") && ShopJson.Str(m["color"]) != ShopJson.Str(ShopJson.At(live, "color"))) b["color"] = m["color"];
-            if (tpl.Length > 0 && tpl != ShopJson.Str(ShopJson.At(live, "template"))) { if (!ShopTemplates.IsOpen(c, tpl) || (string)m["template"] != tpl) throw new ShopException("tpl", "القالب ده مش متاح."); b["template"] = tpl; }
+            if (tpl.Length > 0 && tpl != ShopJson.Str(ShopJson.At(live, "template"))) { if (!ShopTemplates.IsOpen(c, tpl) || (string)m["template"] != tpl) throw new ShopException("tpl", "القالب ده مش متاح."); if (ShopTemplates.IsBuy(tpl) != ShopTemplates.IsBuy(ShopJson.Str(ShopJson.At(live, "template")))) throw new ShopException("tpl", "«وكالة» بيشتري من الزبون، فمينفعش تجرّبه قصاد قالب بيبيع."); b["template"] = tpl; }
             if (order.Count > 0 && ShopJson.Write(ShopJson.At(m, "sections")) != ShopJson.Write(ShopJson.At(ShopLook.Clean(live, sh.StoreId), "sections"))) b["order"] = order.Cast<object>().ToList();
             if (b.Count == 0) throw new ShopException("same", "شكل B لسه زي A بالظبط. غيّر حاجة واحدة على الأقل: الصورة أو العنوان أو اللون أو ترتيب الأجزاء أو القالب.");
             return b;

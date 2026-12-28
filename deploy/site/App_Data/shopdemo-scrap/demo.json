@@ -1,0 +1,519 @@
+{
+ "about": "«وكالة»'s sample store (demo-scrap.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"scrap\". A yard that BUYS: pr = what it pays per x.unit (kg, ton, pc, dev, m; wekala.meta.json extras), x.to = the most it pays, x.pn = a short word next to the price, pr 0 = «السعر بعد المعاينة» (let in because the draft is «وكالة» before the products go in). stock 0 = not buying it now. o + vp = a kind with its own price. Pictures: Wikimedia Commons CC0 / public-domain photos, each one's page in credits; no brands. Prices in EGP, for the sample only.",
+ "name": [
+  "وكالة الخير",
+  "Al Khair Yard"
+ ],
+ "template": "wekala",
+ "mode": "light",
+ "opts": {
+  "wekala.area": [
+   "القاهرة والجيزة",
+   "Cairo and Giza"
+  ],
+  "wekala.pickup": true,
+  "wekala.inspect": true,
+  "wekala.hours": [
+   "كل يوم من 9 الصبح لـ 9 بالليل ما عدا الجمعة",
+   "Every day 9 am to 9 pm, except Friday"
+  ]
+ },
+ "settings": {
+  "contact": {
+   "address": "المطرية، القاهرة",
+   "hours": "كل يوم من 9 الصبح لـ 9 بالليل ما عدا الجمعة"
+  }
+ },
+ "about_text": [
+  "«وكالة الخير» متجر تجريبي من Sellybot لمحلات الخردة واللي بيشتروا المستعمل، عشان تشوف شكل قالب «وكالة» قبل ما تختاره. الرسايل هنا مش بتتبعت لحد.",
+  "Al Khair Yard is a sample scrap and used-goods buyer by Sellybot, so you can see the Buyer template before you choose it. Nothing here is sent to anyone."
+ ],
+ "ann": [
+  "بنشتري بالكيلو والطن والقطعة | بنيجي نشيل من عندك | السعر النهائي بعد الوزن",
+  "We buy by the kilo, the ton or the piece | We come and pick it up | Final price after weighing"
+ ],
+ "slides": [
+  {
+   "im": "hyard",
+   "t": [
+    "عندك إيه تبيعه؟",
+    "Got something to sell?"
+   ],
+   "x": [
+    "نحاس وألومنيوم وحديد وكرتون وأجهزة وعفش قديم. أسعارنا مكتوبة قدامك: اختار، اكتب الكمية، وابعتها لنا على واتساب.",
+    "Copper, aluminium, iron, cardboard, old appliances and furniture. Our prices are right here: pick, type how much, and send it to us on WhatsApp."
+   ],
+   "b": [
+    "شوف أسعارنا",
+    "See our prices"
+   ],
+   "l": ""
+  }
+ ],
+ "cats": [
+  {
+   "k": "metals",
+   "im": "piron",
+   "n": [
+    "معادن",
+    "Metals"
+   ],
+   "d": [
+    "نحاس وألومنيوم وحديد وستانلس وكابلات، بالكيلو أو بالطن.",
+    "Copper, aluminium, iron, stainless and cables, by the kilo or the ton."
+   ]
+  },
+  {
+   "k": "paper",
+   "im": "pcardboard",
+   "n": [
+    "كرتون وبلاستيك",
+    "Cardboard & plastic"
+   ],
+   "d": [
+    "كرتون وورق وزجاجات بلاستيك، نضيفة وناشفة.",
+    "Cardboard, paper and plastic bottles, clean and dry."
+   ]
+  },
+  {
+   "k": "devices",
+   "im": "pac",
+   "n": [
+    "أجهزة",
+    "Appliances"
+   ],
+   "d": [
+    "تكييفات وتلاجات وغسالات وموبايلات قديمة، شغالة أو عطلانة.",
+    "Air conditioners, fridges, washers and old phones, working or not."
+   ]
+  },
+  {
+   "k": "furniture",
+   "im": "pfurniture",
+   "n": [
+    "عفش وخشب",
+    "Furniture & wood"
+   ],
+   "d": [
+    "كنب وأوض وبالتات خشب، بنشوفها الأول.",
+    "Sofas, bedrooms and wooden pallets; we see them first."
+   ]
+  }
+ ],
+ "products": [
+  {
+   "s": "copper",
+   "c": "metals",
+   "n": [
+    "نحاس أحمر",
+    "Red copper"
+   ],
+   "pr": 380,
+   "feat": true,
+   "im": [
+    "pcopper"
+   ],
+   "x": {
+    "unit": "kg",
+    "to": 430,
+    "pn": [
+     "حسب النضافة",
+     "Depends on how clean"
+    ]
+   },
+   "d": [
+    "سلك نحاس ومواسير ولفايف موتورات. النحاس النضيف من غير عزل ولا لحام بياخد أعلى سعر.",
+    "Copper wire, pipes and motor windings. Clean copper, without insulation or solder, gets the top price."
+   ],
+   "age": 1
+  },
+  {
+   "s": "brass",
+   "c": "metals",
+   "n": [
+    "نحاس أصفر",
+    "Brass"
+   ],
+   "pr": 240,
+   "feat": true,
+   "im": [
+    "pbrass"
+   ],
+   "x": {
+    "unit": "kg",
+    "to": 270
+   },
+   "d": [
+    "حنفيات ومحابس وأكر وقطع نحاس أصفر. شيل الحديد والبلاستيك اللي فيها لو تقدر.",
+    "Taps, valves, door knobs and brass parts. Take off any iron or plastic if you can."
+   ],
+   "age": 2
+  },
+  {
+   "s": "aluminium",
+   "c": "metals",
+   "n": [
+    "ألومنيوم",
+    "Aluminium"
+   ],
+   "pr": 55,
+   "feat": true,
+   "im": [
+    "paluminium"
+   ],
+   "o": [
+    {
+     "n": [
+      "النوع",
+      "Kind"
+     ],
+     "v": [
+      [
+       "كانز",
+       "Cans"
+      ],
+      [
+       "شبابيك وقطاعات",
+       "Window frames"
+      ],
+      [
+       "حلل وأواني",
+       "Pots and pans"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    55,
+    78,
+    70
+   ],
+   "x": {
+    "unit": "kg"
+   },
+   "d": [
+    "كانز المشروبات، وقطاعات الشبابيك والأبواب، والحلل والأواني القديمة. كل نوع ليه سعره.",
+    "Drink cans, window and door frames, and old pots and pans. Each kind has its own price."
+   ],
+   "age": 3
+  },
+  {
+   "s": "iron",
+   "c": "metals",
+   "n": [
+    "حديد خردة",
+    "Scrap iron"
+   ],
+   "pr": 19000,
+   "im": [
+    "piron"
+   ],
+   "x": {
+    "unit": "ton",
+    "to": 21000,
+    "pn": [
+     "تقيل أو خفيف",
+     "Heavy or light"
+    ]
+   },
+   "d": [
+    "حديد تسليح وزوايا وصاج وقطع مكن. الحديد التقيل سعره أعلى من الخفيف.",
+    "Rebar, angles, sheet and machine parts. Heavy iron pays more than light."
+   ],
+   "age": 4
+  },
+  {
+   "s": "stainless",
+   "c": "metals",
+   "n": [
+    "ستانلس ستيل",
+    "Stainless steel"
+   ],
+   "pr": 48,
+   "im": [
+    "pstainless"
+   ],
+   "x": {
+    "unit": "kg"
+   },
+   "d": [
+    "أحواض مطبخ وحلل وترابيزات ستانلس.",
+    "Kitchen sinks, pots and stainless tables."
+   ],
+   "age": 6
+  },
+  {
+   "s": "cables",
+   "c": "metals",
+   "n": [
+    "كابلات كهربا",
+    "Electric cables"
+   ],
+   "pr": 120,
+   "im": [
+    "pcables"
+   ],
+   "x": {
+    "unit": "kg",
+    "to": 210,
+    "pn": [
+     "حسب نسبة النحاس",
+     "By how much copper is inside"
+    ]
+   },
+   "d": [
+    "كابلات بالعزل. السعر على حسب سمك النحاس اللي جوه.",
+    "Cables with their insulation. The price goes with how thick the copper inside is."
+   ],
+   "age": 5
+  },
+  {
+   "s": "cardboard",
+   "c": "paper",
+   "n": [
+    "كرتون",
+    "Cardboard"
+   ],
+   "pr": 6,
+   "feat": true,
+   "im": [
+    "pcardboard"
+   ],
+   "x": {
+    "unit": "kg"
+   },
+   "d": [
+    "كراتين المحلات والبيوت، مطبّقة وناشفة.",
+    "Boxes from shops and homes, folded and dry."
+   ],
+   "age": 2
+  },
+  {
+   "s": "paper",
+   "c": "paper",
+   "n": [
+    "ورق وجرايد قديمة",
+    "Old paper & newspapers"
+   ],
+   "pr": 5,
+   "im": [
+    "ppaper"
+   ],
+   "x": {
+    "unit": "kg"
+   },
+   "d": [
+    "جرايد وكتب وكراريس قديمة وورق مكاتب.",
+    "Newspapers, old books, notebooks and office paper."
+   ],
+   "age": 8
+  },
+  {
+   "s": "plastic",
+   "c": "paper",
+   "n": [
+    "زجاجات بلاستيك",
+    "Plastic bottles"
+   ],
+   "pr": 14,
+   "im": [
+    "pplastic"
+   ],
+   "x": {
+    "unit": "kg"
+   },
+   "d": [
+    "زجاجات مية وعصير فاضية. لو مكبوسة يبقى أحسن.",
+    "Empty water and juice bottles. Better if they are crushed."
+   ],
+   "age": 7
+  },
+  {
+   "s": "battery",
+   "c": "devices",
+   "n": [
+    "بطاريات عربيات",
+    "Car batteries"
+   ],
+   "pr": 450,
+   "im": [
+    "pbattery"
+   ],
+   "x": {
+    "unit": "pc",
+    "to": 900,
+    "pn": [
+     "حسب الحجم",
+     "By size"
+    ]
+   },
+   "d": [
+    "بطاريات عربيات وموتوسيكلات قديمة، حتى لو فاضية.",
+    "Old car and motorbike batteries, even if they are flat."
+   ],
+   "age": 9
+  },
+  {
+   "s": "ac",
+   "c": "devices",
+   "n": [
+    "تكييفات مستعملة",
+    "Used air conditioners"
+   ],
+   "pr": 1500,
+   "feat": true,
+   "im": [
+    "pac"
+   ],
+   "x": {
+    "unit": "dev",
+    "to": 10000,
+    "pn": [
+     "شغال أو عطلان",
+     "Working or not"
+    ]
+   },
+   "d": [
+    "تكييفات اسبليت وشباك، شغالة أو عطلانة. السعر على حسب القدرة والحالة.",
+    "Split and window units, working or not. The price goes with the size and the condition."
+   ],
+   "age": 1
+  },
+  {
+   "s": "fridge",
+   "c": "devices",
+   "n": [
+    "تلاجات وغسالات قديمة",
+    "Old fridges & washers"
+   ],
+   "pr": 400,
+   "im": [
+    "pfridge"
+   ],
+   "x": {
+    "unit": "dev",
+    "to": 3000
+   },
+   "d": [
+    "تلاجات وديب فريزر وغسالات، شغالة أو عطلانة.",
+    "Fridges, freezers and washing machines, working or not."
+   ],
+   "age": 3
+  },
+  {
+   "s": "phones",
+   "c": "devices",
+   "n": [
+    "موبايلات قديمة",
+    "Old mobile phones"
+   ],
+   "pr": 0,
+   "im": [
+    "pphones"
+   ],
+   "x": {
+    "unit": "dev",
+    "pn": [
+     "حسب الموديل والحالة",
+     "By model and condition"
+    ]
+   },
+   "d": [
+    "موبايلات وتابلت قديمة أو مكسورة. ابعت الموديل وحالته.",
+    "Old or broken phones and tablets. Send the model and its condition."
+   ],
+   "age": 2
+  },
+  {
+   "s": "boards",
+   "c": "devices",
+   "n": [
+    "بوردات إلكترونيات",
+    "Circuit boards"
+   ],
+   "pr": 90,
+   "im": [
+    "pboards"
+   ],
+   "x": {
+    "unit": "kg",
+    "to": 260,
+    "pn": [
+     "حسب النوع",
+     "By kind"
+    ]
+   },
+   "d": [
+    "بوردات كمبيوتر وريسيفرات وأجهزة قديمة.",
+    "Boards from computers, receivers and old devices."
+   ],
+   "age": 10
+  },
+  {
+   "s": "furniture",
+   "c": "furniture",
+   "n": [
+    "عفش مستعمل",
+    "Used furniture"
+   ],
+   "pr": 0,
+   "feat": true,
+   "im": [
+    "pfurniture"
+   ],
+   "x": {
+    "unit": "pc",
+    "pn": [
+     "كنب وأوض ودواليب",
+     "Sofas, bedrooms, wardrobes"
+    ]
+   },
+   "d": [
+    "أوض نوم وسفرة وكنب ودواليب. ابعت صورتها ونيجي نعاينها.",
+    "Bedrooms, dining sets, sofas and wardrobes. Send a picture and we come to see it."
+   ],
+   "age": 4
+  },
+  {
+   "s": "pallets",
+   "c": "furniture",
+   "n": [
+    "بالتات خشب",
+    "Wooden pallets"
+   ],
+   "pr": 60,
+   "im": [
+    "ppallets"
+   ],
+   "stock": 0,
+   "x": {
+    "unit": "pc"
+   },
+   "d": [
+    "بالتات خشب سليمة.",
+    "Wooden pallets in one piece."
+   ],
+   "age": 12
+  }
+ ],
+ "credits": {
+  "pcopper": "pdm https://commons.wikimedia.org/wiki/File:100_1871.jpg",
+  "pbrass": "cc0 https://commons.wikimedia.org/wiki/File:Gemischte_Schrauben-Kleinteile.jpg",
+  "paluminium": "cc0 https://commons.wikimedia.org/wiki/File:Compressed_aluminium_cans.jpg",
+  "piron": "cc0 https://commons.wikimedia.org/wiki/File:Metal_scrap_yard_on_Daikoku_Pier_3.jpg",
+  "pstainless": "cc0 https://commons.wikimedia.org/wiki/File:Stainless_kitchen_container_with_cover.jpg",
+  "pcables": "cc0 https://commons.wikimedia.org/wiki/File:Old_Soviet_wire_of_the_1960s.jpg",
+  "pcardboard": "cc0 https://commons.wikimedia.org/wiki/File:Paper_recycling_facility_in_Ebisunishi_2.jpg",
+  "ppaper": "pdm https://commons.wikimedia.org/wiki/File:Paper_recycling_in_Ponte_a_Serraglio.JPG",
+  "pplastic": "cc0 https://commons.wikimedia.org/wiki/File:Bottle_of_Water.jpg",
+  "pbattery": "cc0 https://commons.wikimedia.org/wiki/File:Pallet_of_scrap_lead-acid_automotive_batteries_(right_side).jpg",
+  "pac": "cc0 https://commons.wikimedia.org/wiki/File:Air_conditionning_unit_being_thrown_out_during_building_renovation.jpg",
+  "pfridge": "cc0 https://commons.wikimedia.org/wiki/File:Ge%C3%ABmailleerde_elektrische_koelkast_van_het_merk_MW-Deluxe_-_INDUS_V08111.jpg",
+  "pboards": "pdm https://commons.wikimedia.org/wiki/File:Alps_MCM-106_Mac_PCB.jpg",
+  "pfurniture": "cc0 https://commons.wikimedia.org/wiki/File:Ameublement_van_padoekhout,_versierd_met_ingegrifte_patronen_en_ingelegd_met_een_tropische_houtsoort,_BK-2008-121.jpg",
+  "ppallets": "cc0 https://commons.wikimedia.org/wiki/File:Back_room_seating_and_brewing_area_at_Port_City_Brewing_Company_6.jpg",
+  "hyard": "cc0 https://commons.wikimedia.org/wiki/File:Metal_scrap_in_Aomi.jpg",
+  "hmyard": "cc0 https://commons.wikimedia.org/wiki/File:Metal_scrap_in_Aomi.jpg",
+  "pphones": "pdm https://commons.wikimedia.org/wiki/File:Nokia_e71_apart_front.JPG"
+ }
+}

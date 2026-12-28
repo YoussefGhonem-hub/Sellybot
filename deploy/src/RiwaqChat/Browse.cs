@@ -203,7 +203,7 @@ ORDER BY v.LastAt", "@u", Usual, "@h", LeftHours, "@o", OldDays))
             Shop sh = null;
             if (d.Src == Shop)
             {
-                sh = Shops.ByStore(c, s.Id); if (sh == null) return;
+                sh = Shops.ByStore(c, s.Id); if (sh == null || ShopTemplates.Buys(sh.Look(false))) return;   // «وكالة»: the store buys, nothing to sell him
                 ShopData data; if (!datas.TryGetValue(s.Id, out data)) datas[s.Id] = data = ShopCache.Get(c, sh);
                 int pid; ShopProd p;
                 if (data == null || !int.TryParse(d.Pkey, out pid) || !data.ById.TryGetValue(pid, out p) || !p.Shown) return;   // not there any more

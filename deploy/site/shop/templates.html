@@ -79,14 +79,14 @@ document.getElementById("cnt").textContent=T.length>2?ar(T.length)+(T.length<=10
 var ic='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>';
 document.getElementById("g").innerHTML=T.map(function(t){
   var pal=(t.look||[]).map(function(c){return '<i style="background:'+esc(c)+'"></i>'}).join("");
-  return '<li class="c" data-c="'+esc((t.cats||[]).join(" "))+'">'+(t.cat?'<span class="tag">للعرض والاستفسار</span>':'')+
+  return '<li class="c" data-c="'+esc((t.cats||[]).join(" "))+'">'+(t.cat?'<span class="tag">للعرض والاستفسار</span>':t.buy?'<span class="tag">بيشتري من الزبون</span>':'')+
     '<div class="im"><img src="/_s/t/'+esc(t.id)+'.webp" alt="" loading="lazy" width="390" height="488"></div>'+(pal?'<div class="pal" aria-hidden="true">'+pal+'</div>':'')+
     '<div class="bd"><h2><a href="'+esc(url(t))+'" target="_blank" rel="noopener">'+esc(t.n)+'</a></h2>'+(t["for"]?'<span class="for">'+esc(t["for"])+'</span>':'')+(t.about?'<p class="ab">'+esc(t.about)+'</p>':'')+
     '<div class="ft"><span class="go" aria-hidden="true">شوفه شغال</span><button type="button" class="cp" data-u="'+esc(url(t))+'" data-n="'+esc(t.n)+'" aria-label="انسخ لينك قالب '+esc(t.n)+'">'+ic+'انسخ اللينك</button></div></div></li>';
 }).join("");
 /* Tabs by kind of shop: the keys are each template's meta.json "cats" (ShopTemplates.Card.Cats); a tab shows only when an open template is in it.
    ?c=food opens on that tab, so a link for one kind of shop can be sent. */
-var CATS=[["any","لأي متجر"],["fashion","لبس وإكسسوارات"],["food","أكل ومشروبات"],["home","بيت وديكور"],["beauty","جمال وعناية"],["clinic","العيادات"],["tech","إلكترونيات"],["kids","أطفال وحيوانات أليفة"],["gifts","هدايا وشغل يدوي"],["agri","زراعة ونباتات"],["learn","كورسات"],["b2b","جملة"],["travel","رحلات وإيفنتات"]];
+var CATS=[["any","لأي متجر"],["fashion","لبس وإكسسوارات"],["food","أكل ومشروبات"],["home","بيت وديكور"],["beauty","جمال وعناية"],["clinic","العيادات"],["tech","إلكترونيات"],["kids","أطفال وحيوانات أليفة"],["gifts","هدايا وشغل يدوي"],["agri","زراعة ونباتات"],["learn","كورسات"],["b2b","جملة"],["travel","رحلات وإيفنتات"],["buy","خردة ومستعمل"]];
 var has=function(t,k){return (t.cats||[]).indexOf(k)>=0};
 var tabs=[["","الكل",T.length]].concat(CATS.map(function(c){return [c[0],c[1],T.filter(function(t){return has(t,c[0])}).length]}).filter(function(c){return c[2]>0}));
 var tl=document.getElementById("tl"),items=document.querySelectorAll("#g .c");

@@ -66,6 +66,18 @@ namespace RiwaqChat
                 tool.Prompt = "\n- لو المريض طلب يكلّم حد من العيادة، أو عنده شكوى، أو سأل سؤال محتاج الدكتور أو مش موجود في بيانات العيادة: " +
                     (web ? "اطلب رقم موبايله (واتساب) لو ماقالوش، وبعدين " : "") + "استخدم أداة " + ToolName + " عشان العيادة تكلّمه. ماتوعدش بميعاد ولا بحاجة مش في إيدك.";
             }
+            else if (ShopTemplates.IsBuyStore(s.Id))   // «وكالة»: someone who has something to sell, not a customer with an order
+            {
+                props["reason"] = JsonSerializer.SerializeToElement(new { type = "string", description = "السبب في كلمتين، مثلًا: عايز يبيع، عايز معاينة، سؤال عن سعر، شكوى." });
+                props["summary"] = JsonSerializer.SerializeToElement(new { type = "string", description = "الزبون عنده إيه عايز يبيعه بالظبط، والكمية تقريبًا بوحدتها، ومنطقته، وأي تفاصيل قالها (الحالة، النوع، إمتى يناسبه)." });
+                tool.Def = new Tool
+                {
+                    Name = ToolName, Description = "ينبّه صاحب المحل على الواتساب إن الزبون ده عنده حاجة عايز يبيعها أو محتاج يكلّمه، ومعاه اللي عنده وكميته ومنطقته" + (web ? " ورقمه" : "") + ".",
+                    InputSchema = new InputSchema { Properties = props, Required = required },
+                };
+                tool.Prompt = "\n- لو الزبون عايز يبيع حاجة وقالك هي إيه وكميتها تقريبًا ومنطقته، أو طلب معاينة أو نقل، أو عايز يكلّم حد، أو عنده شكوى: " +
+                    (web ? "اطلب رقم موبايله (واتساب) لو ماقالوش، وبعدين " : "") + "استخدم أداة " + ToolName + " عشان صاحب المحل يكلّمه بنفسه. ماتوعدش بسعر نهائي ولا بميعاد.";
+            }
             return tool;
         }
 

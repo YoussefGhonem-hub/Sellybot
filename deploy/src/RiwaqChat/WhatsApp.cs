@@ -1124,7 +1124,7 @@ SELECT CASE WHEN (@here = 1 AND (@first = 1 OR @same >= 1)) OR @same >= 2 THEN 1
                     ownStore = ShopBot.For(c, s) != null;
                     if (custPhone != null && !ownStore && Restock.On(c, s)) extra.Add(Restock.Tool(s, custPhone));
                     if (Handoff.On(c, s)) extra.Add(Handoff.Tool(s, "wa", chatKey, line));
-                    if (s.Slug != SiteBot.Slug && !ShopBooking.IsClinicStore(s.Id)) extra.Add(OrderDelay.Tool(s, "wa", chatKey, line));   // «الأوردر اتأخر ليه؟»: the store is told at once
+                    if (s.Slug != SiteBot.Slug && !ShopBooking.IsClinicStore(s.Id) && !ShopTemplates.IsBuyStore(s.Id)) extra.Add(OrderDelay.Tool(s, "wa", chatKey, line));   // «الأوردر اتأخر ليه؟»: the store is told at once
                     if (WaChat.Digits(chatKey) != null && Serials.On(c, s)) extra.Add(Serials.Tool(s, "wa", chatKey, line));   // «🔢 السيريالات والضمان»: only for a store that keeps serials
                     if (s.Slug == SiteBot.Slug) extra.Add(WaSignup.Tool(s, chatKey, line));   // «اعملي حساب»: the questions come from WaSignup, not the assistant
                     if (s.Slug == SiteBot.Slug) extra.Add(OwnerFiles.Tool(s, chatKey, chat, line));   // «متجري»'s ready Excel, sent as a file

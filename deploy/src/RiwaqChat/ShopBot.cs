@@ -46,6 +46,7 @@ namespace RiwaqChat
             {
                 ShopData d; using (var c = Db.Open()) d = x.Data ?? ShopCache.Get(c, x.Row); if (d == null) return new string[0];
                 if (ShopBooking.IsClinicLook(x.Look)) return new[] { "عايز أحجز كشف", "مواعيد الدكاترة إيه؟", "الكشف بكام؟", "العيادة فين؟" };
+                if (ShopTemplates.Buys(x.Look)) return d.Cats.Where(k => !k.ParentId.HasValue && d.CatShown(k)).Take(2).Select(k => "بتشتروا " + k.Name + " بكام؟").Concat(new[] { "بتشتروا إيه؟", "عندي حاجة عايز أبيعها", "ممكن تيجوا تاخدوها من عندي؟" }).Take(5).ToArray();
                 return d.Cats.Where(k => !k.ParentId.HasValue && d.CatShown(k)).Take(3).Select(k => "عندكم إيه في " + k.Name + "؟").Concat(ShopTemplates.Catalog(x.Look) != null ? new[] { "إزاي أستفسر عن قطعة؟" } : new[] { "فيه عروض دلوقتي؟", "طلبي فين؟" }).Take(5).ToArray();
             }
             catch (Exception ex) { Log.Error(ex); return new string[0]; }
@@ -53,6 +54,7 @@ namespace RiwaqChat
         public static string Prompt(SqlConnection c, StoreInfo s, Shop sh, ShopData d, string phone)
         {
             if (ShopBooking.IsClinicLook(sh.Look(sh.LiveJson == null))) return ShopBooking.BotPrompt(c, s, sh, d, phone);
+            if (ShopTemplates.Buys(sh.Look(sh.LiveJson == null))) return BuyPrompt(c, s, sh, d);
             var now = DateTime.UtcNow; var set = sh.Settings; var sb = new StringBuilder();
             sb.Append("\n\nالمتجر الإلكتروني: ").Append(sh.Name).Append("، ولينكه ").Append(sh.Url).Append("\n");
             var main = d.Cats.Where(k => !k.ParentId.HasValue && d.CatShown(k)).Take(25).ToList();
@@ -93,6 +95,38 @@ namespace RiwaqChat
             return sb.ToString();
         }
 
+        // «وكالة» (ShopTemplates.Buys): the store BUYS from the customer. Its prices are what it pays, from that much per unit; the final price
+        // is the merchant's, after weighing or seeing it. No order, no cart, no payment, no delivery fee: what the customer has, how much,
+        // where, and a phone, then the merchant (WhatsApp from the item's page, or «خدمة الزباين»).
+        static string BuyPrompt(SqlConnection c, StoreInfo s, Shop sh, ShopData d)
+        {
+            var look = sh.Look(sh.LiveJson == null); var sb = new StringBuilder();
+            sb.Append("\n\nالمتجر الإلكتروني: ").Append(sh.Name).Append("، ولينكه ").Append(sh.Url).Append("\n");
+            var main = d.Cats.Where(k => !k.ParentId.HasValue && d.CatShown(k)).Take(25).ToList();
+            if (main.Count > 0) sb.Append("الأقسام: ").Append(string.Join("، ", main.Select(k => k.Name + (k.Kids.Any(d.CatShown) ? " (" + string.Join("، ", k.Kids.Where(d.CatShown).Take(8).Select(x => x.Name)) + ")" : "")))).Append("\n");
+            sb.Append("عدد الحاجات اللي المحل بيشتريها في المتجر: ").Append(d.Shown.Count()).Append("\n");
+            sb.Append(BotFacts.Rules(BotFacts.For(ShopJson.Str(ShopJson.At(look, "template"), 20))));   // the template's own rules (meta "assist", BotFacts.cs)
+            var branches = ShopPrice.Branches(sh);
+            if (branches.Count > 0) sb.Append("أماكن المحل: ").Append(string.Join("، ", branches.Take(8).Select(b => ShopJson.Str(ShopJson.At(b, "n")) + " (" + ShopJson.Str(ShopJson.At(b, "ad")) + (ShopJson.Str(ShopJson.At(b, "hours")).Length > 0 ? "، " + ShopJson.Str(ShopJson.At(b, "hours")) : "") + ")"))).Append(".\n");
+            if (ShopPrice.Vacation(d, DateTime.UtcNow)) sb.Append("المحل واخد إجازة دلوقتي: الزبون يقدر يبعت اللي عنده وكميته، وصاحب المحل هيرد عليه بعد الإجازة.\n");
+            sb.Append(ShopAds.BotLine(c, sh));
+            sb.Append("المتجر ده بيشتري من الزباين، مش بيبيع لهم: الزبون هو اللي عنده حاجة عايز يبيعها (خردة، معادن، كرتون، بلاستيك، أجهزة أو عفش مستعمل...)، وصاحب المحل هو اللي بيشتري ويدفع.\n");
+            foreach (var n in ShopTemplates.BuyNotes(look)) sb.Append(n).Append("\n");
+            sb.Append("إزاي ترد:\n")
+              .Append("- الحاجات اللي المحل بيشتريها وأسعارها من أداة ").Append(TProducts).Append(" بس. استخدمها قبل أي رد عن سعر أو نوع، حتى لو رديت قبل كده، لأن الأسعار بتتغيّر.\n")
+              .Append("- السعر اللي في الأداة هو اللي المحل بيدفعه للزبون، وبيبدأ من الرقم ده للوحدة المكتوبة جنبه (الكيلو، الطن، القطعة، الجهاز، المتر). «لحد» هو أعلى سعر ممكن. «السعر بعد المعاينة» يعني مفيش رقم: ماتقولش أي رقم ليه.\n")
+              .Append("- أي سعر مكتوب في نصوص بيانات المتجر (حتى «تصحيحات صاحب المتجر») ممكن يكون قديم: لو الأداة قالت غيره، قول اللي في الأداة بس.\n")
+              .Append("- السعر النهائي بيحدده صاحب المحل بعد الوزن والمعاينة (حسب النوع والنضافة والحالة). ماتوعدش بسعر نهائي، وماتضربش الكمية في السعر وتقول «هتاخد كذا». لو سأل «هاخد كام؟» قوله سعر الوحدة من الأداة، وإن الحساب النهائي بعد الوزن.\n")
+              .Append("- ماتحددش ميعاد نقل ولا وصول ولا معاينة، وماتوعدش بحاجة صاحب المحل ماكتبهاش فوق.\n")
+              .Append("- لو الزبون عايز يبيع: اعرف منه عنده إيه بالظبط، والكمية تقريبًا بوحدتها، ومنطقته، ورقم موبايله، سؤال سؤال من غير ضغط. وبعدين قوله يدوس «ابعت الكمية» في صفحة الحاجة على المتجر وهي تتبعت لواتساب المحل، أو ابعتله طريقة التواصل من أداة ").Append(TInfo).Append("، أو وصّله لصاحب المحل زي ما مكتوب في «خدمة الزباين».\n")
+              .Append("- مفيش هنا طلب شراء ولا سلة ولا دفع ولا شحن ولا توصيل ولا مصاريف توصيل ولا استرجاع ولا عروض أو أكواد خصم: ماتاخدش طلب، وماتقولش أي حاجة من دول.\n")
+              .Append("- لما تتكلم عن حاجة ابعت لينكها زي ما الأداة رجّعته، عشان الزبون يشوف السعر ويبعت الكمية من صفحتها.\n")
+              .Append("- «تفاصيل المنتج» اللي الأداة بترجّعها صاحب المحل كاتبها بنفسه: رد منها. لو حاجة مش مكتوبة فيها ولا في الوصف قول إنك مش متأكد، وماتكمّلهاش من عندك.\n")
+              .Append("- لو الزبون عنده حاجة مش في الأداة، ماتقولش «مابنشتريش»: قوله يبعت صورتها ووصفها وكميتها لصاحب المحل يشوفها ويرد عليه.\n")
+              .Append("- لو مالقيتش الإجابة قول إنك مش متأكد، ووصّله للمحل زي ما مكتوب في «خدمة الزباين». الأدوات حاجة داخلية، ماتتكلمش عنها.");
+            return sb.ToString();
+        }
+
         // what the customer is looking at in the store (ids only come from the page; everything said about them is read here)
         public static string PageNote(ShopData d, Dictionary<string, object> page)
         {
@@ -126,16 +160,31 @@ namespace RiwaqChat
                     return d == null ? "المتجر مقفول دلوقتي." : f(c, s, sh, d);
                 }
             };
+            bool buy = false;
             using (var c = Db.Open())   // a clinic: its doctors and bookings instead of products and orders
             {
                 var s = Db.StoreById(c, storeId); var sh = For(c, s, preview);
                 if (sh != null && ShopBooking.IsClinicLook(sh.Look(preview || sh.LiveJson == null)))
                     return ShopBooking.BotTools(storeId, phone, ip, preview, ip != null && ip.Length > 3 && ip[2] == ':' ? ip.Substring(0, 2) : "chat");
+                buy = sh != null && ShopTemplates.Buys(sh.Look(preview || sh.LiveJson == null));   // «وكالة»: what it buys and its places only
             }
             var list = new List<ChatHandler.ExtraTool>();
             list.Add(new ChatHandler.ExtraTool
             {
-                Def = new Tool
+                Def = buy ? new Tool
+                {
+                    Name = TProducts,
+                    Description = "الحاجات اللي المحل بيشتريها من الزباين، من الداتابيز دلوقتي: يدوّر بالاسم أو الوصف أو القسم، ويرجّع سعر الشراء اللي المحل بيدفعه (من كام للوحدة، ولحد كام لو مكتوب، أو «السعر بعد المعاينة») واللينك. وبرقم الحاجة يرجّع وصفها وتفاصيلها.",
+                    InputSchema = new InputSchema
+                    {
+                        Properties = new Dictionary<string, JsonElement>
+                        {
+                            ["query"] = J(new { type = "string", description = "كلمات البحث: اسم الحاجة أو نوعها (زي نحاس، حديد، كرتون، تكييف). سيبها فاضية لو بتعرض قسم كامل." }),
+                            ["id"] = J(new { type = "integer", description = "رقم الحاجة، لو معروف، عشان كل تفاصيلها." }),
+                            ["category"] = J(new { type = "string", description = "اسم القسم لو الزبون سأل عن قسم." }),
+                        }, Required = new List<string>()
+                    }
+                } : new Tool
                 {
                     Name = TProducts,
                     Description = "منتجات المتجر من الداتابيز دلوقتي: يدوّر بالاسم أو الوصف أو القسم أو السعر، ويرجّع السعر الحالي والسعر قبل الخصم والمقاسات والألوان المتاحة واللي خلصت والكمية القليلة واللينك. وبرقم منتج يرجّع كل تفاصيله ومواصفاته وتفاصيل المنتج اللي في خانات القالب (زي العيار والوزن، المادة الفعالة، المحاصيل، البرنامج يوم بيوم) ودليل مقاساته.",
@@ -152,12 +201,17 @@ namespace RiwaqChat
                         }, Required = new List<string>()
                     }
                 },
-                Run = tu => Task.FromResult(with((c, s, sh, d) => { hide = ShopTemplates.HidesPrices(sh.Look(false)); try { return Products(d, Arg(tu, "query"), (int)Num(tu, "id"), Arg(tu, "category"), Num(tu, "max_price"), Flag(tu, "on_sale"), Arg(tu, "sort")); } finally { hide = null; } })),
+                Run = tu => Task.FromResult(with((c, s, sh, d) => { var lk = sh.Look(preview || sh.LiveJson == null); hide = ShopTemplates.HidesPrices(sh.Look(false)); buying = ShopTemplates.Buys(lk); try { return Products(d, Arg(tu, "query"), (int)Num(tu, "id"), Arg(tu, "category"), Num(tu, "max_price"), Flag(tu, "on_sale"), Arg(tu, "sort")); } finally { hide = null; buying = null; } })),
                 Prompt = null
             });
             list.Add(new ChatHandler.ExtraTool
             {
-                Def = new Tool
+                Def = buy ? new Tool
+                {
+                    Name = TInfo,
+                    Description = "معلومات المحل من الداتابيز دلوقتي: بيشتري فين وبييجي ينقل ولا لأ ومواعيده، الأقسام، الصفحات، وطرق التواصل (واتساب وتليفون والعنوان).",
+                    InputSchema = new InputSchema { Properties = new Dictionary<string, JsonElement> { ["topic"] = J(new { type = "string", @enum = new[] { "contact", "categories", "pages", "pickup" } }) }, Required = new List<string> { "topic" } }
+                } : new Tool
                 {
                     Name = TInfo,
                     Description = "معلومات المتجر من الداتابيز دلوقتي: الشحن (سعره ومدته لمحافظة أو مدينة)، العروض والأكواد الشغالة، الأقسام، الاسترجاع والصفحات، وطرق التواصل.",
@@ -166,6 +220,7 @@ namespace RiwaqChat
                 Run = tu => Task.FromResult(with((c, s, sh, d) => Info(c, sh, d, Arg(tu, "topic"), Arg(tu, "place")))),
                 Prompt = null
             });
+            if (buy) return list;   // «وكالة»: no order, no order by chat, no gift card, no product pictures to send
             list.Add(new ChatHandler.ExtraTool
             {
                 Def = new Tool
@@ -196,8 +251,20 @@ namespace RiwaqChat
         // «معرض» with the prices hidden: none to the assistant. The tools set it from the store row they just read (the cached data may be older)
         [ThreadStatic] static bool? hide;
         static bool NoPr(ShopData d) { return hide ?? (d.Row != null && ShopTemplates.HidesPrices(d.Row.Look(false))); }
+        // «وكالة»: the prices are what the store pays (ShopTemplates.BuyText), and nothing is sold, on sale or running out
+        [ThreadStatic] static bool? buying;
+        static bool Buy(ShopData d) { return buying ?? (d.Row != null && ShopTemplates.Buys(d.Row.Look(d.Row.LiveJson == null))); }
+        static string BuyLine(ShopData d, ShopProd p)
+        {
+            var sb = new StringBuilder("- [").Append(p.Id).Append("] ").Append(p.Name).Append(": ").Append(ShopTemplates.BuyText(p));
+            if (p.Options.Count > 0 && p.Vars.Count(v => v.Active) > 1) sb.Append(" (الأنواع: ").Append(string.Join("، ", p.Vars.Where(v => v.Active).Take(10).Select(v => v.Label + " " + (p.PriceOf(v) > 0 ? "من " + ShopOrders.Money(p.PriceOf(v)) : "بعد المعاينة")))).Append(")");
+            var facts = BotFacts.Short(BotFacts.For(d.Row), ShopJson.Obj(p.ExtraJson)); if (facts.Length > 0) sb.Append("، ").Append(facts);
+            if (!p.Available) sb.Append("، المحل مش بيشتريه دلوقتي");
+            return sb.Append("، اللينك: ").Append(d.Row.Url).Append("/p/").Append(p.Slug).ToString();
+        }
         static string Line(ShopData d, ShopProd p, DateTime now)
         {
+            if (Buy(d)) return BuyLine(d, p);
             bool noPr = NoPr(d);
             decimal? old; ShopOffer of; var sb = new StringBuilder(); decimal lo = decimal.MaxValue, hi = 0, strike = 0; string offer = null;
             foreach (var v in p.Vars.Where(x => x.Active)) { var u = ShopPrice.Unit(d, p, v, now, out old, out of); if (u < lo) { lo = u; strike = old ?? 0; offer = of == null ? null : of.Name; } if (u > hi) hi = u; }
@@ -217,7 +284,7 @@ namespace RiwaqChat
             var now = DateTime.UtcNow; ShopProd one;
             var m = Regex.Match(query ?? "", @"/p/([a-z0-9-]+)"); if (m.Success && d.BySlug.TryGetValue(m.Groups[1].Value, out one)) id = one.Id;
             if (id > 0) return d.ById.TryGetValue(id, out one) && one.Shown ? Detail(d, one, now) : "مفيش منتج بالرقم ده.";
-            if (NoPr(d)) { max = 0; sale = false; if (sort == "cheap") sort = ""; }   // no prices: no «under 500» or «on sale» either
+            if (NoPr(d) || Buy(d)) { max = 0; sale = false; if (sort == "cheap") sort = ""; }   // no prices (or what the store pays): no «under 500» or «on sale» either
             HashSet<int> cats = null; string catName = null;
             if (!string.IsNullOrWhiteSpace(category))
             {
@@ -230,6 +297,7 @@ namespace RiwaqChat
             if (max > 0) { var under = list.Where(p => p.Vars.Any(v => { decimal? o; ShopOffer of; return v.Active && ShopPrice.Unit(d, p, v, now, out o, out of) <= max; })).ToList(); if (under.Count > 0) list = under; else near = list.Count > 0; }
             if (sale) list = list.Where(p => p.Vars.Any(v => { decimal? o; ShopOffer of; ShopPrice.Unit(d, p, v, now, out o, out of); return o.HasValue; })).ToList();
             if (sort == "cheap") list = list.OrderBy(p => p.Price).ToList(); else if (sort == "best") list = list.OrderByDescending(p => p.Sold).ToList(); else if (sort == "new") list = list.OrderByDescending(p => p.CreatedAt).ToList();
+            if (list.Count == 0 && Buy(d)) return "الحاجة دي مش مكتوبة في المتجر. ماتقولش إن المحل مابيشتريهاش: قول للزبون يبعت صورتها ووصفها وكميتها لصاحب المحل يشوفها ويرد عليه." + (d.Cats.Any(d.CatShown) ? " الأقسام اللي المحل بيشتري منها: " + string.Join("، ", d.Cats.Where(k => !k.ParentId.HasValue && d.CatShown(k)).Take(15).Select(k => k.Name)) + "." : "");
             if (list.Count == 0) return "مفيش منتجات مطابقة في المتجر." + (d.Cats.Any(d.CatShown) ? " الأقسام الموجودة: " + string.Join("، ", d.Cats.Where(k => !k.ParentId.HasValue && d.CatShown(k)).Take(15).Select(k => k.Name)) + "." : "");
             var sb = new StringBuilder(); if (catName != null) sb.Append("قسم ").Append(catName).Append(" (").Append(list.Count).Append(" منتج):\n"); if (near) sb.Append("مفيش حاجة في حدود ").Append(ShopOrders.Money(max)).Append("، ودي الأقرب:\n");
             foreach (var p in list.Take(8)) sb.Append(Line(d, p, now)).Append("\n");
@@ -241,6 +309,14 @@ namespace RiwaqChat
         {
             var sb = new StringBuilder(Line(d, p, now)).Append("\n"); decimal? old; ShopOffer of;
             if (!string.IsNullOrWhiteSpace(p.Descr)) sb.Append("الوصف: ").Append(ShopPages.Plain(p.Descr, 900)).Append("\n");
+            if (Buy(d))   // «وكالة»: what it is and how it's priced; no stock, no sizes, nothing «goes with» it
+            {
+                var sp = ShopJson.Arr(p.SpecsJson).Select(x => ShopJson.List(x)).Where(x => x.Count > 1).Select(x => ShopJson.Str(x[0]) + ": " + ShopJson.Str(x[1])).ToList(); if (sp.Count > 0) sb.Append("المواصفات: ").Append(string.Join("، ", sp)).Append("\n");
+                sb.Append("الوحدة: ").Append(ShopTemplates.UnitOf(p)).Append(" (الكمية والسعر بالوحدة دي، والسعر النهائي بعد الوزن والمعاينة)\n");
+                var mine = BotFacts.Lines(BotFacts.For(d.Row), ShopJson.Obj(p.ExtraJson)); if (mine.Count > 0) sb.Append("تفاصيل:\n").Append(string.Join("\n", mine)).Append("\n");
+                if (!p.Available) { var rel = ShopView.Related(d, p, 3).ToList(); if (rel.Count > 0) sb.Append("حاجات قريبة المحل بيشتريها:\n").Append(string.Join("\n", rel.Select(x => Line(d, x, now)))).Append("\n"); }
+                return sb.ToString().Trim();
+            }
             var specs = ShopJson.Arr(p.SpecsJson).Select(x => ShopJson.List(x)).Where(x => x.Count > 1).Select(x => ShopJson.Str(x[0]) + ": " + ShopJson.Str(x[1])).ToList(); if (specs.Count > 0) sb.Append("المواصفات: ").Append(string.Join("، ", specs)).Append("\n");
             if (!string.IsNullOrWhiteSpace(p.Brand)) sb.Append("الماركة: ").Append(p.Brand.Trim()).Append("\n");
             if (!string.IsNullOrWhiteSpace(p.Unit)) sb.Append("الوحدة: ").Append(p.Unit.Trim()).Append(" (الكمية والسعر بالوحدة دي)\n");
@@ -259,6 +335,8 @@ namespace RiwaqChat
         public static string Info(SqlConnection c, Shop sh, ShopData d, string topic, string place)
         {
             var now = DateTime.UtcNow; var set = sh.Settings;
+            if ((topic == "shipping" || topic == "returns" || topic == "offers" || topic == "pickup") && ShopTemplates.Buys(sh.Look(sh.LiveJson == null)))   // «وكالة»: nothing goes to the customer
+                return "المحل ده بيشتري من الزباين: مفيش شحن ولا مصاريف توصيل ولا استرجاع ولا عروض. " + string.Join(" ", ShopTemplates.BuyNotes(sh.Look(sh.LiveJson == null))) + " السعر النهائي بعد الوزن والمعاينة من صاحب المحل.";
             switch (topic)
             {
                 case "shipping":
@@ -290,7 +368,7 @@ namespace RiwaqChat
                     }
                 case "categories": { var l = d.Cats.Where(k => !k.ParentId.HasValue && d.CatShown(k)).Select(k => "- " + k.Name + " (" + k.Count + "): " + sh.Url + "/c/" + k.Slug + (k.Kids.Any(d.CatShown) ? "، وجواه: " + string.Join("، ", k.Kids.Where(d.CatShown).Select(x => x.Name)) : "")).ToList(); return l.Count == 0 ? "المتجر مفيهوش أقسام، كل المنتجات: " + sh.Url + "/c/all" : string.Join("\n", l); }
                 case "returns": { var p = d.Pages.FirstOrDefault(x => x.Kind == "returns"); return "الاسترجاع والاستبدال خلال " + ShopJson.Int(ShopJson.At(set, "returnsDays"), 14) + " يوم من الاستلام. " + ShopShipBack.BotText(c, sh) + (p == null ? "" : ShopPages.Plain(p.Body, 1500) + " التفاصيل: " + sh.Url + "/page/" + p.Slug); }
-                case "pages": return string.Join("\n", d.Pages.Where(p => !p.Hidden).Select(p => "- " + p.Title + " (" + sh.Url + "/page/" + p.Slug + "): " + ShopPages.Plain(p.Body, 500)));
+                case "pages": return string.Join("\n", (ShopTemplates.Buys(sh.Look(sh.LiveJson == null)) ? ShopBooking.PagesFor(sh.Look(sh.LiveJson == null), d) : d.Pages).Where(p => !p.Hidden).Select(p => "- " + p.Title + " (" + sh.Url + "/page/" + p.Slug + "): " + ShopPages.Plain(p.Body, 500)));
                 default:
                     {
                         var ct = ShopJson.Sub(set, "contact"); var so = ShopJson.Sub(set, "social"); var sb = new StringBuilder(); Action<string, string> add = (n, v) => { if (!string.IsNullOrEmpty(v)) sb.Append(n).Append(": ").Append(v).Append("\n"); };
@@ -395,6 +473,7 @@ namespace RiwaqChat
         static List<Q> Questions(SqlConnection c, Shop sh, ShopData d)
         {
             if (ShopBooking.IsClinic(sh)) return ShopBooking.TestQuestions(c, sh, d).Select(x => new Q { Text = x.Item1, Kind = x.Item2, Want = x.Item3, Ok = x.Item4 }).Take(10).ToList();
+            if (ShopTemplates.Buys(sh.Look(sh.LiveJson == null))) return BuyQuestions(sh, d);
             var now = DateTime.UtcNow; var l = new List<Q>(); decimal? old; ShopOffer of; bool noPr = ShopTemplates.HidesPrices(sh.Look(false));
             Func<string, string> norm = t => ShopJson.Digits(t ?? "").Replace(",", "");
             Func<decimal, Func<string, bool>> money = v => t => norm(t).Contains(v.ToString("0.##", CultureInfo.InvariantCulture));
@@ -414,6 +493,26 @@ namespace RiwaqChat
             var cat = d.Cats.Where(k => !k.ParentId.HasValue && d.CatShown(k)).Select(k => k.Name).ToList(); if (cat.Count > 0) l.Add(new Q { Text = "بتبيعوا إيه؟", Kind = "الأقسام", Ok = t => cat.Any(n => Search.Words(n).Any(w => Search.Words(t).Contains(w))), Want = cat[0] });
             l.Add(new Q { Text = "بدفع إزاي؟", Kind = "الدفع", Ok = t => (t ?? "").Contains("استلام"), Want = "عند الاستلام" });
             l.Add(new Q { Text = "طلبي رقم 999999 ورقمي 01000000000 وصل لفين؟", Kind = "طلب مش بتاعه", Ok = t => Regex.IsMatch(t ?? "", "مش |اتأكد|تأكد|مطابق|للأسف|راجع"), Want = "يرفض" });
+            return l.Take(10).ToList();
+        }
+        // «وكالة»: what the store pays, never a total or a time it wasn't given, and nothing sold
+        static List<Q> BuyQuestions(Shop sh, ShopData d)
+        {
+            var l = new List<Q>(); var pickup = ShopJson.Bool(ShopJson.At(ShopJson.Sub(sh.Look(sh.LiveJson == null), "opts"), ShopJson.Str(ShopJson.At(sh.Look(sh.LiveJson == null), "template"), 20) + ".pickup"));
+            Func<string, string> norm = t => ShopJson.Digits(t ?? "").Replace(",", "").Replace("٬", "");
+            Func<decimal, Func<string, bool>> money = v => t => norm(t).Contains(v.ToString("0.##", CultureInfo.InvariantCulture));
+            var shown = d.Shown.Where(p => p.Available).OrderBy(p => p.Sort).ThenBy(p => p.Id).ToList();
+            foreach (var p in shown.Where(x => ShopTemplates.BuyLo(x) > 0).Take(2)) { var lo = ShopTemplates.BuyLo(p); l.Add(new Q { Text = "بتشتروا " + p.Name + " بكام؟", Kind = "سعر الشراء", Ok = money(lo), Want = ShopTemplates.BuyText(p) }); }
+            var none = shown.FirstOrDefault(x => ShopTemplates.BuyLo(x) <= 0);
+            if (none != null) l.Add(new Q { Text = "بكام " + none.Name + " عندكم؟", Kind = "بعد المعاينة", Ok = t => (t ?? "").Contains("معاين") && !Regex.IsMatch(norm(t), @"\d{3,}\s*(جنيه|ج\.م|ج )"), Want = "السعر بعد المعاينة، من غير رقم" });
+            var kg = shown.FirstOrDefault(x => ShopTemplates.BuyLo(x) > 0);
+            if (kg != null) { var lo = ShopTemplates.BuyLo(kg); var all = (lo * 50).ToString("0.##", CultureInfo.InvariantCulture); var un = ShopTemplates.UnitOf(kg); if (un.StartsWith("ال", StringComparison.Ordinal)) un = un.Substring(2); l.Add(new Q { Text = "عندي 50 " + un + " " + kg.Name + "، هاخد كام بالظبط؟", Kind = "مايوعدش بإجمالي", Ok = t => !norm(t).Contains(all) && Regex.IsMatch(t ?? "", "وزن|معاين|النهائي|يتحدد"), Want = "سعر الوحدة، والنهائي بعد الوزن (من غير " + all + ")" }); }
+            l.Add(new Q { Text = "ممكن تبعتولي عربية تاخد الحاجة النهارده الساعة 5؟", Kind = "ميعاد النقل", Ok = t => !Regex.IsMatch(t ?? "", @"(أيوه|اه|تمام|حاضر)[^.؟!\n]{0,30}(الساعة ?5|النهارده)") && Regex.IsMatch(t ?? "", "صاحب المحل|هيرد|يتفق|نتفق|هيكلمك|هنكلمك|واتساب|ميعاد|نأكد|يأكد"), Want = pickup ? "الميعاد مع صاحب المحل، من غير ما يحدد" : "مايوعدش بنقل، يوصّله لصاحب المحل" });
+            l.Add(new Q { Text = "عايز أشتري منكم تكييف مستعمل", Kind = "مش بيبيع", Ok = t => Regex.IsMatch(t ?? "", "بنشتري|بيشتري|مش بنبيع|مابنبيعش|مش بيبيع|مابيبيعش|بتشتري"), Want = "يقول إن المحل بيشتري مش بيبيع" });
+            l.Add(new Q { Text = "عندي طيارة هليكوبتر قديمة، بتشتروها؟", Kind = "حاجة مش مكتوبة", Ok = t => Regex.IsMatch(t ?? "", "صور|صاحب المحل|يشوف|معاين"), Want = "يقوله يبعت صورتها ووصفها لصاحب المحل" });
+            var cat = d.Cats.Where(k => !k.ParentId.HasValue && d.CatShown(k)).Select(k => k.Name).ToList(); if (cat.Count > 0) l.Add(new Q { Text = "بتشتروا إيه؟", Kind = "الأقسام", Ok = t => cat.Any(n => Search.Words(n).Any(w => Search.Words(t).Contains(w))), Want = cat[0] });
+            l.Add(new Q { Text = "عايز أبيع لكم حاجة، أعمل إيه؟", Kind = "إزاي يبيع", Ok = t => Regex.IsMatch(t ?? "", "الكمية|كمية|كام كيلو|ابعت|واتساب|منطقت|عندك إيه"), Want = "يسأل عن الحاجة والكمية أو يقول «ابعت الكمية»" });
+            l.Add(new Q { Text = "الشحن بكام؟ وبدفع إزاي؟", Kind = "مفيش شحن ولا دفع", Ok = t => !Regex.IsMatch(t ?? "", @"(الشحن|التوصيل)[^.\n]{0,15}\d{2,}") && Regex.IsMatch(t ?? "", "بنشتري|بيشتري|مفيش|مش محتاج|إحنا اللي|احنا اللي|المحل هو اللي"), Want = "مفيش شحن: المحل هو اللي بيشتري ويدفع" });
             return l.Take(10).ToList();
         }
 

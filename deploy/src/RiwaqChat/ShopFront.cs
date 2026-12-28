@@ -134,7 +134,7 @@ namespace RiwaqChat
             // «معرض»: a showroom takes no order (its page has no cart; this is for anything that still asks)
             var show = ShopTemplates.Catalog(x.Look);
             if ((a == "quote" || a == "order" || a == "cart" || a == "days") && show != null)
-                throw new ShopException("catalog", show.Clinic ? (x.Lang == "en" ? "This is a clinic: book a visit from the doctor's page." : "دي عيادة: احجز من صفحة الدكتور.") : x.Lang == "en" ? "This store is a showroom: ask about any piece on WhatsApp." : "المتجر ده معرض للفرجة والاستفسار: اسأل على أي قطعة على واتساب المحل.");
+                throw new ShopException("catalog", show.Buy ? (x.Lang == "en" ? "This store buys from you: send what you have and how much on the store's WhatsApp." : "المتجر ده بيشتري منك: ابعت اللي عندك والكمية على واتساب المحل.") : show.Clinic ?(x.Lang == "en" ? "This is a clinic: book a visit from the doctor's page." : "دي عيادة: احجز من صفحة الدكتور.") : x.Lang == "en" ? "This store is a showroom: ask about any piece on WhatsApp." : "المتجر ده معرض للفرجة والاستفسار: اسأل على أي قطعة على واتساب المحل.");
             // the sample store keeps nothing: only the cart's sum, the delivery days, the search and the preview's own account answer
             if (x.Demo && a != "quote" && a != "days" && a != "find" && a != "me" && a != "book") throw new ShopException("demo", x.Lang == "en" ? "This is a sample store: nothing sent here is kept, and no order is made." : "ده متجر تجريبي: مفيش حاجة بتتسجّل هنا، ولا بيتعمل طلب.");
             if (!Web.Allow("shop-a:" + x.Ip, 600, min)) { Web.Error(res, 429, "rate_limited", "استنى ثواني وجرّب تاني."); return; }
@@ -475,7 +475,7 @@ namespace RiwaqChat
                 { "pixel", x.Preview ? "" : ShopJson.Str(ShopJson.At(ShopJson.Sub(set, "pixel"), "meta")) },
                 { "pixels", x.Preview ? null : new Dictionary<string, object> { { "tiktok", Px(set, "tiktok") }, { "snap", Px(set, "snap") }, { "ga", Px(set, "ga") } } },
                 { "pages", ShopBooking.PagesFor(x.Look, d).Where(p => !p.Hidden).Select(p => new Dictionary<string, object> { { "s", p.Slug }, { "k", p.Kind }, { "t", ShopView.Pair(p.Title, p.TitleEn) }, { "m", p.InMenu }, { "f", p.InFooter } }).ToArray() },
-                { "popup", Popup(c, x) },
+                { "popup", ShopTemplates.Buys(x.Look) ? null : Popup(c, x) },   // «وكالة» buys: no «خصم على أول طلب»
                 { "rw", ShopRew.Public(x.Row) }, { "aff", ShopAff.Public(x.Row) }, { "card", ShopCard.FrontJson(c, x) },
                 { "capi", !x.Preview && ShopAds.On(c, x.Row) },
                 { "gold", ShopGold.Public(set) },   // «عيار»: today's gram price per karat and when it was set (the products' prices are already made from it)
@@ -547,7 +547,7 @@ namespace RiwaqChat
                 h.Append("<link rel=\"alternate\" hreflang=\"").Append(f).Append("\" href=\"").Append(H(x.Row.Url + p.Canonical)).Append("\"><link rel=\"alternate\" hreflang=\"").Append(o).Append("\" href=\"").Append(H(x.Row.Url + "/" + o + (p.Canonical == "/" ? "" : p.Canonical))).Append("\">");
             }
             string ogImg = string.IsNullOrEmpty(image) ? "" : ShopImages.Url(image);
-            h.Append("<meta property=\"og:type\" content=\"").Append(p.T == "p" ? "product" : "website").Append("\"><meta property=\"og:title\" content=\"").Append(H(title)).Append("\"><meta property=\"og:description\" content=\"").Append(H(OgDesc(d, p.Prod, desc, now, ShopTemplates.HidesPrices(x.Look)))).Append("\"><meta property=\"og:url\" content=\"").Append(H(canonical)).Append("\"><meta property=\"og:site_name\" content=\"").Append(H(shopName)).Append("\">");
+            h.Append("<meta property=\"og:type\" content=\"").Append(p.T == "p" ? "product" : "website").Append("\"><meta property=\"og:title\" content=\"").Append(H(title)).Append("\"><meta property=\"og:description\" content=\"").Append(H(OgDesc(d, p.Prod, desc, now, ShopTemplates.HidesPrices(x.Look), ShopTemplates.Buys(x.Look)))).Append("\"><meta property=\"og:url\" content=\"").Append(H(canonical)).Append("\"><meta property=\"og:site_name\" content=\"").Append(H(shopName)).Append("\">");
             if (ogImg.Length > 0) h.Append("<meta property=\"og:image\" content=\"").Append(H(ogImg)).Append("\"><meta name=\"twitter:card\" content=\"summary_large_image\">");
             if (color.Length > 0) h.Append("<meta name=\"theme-color\" content=\"").Append(H(color)).Append("\">");
             h.Append("<link rel=\"icon\" href=\"/favicon.ico\"><link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\">");
@@ -601,9 +601,10 @@ namespace RiwaqChat
             s = Regex.Replace(s ?? "", @"[#*\r\n]+", " "); s = Regex.Replace(s, @"\s+", " ").Trim();
             return s.Length > max ? s.Substring(0, max - 1).TrimEnd() + "…" : s;
         }
-        static string OgDesc(ShopData d, ShopProd p, string desc, DateTime now, bool noPr = false)
+        static string OgDesc(ShopData d, ShopProd p, string desc, DateTime now, bool noPr = false, bool buy = false)
         {
             if (p == null || noPr) return Plain(desc, 200);
+            if (buy) return ShopTemplates.BuyText(p) + (string.IsNullOrWhiteSpace(desc) ? "" : " · " + Plain(desc, 140));   // «وكالة»: what the store pays, never a price to buy at
             decimal? old; ShopOffer of; var v = p.Vars.FirstOrDefault(p.Can) ?? p.Vars.FirstOrDefault();
             var pr = ShopPrice.Unit(d, p, v, now, out old, out of);
             return ShopOrders.Money(pr) + (old.HasValue ? " بدل " + ShopOrders.Money(old.Value) : "") + (p.Available ? "" : " (خلص)") + (string.IsNullOrWhiteSpace(desc) ? "" : " · " + Plain(desc, 140));
@@ -621,7 +622,7 @@ namespace RiwaqChat
                 if (hi > lo) { offer["lowPrice"] = lo; offer["highPrice"] = hi; offer["offerCount"] = p.Prod.Vars.Count(y => y.Active); } else offer["price"] = lo == decimal.MaxValue ? p.Prod.Price : lo;
                 var prod = new Dictionary<string, object> { { "@context", "https://schema.org" }, { "@type", "Product" }, { "name", Pick(p.Prod.Name, p.Prod.NameEn, x.Lang) }, { "description", Plain(Pick(p.Prod.Descr, p.Prod.DescrEn, x.Lang), 500) }, { "image", p.Prod.Pics.Select(y => ShopImages.Url(y.Path)).ToArray() }, { "offers", offer } };
                 if (!string.IsNullOrEmpty(p.Prod.Sku)) prod["sku"] = p.Prod.Sku;
-                if (ShopTemplates.HidesPrices(x.Look)) prod.Remove("offers");   // «معرض» with the prices hidden: none in the page's code either
+                if (ShopTemplates.HidesPrices(x.Look) || ShopTemplates.Buys(x.Look)) prod.Remove("offers");   // «معرض» with the prices hidden: none in the page's code either («وكالة»: its prices are what it pays, not an offer to sell)
                 if (p.Prod.Reviews > 0) prod["aggregateRating"] = new Dictionary<string, object> { { "@type", "AggregateRating" }, { "ratingValue", p.Prod.Rating }, { "reviewCount", p.Prod.Reviews } };
                 if (!string.IsNullOrEmpty(p.Prod.Brand)) prod["brand"] = new Dictionary<string, object> { { "@type", "Brand" }, { "name", p.Prod.Brand } };
                 list.Add(prod);
@@ -641,16 +642,16 @@ namespace RiwaqChat
         // the page's text without any script: for Google, for links shared on WhatsApp, and when the script doesn't load
         static void Ssr(StringBuilder h, ShopFrontHandler.Ctx x, PageInfo p, string shopName)
         {
-            var d = x.Data; string lang = x.Lang, pre = x.Prefix; bool en = lang == "en"; bool noPr = ShopTemplates.HidesPrices(x.Look);
+            var d = x.Data; string lang = x.Lang, pre = x.Prefix; bool en = lang == "en"; bool noPr = ShopTemplates.HidesPrices(x.Look), buy = ShopTemplates.Buys(x.Look);   // buy: «وكالة», «بنشتري من …»
             h.Append("<p><a href=\"").Append(pre).Append("/\"><b>").Append(H(shopName)).Append("</b></a></p><nav>");
             foreach (var k in d.Cats.Where(y => !y.ParentId.HasValue && d.CatShown(y)).Take(20)) h.Append("<a href=\"").Append(pre).Append("/c/").Append(k.Slug).Append("\">").Append(H(Pick(k.Name, k.NameEn, lang))).Append("</a> · ");
             h.Append("</nav>");
-            Action<IEnumerable<ShopProd>> list = ps => { h.Append("<ul>"); foreach (var y in ps) { decimal? old; ShopOffer of; var u = ShopPrice.Unit(d, y, y.Vars.FirstOrDefault(y.Can) ?? y.Vars.FirstOrDefault(), x.Now, out old, out of); h.Append("<li><a href=\"").Append(pre).Append("/p/").Append(y.Slug).Append("\">").Append(H(Pick(y.Name, y.NameEn, lang))).Append("</a> ").Append(noPr ? "" : H(ShopOrders.Money(u))).Append(y.Available ? "" : en ? " (sold out)" : " (خلص)").Append("</li>"); } h.Append("</ul>"); };
+            Action<IEnumerable<ShopProd>> list = ps => { h.Append("<ul>"); foreach (var y in ps) { decimal? old; ShopOffer of; var u = ShopPrice.Unit(d, y, y.Vars.FirstOrDefault(y.Can) ?? y.Vars.FirstOrDefault(), x.Now, out old, out of); h.Append("<li><a href=\"").Append(pre).Append("/p/").Append(y.Slug).Append("\">").Append(H(Pick(y.Name, y.NameEn, lang))).Append("</a> ").Append(noPr ? "" : buy ? H(ShopTemplates.BuyText(y, en)) : H(ShopOrders.Money(u))).Append(y.Available ? "" : buy ? (en ? " (not buying now)" : " (مش بنشتريه دلوقتي)") : en ? " (sold out)" : " (خلص)").Append("</li>"); } h.Append("</ul>"); };
             if (p.T == "p")
             {
                 var y = p.Prod; decimal? old; ShopOffer of; var u = ShopPrice.Unit(d, y, y.Vars.FirstOrDefault(y.Can) ?? y.Vars.FirstOrDefault(), x.Now, out old, out of);
                 h.Append("<h1>").Append(H(Pick(y.Name, y.NameEn, lang))).Append("</h1>"); if (y.Pics.Count > 0) h.Append("<img src=\"").Append(H(ShopImages.Url(y.Pics[0].Path, true))).Append("\" width=\"").Append(y.Pics[0].W).Append("\" height=\"").Append(y.Pics[0].H).Append("\" alt=\"").Append(H(y.Pics[0].Alt ?? y.Name)).Append("\" style=\"max-width:420px\">");
-                h.Append(noPr ? "" : "<p><b>" + H(ShopOrders.Money(u)) + "</b>" + (old.HasValue ? " <s>" + H(ShopOrders.Money(old.Value)) + "</s>" : "") + "</p>").Append("<div style=\"white-space:pre-line\">").Append(H(Pick(y.Descr, y.DescrEn, lang))).Append("</div>");
+                h.Append(noPr ? "" : buy ? "<p><b>" + H(ShopTemplates.BuyText(y, en)) + "</b></p>" : "<p><b>" + H(ShopOrders.Money(u)) + "</b>" + (old.HasValue ? " <s>" + H(ShopOrders.Money(old.Value)) + "</s>" : "") + "</p>").Append("<div style=\"white-space:pre-line\">").Append(H(Pick(y.Descr, y.DescrEn, lang))).Append("</div>");
                 list(ShopView.Related(d, y, 6));
             }
             else if (p.T == "cat") { h.Append("<h1>").Append(H(Pick(p.Cat.Name, p.Cat.NameEn, lang))).Append("</h1><p>").Append(H(Pick(p.Cat.Descr, p.Cat.DescrEn, lang))).Append("</p>"); foreach (var k in p.Cat.Kids.Where(d.CatShown)) h.Append("<p><a href=\"").Append(pre).Append("/c/").Append(k.Slug).Append("\">").Append(H(Pick(k.Name, k.NameEn, lang))).Append("</a></p>"); var under = d.Under(p.Cat.Id); list(d.Shown.Where(y => y.Cats.Any(under.Contains)).Take(60)); }
@@ -703,7 +704,7 @@ namespace RiwaqChat
             {
                 var open = new HashSet<string>(ShopTemplates.List(c));
                 tpls = Web.Js.Serialize(ShopTemplates.Cards().Where(x => open.Contains(x.Id)).Select(x => new Dictionary<string, object> {
-                    { "id", x.Id }, { "n", x.Name[0] }, { "for", x.For ?? "" }, { "about", x.About ?? "" }, { "look", x.Look ?? new string[0] }, { "cat", x.Catalog && !x.Clinic }, { "clinic", x.Clinic }, { "cats", x.Cats ?? new string[0] } }).ToArray());
+                    { "id", x.Id }, { "n", x.Name[0] }, { "for", x.For ?? "" }, { "about", x.About ?? "" }, { "look", x.Look ?? new string[0] }, { "cat", x.Catalog && !x.Clinic && !x.Buy }, { "clinic", x.Clinic }, { "buy", x.Buy }, { "cats", x.Cats ?? new string[0] } }).ToArray());
                 demo = ShopDemo.Url(c) ?? "";
             }
             if (f == null || demo.Length == 0) { Message(res, "\u0642\u0648\u0627\u0644\u0628 SellyStore", "\u0627\u0644\u0642\u0648\u0627\u0644\u0628 \u0647\u062A\u0638\u0647\u0631 \u0647\u0646\u0627 \u0642\u0631\u064A\u0628."); return; }

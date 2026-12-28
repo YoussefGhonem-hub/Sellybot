@@ -70,6 +70,8 @@ class _ProductScreenState extends State<ProductScreen> {
   Json get extra => p!['extra'] as Json;
   bool get en => ShopSt.en;
   bool get track => p!['track'] == true;
+  // «وكالة» (meta catalog + buy): the price is what the store pays, 0 = «السعر بعد المعاينة», nothing is counted (core.js BUY, ShopOwner.SaveProduct)
+  bool get buy => meta['catalog'] == true && meta['buy'] == true;
   List<Json> get named => namedOptions(p!);
 
   Future<void> load() async {
@@ -81,6 +83,7 @@ class _ProductScreenState extends State<ProductScreen> {
       if (ShopSt.st.isEmpty) await ShopSt.load();
       final (d, one) = prepProduct(id > 0 ? copyJson(await shopGet('product', {'id': '$id'})) : blankProduct());
       meta = await tplMeta(ShopSt.template);
+      if (buy && id == 0) d['track'] = false;
       simpleId = one;
       String t(String k) => d.s(k);
       String n(String k) => numText(d.n(k));
@@ -347,7 +350,12 @@ class _ProductScreenState extends State<ProductScreen> {
     pull();
     final d = p!;
     if (d.s('name').trim().length < 2) fail('اكتب اسم المنتج.');
-    if (!(d.n('price') > 0)) fail('اكتب السعر.');
+    if (buy) {
+      if (!(d.n('price') > 0)) d['price'] = 0;
+      d['old'] = 0;
+    } else if (!(d.n('price') > 0)) {
+      fail('اكتب السعر.');
+    }
     if (named.any((o) => '${(o['n'] as List)[0]}'.trim().isEmpty)) fail('اكتب اسم الاختيار (مقاس، لون...).');
     final r = await shopPost('prod-save', saveBody(d));
     // saved: from here on it's this product, with the quantities the server has now (a second save mustn't move them again)
@@ -587,14 +595,18 @@ class _ProductScreenState extends State<ProductScreen> {
     return Gap([
       Fld('name', 'اسم المنتج', '', (_) => setState(() => ed.mark()), controller: c['name'], max: 150),
       if (en) Fld('nameEn', 'الاسم بالإنجليزي', '', (_) => ed.mark(), controller: c['nameEn'], max: 150, ltr: true),
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (buy)
+        Fld('price', 'بتشتريه من كام؟', '', (_) => ed.mark(), controller: c['price'], decimal: true, suffix: 'ج',
+            helper: 'للوحدة اللي في «خانات قالب «${meta.l('n').isEmpty ? ShopSt.template : meta.l('n')[0]}»» (الكيلو لو ماختارتش). سيبه فاضي لو السعر بعد المعاينة')
+      else
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: Fld('price', 'السعر', '', (_) => setState(() => ed.mark()), controller: c['price'], decimal: true, suffix: 'ج')),
         const SizedBox(width: 8),
         Expanded(child: Fld('old', 'قبل الخصم', '', (_) => ed.mark(), controller: c['old'], decimal: true, suffix: 'ج', helper: 'اختياري، ولازم يكون سعر حقيقي')),
         const SizedBox(width: 8),
         Expanded(child: Fld('cost', 'التكلفة عليك', '', (_) => setState(() => ed.mark()), controller: c['cost'], decimal: true, suffix: 'ج', helper: 'ليك إنت بس')),
       ]),
-      if (co > 0 && pr > 0)
+      if (!buy && co > 0 && pr > 0)
         g > 0
             ? Text('مكسبك ${mny(g)} في القطعة (${fmt((g / pr * 100).round())}%)', style: TextStyle(color: s.ok, fontWeight: FontWeight.w600))
             : Text('السعر أقل من التكلفة بـ ${mny(-g)}', style: TextStyle(color: s.err, fontWeight: FontWeight.w600)),

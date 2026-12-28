@@ -103,6 +103,7 @@ const keyOf = a => a.join("|");
 SB.editProduct = async id => {
   let p; try { p = id ? await get("product", { id }) : blank(); } catch (e) { return say(e.message, true); }
   const meta = await SB.meta(st().draft.template), gone = [], en = st().draft.langs !== "ar"; let dirty = false, busy = 0, drag = -1;
+  const buy = !!(meta && meta.catalog && meta.buy); if (buy && !p.id) p.track = false;   /* «وكالة»: the price is what the store pays, 0 = «السعر بعد المعاينة»; nothing is counted */
   p.extra = p.extra || {}; const simple = p.vars.find(v => !v.o.length) || { stock: 0 }; p.stock = simple.stock; p.stock0 = simple.stock; p.vars = p.vars.filter(v => v.o.length); p.vars.forEach(v => { v.stock0 = v.stock; });
   const mark = () => { dirty = true; };
   const U = (k, h) => { const e = o.el.querySelector(`[data-u="${k}"]`); if (e) e.innerHTML = h; };
@@ -134,7 +135,7 @@ SB.editProduct = async id => {
     title: () => p.id ? esc(p.name) : "منتج جديد", cls: "full", dirty: () => dirty, head: () => p.id ? `<a class="btn ghost sm" href="${esc(p.url || "")}" target="_blank" rel="noopener">${ico("out")} شوفه</a><button type="button" class="btn ghost sm" data-do="qr:${encodeURIComponent(p.url || "")}:${encodeURIComponent(p.name)}">QR</button><button type="button" class="btn ghost sm" data-do="dup">${ico("copy")} نسخة</button>` : "",
     html: () => `<div class="sm-ed"><div class="sm-ed-a">
       <section class="card"><h3>الصور</h3><div data-u="imgs">${imgs()}</div></section>
-      <section class="card"><h3>الأساسيات</h3>${fld("name", "اسم المنتج", p.name, { max: 150, must: true, x: 'data-in="f:name"' + (p.id ? "" : " autofocus") })}${en ? fld("nameEn", "الاسم بالإنجليزي", p.nameEn, { max: 150, dir: "ltr", x: 'data-in="f:nameEn"' }) : ""}<div class="sm-3">${fld("price", "السعر", p.price || "", { mode: "decimal", suf: "ج", must: true, x: 'data-in="n:price"' })}${fld("old", "قبل الخصم", p.old || "", { mode: "decimal", suf: "ج", hint: "اختياري، ولازم يكون سعر حقيقي", x: 'data-in="n:old"' })}${fld("cost", "التكلفة عليك", p.cost || "", { mode: "decimal", suf: "ج", hint: "ليك إنت بس", x: 'data-in="n:cost"' })}</div><div data-u="profit">${profit()}</div></section>
+      <section class="card"><h3>الأساسيات</h3>${fld("name", "اسم المنتج", p.name, { max: 150, must: true, x: 'data-in="f:name"' + (p.id ? "" : " autofocus") })}${en ? fld("nameEn", "الاسم بالإنجليزي", p.nameEn, { max: 150, dir: "ltr", x: 'data-in="f:nameEn"' }) : ""}${buy ? `<div class="sm-3">${fld("price", "بتشتريه من كام؟", p.price || "", { mode: "decimal", suf: "ج", hint: "للوحدة اللي في «خانات قالب «${esc(meta.n[0])}»» تحت (الكيلو لو ماختارتش). سيبه فاضي لو السعر بعد المعاينة", x: 'data-in="n:price"' })}</div>` : `<div class="sm-3">${fld("price", "السعر", p.price || "", { mode: "decimal", suf: "ج", must: true, x: 'data-in="n:price"' })}${fld("old", "قبل الخصم", p.old || "", { mode: "decimal", suf: "ج", hint: "اختياري، ولازم يكون سعر حقيقي", x: 'data-in="n:old"' })}${fld("cost", "التكلفة عليك", p.cost || "", { mode: "decimal", suf: "ج", hint: "ليك إنت بس", x: 'data-in="n:cost"' })}</div><div data-u="profit">${profit()}</div>`}</section>
       <section class="card"><h3>المقاسات والألوان</h3><p class="sub">لو المنتج بمقاس ولون واحد، سيبها فاضية.</p><div data-u="opts">${optUI()}</div><div data-u="vars">${varUI()}</div></section>
       ${SB.digiUI ? SB.digiUI(p) : ""}
       <section class="card"><h3>الكمية</h3><div data-u="stock">${stockUI()}</div></section>
@@ -184,7 +185,7 @@ SB.editProduct = async id => {
       del: async b => { if (await sure("تمسح المنتج ده وصوره؟ الأوردرات القديمة بتفضل زي ما هي.", "امسحه")) run(b, async () => { await post("prod-del", { ids: [p.id] }); dirty = false; o.close(true); say("اتمسح."); await SB.reload(); if (SB.view() === "products") load(); }); },
       save: (more, b) => { if (typeof more !== "string") { b = more; more = ""; } return run(b, async () => {
         if (busy) throw new Error("استنى الصور تخلص رفع."); const pend = o.el.querySelectorAll(".sm-vadd"); pend.forEach((i, k) => { if (i.value.trim()) o.acts.vAdd(String(k)); });
-        if (p.name.trim().length < 2) throw new Error("اكتب اسم المنتج."); if (!(p.price > 0)) throw new Error("اكتب السعر."); const named = p.options.filter(x => x.v.length); if (named.some(x => !x.n[0].trim())) throw new Error("اكتب اسم الاختيار (مقاس، لون...).");
+        if (p.name.trim().length < 2) throw new Error("اكتب اسم المنتج."); if (buy) { if (!(p.price > 0)) p.price = 0; p.old = 0; } else if (!(p.price > 0)) throw new Error("اكتب السعر."); const named = p.options.filter(x => x.v.length); if (named.some(x => !x.n[0].trim())) throw new Error("اكتب اسم الاختيار (مقاس، لون...).");
         // a new product, «عدّ الكمية» on and no quantity: it would be saved «خلص» and no one could order it (the CRO review, 2026-12-03)
         if (!p.id && p.track && (p.vars.length ? p.vars.every(v => !(+v.stock > 0)) : !(+p.stock > 0))) {
           if (await SB.sure("ماكتبتش الكمية اللي عندك، فالمنتج هيتحفظ «خلص» والزباين مش هيقدروا يطلبوه. تحفظه متاح على طول من غير عدّ للكمية؟", "احفظه متاح")) p.track = false;

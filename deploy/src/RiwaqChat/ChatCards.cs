@@ -46,7 +46,7 @@ namespace RiwaqChat
             var cards = new List<Dictionary<string, object>>();
             if (d == null || d.Row == null) return cards;
             Uri home; if (!Uri.TryCreate(d.Row.Url, UriKind.Absolute, out home)) return cards;
-            bool noPr = ShopTemplates.HidesPrices(d.Row.Look(false));
+            bool noPr = ShopTemplates.HidesPrices(d.Row.Look(false)), buy = ShopTemplates.Buys(d.Row.Look(false));   // buy: «وكالة», what the store pays
             var now = DateTime.UtcNow; var seen = new HashSet<int>();
             foreach (var link in Links(text))
             {
@@ -60,7 +60,8 @@ namespace RiwaqChat
                 if (lo == decimal.MaxValue) { lo = p.Price; hi = p.Price; }
                 var c = new Dictionary<string, object> { { "id", p.Id }, { "name", p.Name }, { "url", home.GetLeftPart(UriPartial.Authority) + "/p/" + p.Slug },
                     { "img", pic == null ? "" : d.ImgUrl(pic.Path, true) }, { "add", p.Available ? 1 : 0 }, { "out", p.Available ? 0 : 1 } };
-                if (!noPr && lo > 0) { c["price"] = (hi > lo ? "من " : "") + ShopOrders.Money(lo); if (strike > lo) c["old"] = ShopOrders.Money(strike); }
+                if (buy) { c["price"] = ShopTemplates.BuyText(p, lo); c["add"] = 0; }   // no «أضف للسلة»: the card opens its page, where the quantity is sent
+                else if (!noPr && lo > 0) { c["price"] = (hi > lo ? "من " : "") + ShopOrders.Money(lo); if (strike > lo) c["old"] = ShopOrders.Money(strike); }
                 cards.Add(c);
                 if (cards.Count >= Max) break;
             }

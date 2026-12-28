@@ -46,7 +46,7 @@ namespace RiwaqChat
         public static void Write(ShopFrontHandler.Ctx x, string file, HttpResponse res)
         {
             if (file != "facebook.csv" && file != "google.xml") { res.StatusCode = 404; return; }
-            var rows = Rows(x.Data, x.Now); var sb = new StringBuilder(rows.Count * 600 + 500);
+            var rows = ShopTemplates.Buys(x.Look) ? new List<Row>() : Rows(x.Data, x.Now); var sb = new StringBuilder(rows.Count * 600 + 500);   // «وكالة» buys from its customers: nothing to sell in a catalogue
             res.Cache.SetCacheability(HttpCacheability.Public); res.Cache.SetMaxAge(TimeSpan.FromMinutes(20)); res.AddHeader("X-Robots-Tag", "noindex");
             if (file == "facebook.csv")
             {

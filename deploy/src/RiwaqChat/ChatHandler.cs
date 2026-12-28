@@ -69,6 +69,10 @@ namespace RiwaqChat
                              : web ? "وجّهه لطريقة التواصل مع المتجر المكتوبة" : "قول للزبون إن فريق المتجر هيشوف رسالته ويرد عليه هنا";
             var sb = new StringBuilder(details).Append("\n\nخدمة الزباين (مهم):");
             if (!web) sb.Append("\n- المحادثة دي هي نفسها خدمة عملاء المتجر: ماتقولش للزبون «كلّم المتجر» ولا «تواصل مع خدمة العملاء» ولا تبعتله رقم واتساب أو تليفون يكلّم عليه. أي حاجة في المعلومات أو في رد أداة بتقول كده معناها هنا: ").Append(tell).Append(".");
+            if (ShopTemplates.IsBuyStore(s.Id))   // «وكالة»: people selling to the store, not orders, couriers or returns
+                return sb.Append("\n- الزبون هنا بيبيع للمحل: لما يقول عنده إيه وكميته تقريبًا ومنطقته، أو يطلب معاينة أو نقل أو حد يكلّمه، ").Append(tell).Append(". ماتوعدش بسعر نهائي ولا بميعاد نقل أو معاينة.")
+                    .Append("\n- لو سأل عن حاجة باعها قبل كده أو فلوسها أو ميعاد اتفق عليه: ماتقولش إنك مش لاقي حاجة عنه، خد التفاصيل، وبعدين ").Append(tell).Append(".")
+                    .Append("\n- شكوى (الوزن، السعر، التعامل، الميعاد): اعتذر بجملة واحدة، خد التفاصيل، وبعدين ").Append(tell).Append(". ماتدافعش عن المحل وماتلومش الزبون.").ToString();
             sb.Append("\n- لو سأل عن طلبه: دوّر عليه بالأداة لو عندك. لو مالقيتهوش ماتقولش «مالكش طلب» ولا «الطلب ده مش موجود» ولا تشكّك فيه: ممكن صاحب المتجر سجّله بإيده أو برقم تاني. ")
               .Append("ماتطلبش «رقم الأوردر» أكتر من مرة (أغلب الزباين مايعرفوهوش): اسأله مرة واحدة عن الاسم أو الرقم اللي طلب بيه وطلب امتى تقريبًا، وبعدين ").Append(tell).Append(".");
             if (late) sb.Append("\n- لو بيشتكي إن طلبه اتأخر: اعتذر بجملة واحدة، وقوله مدة التوصيل العادية لو مكتوبة، واستخدم أداة ").Append(OrderDelay.ToolName).Append(".");
@@ -207,7 +211,7 @@ namespace RiwaqChat
                 // handoff to the owner from the site chat (the assistant asks for the customer's number first)
                 List<ExtraTool> extra = null;
                 if (store != null && Handoff.On(conn, store)) extra = new List<ExtraTool> { Handoff.Tool(store, "web", chatSid ?? "ip:" + Web.Ip(req)) };
-                if (store != null && store.Slug != SiteBot.Slug && !ShopBooking.IsClinicStore(store.Id)) { if (extra == null) extra = new List<ExtraTool>(); extra.Add(OrderDelay.Tool(store, "web", chatSid ?? "ip:" + Web.Ip(req))); }   // «الأوردر اتأخر ليه؟»: the store is told at once
+                if (store != null && store.Slug != SiteBot.Slug && !ShopBooking.IsClinicStore(store.Id) && !ShopTemplates.IsBuyStore(store.Id)) { if (extra == null) extra = new List<ExtraTool>(); extra.Add(OrderDelay.Tool(store, "web", chatSid ?? "ip:" + Web.Ip(req))); }   // «الأوردر اتأخر ليه؟»: the store is told at once
                 if (store != null && Serials.On(conn, store)) { if (extra == null) extra = new List<ExtraTool>(); extra.Add(Serials.Tool(store, "web", chatSid ?? "ip:" + Web.Ip(req))); }   // «🔢 السيريالات والضمان»
                 if (shop != null) { if (extra == null) extra = new List<ExtraTool>(); object affV = null; if (shopPage != null) shopPage.TryGetValue("a", out affV); extra.AddRange(ShopBot.Tools(store.Id, null, Web.Ip(req), shopCtx != null && shopCtx.Preview, chatSid, affV as string));   /* «المسوّقين»: the code the store page keeps */ }
                 // Sellybot's own chat: forms the visitor fills inside the chat (sign up, log in, subscribe...) and their own account

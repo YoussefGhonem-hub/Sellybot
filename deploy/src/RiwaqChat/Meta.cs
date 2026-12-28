@@ -809,7 +809,7 @@ ELSE
                     try { EasyOrders.RefreshIfOld(s); WooCommerce.RefreshIfOld(s); Zid.RefreshIfOld(s); Salla.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
                     extra = new List<ChatHandler.ExtraTool>();
                     if (Handoff.On(c, s)) extra.Add(Handoff.Tool(s, ch, chat));   // the customer's number isn't known here: the assistant asks for it
-                    if (s.Slug != SiteBot.Slug && !ShopBooking.IsClinicStore(s.Id)) extra.Add(OrderDelay.Tool(s, ch, chat));   // «الأوردر اتأخر ليه؟»: the store is told at once (the number is asked for)
+                    if (s.Slug != SiteBot.Slug && !ShopBooking.IsClinicStore(s.Id) && !ShopTemplates.IsBuyStore(s.Id)) extra.Add(OrderDelay.Tool(s, ch, chat));   // «الأوردر اتأخر ليه؟»: the store is told at once (the number is asked for)
                     if (Serials.On(c, s)) extra.Add(Serials.Tool(s, ch, chat));   // «🔢 السيريالات والضمان»: only for a store that keeps serials
                     // nothing to answer from yet (NoData.cs): one polite line instead of the assistant, once a day per chat, and the owner told
                     if (NoData.Empty(c, s))

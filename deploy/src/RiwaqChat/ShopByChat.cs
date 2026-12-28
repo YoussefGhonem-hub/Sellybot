@@ -481,7 +481,7 @@ namespace RiwaqChat
             return ((List<object>)Templates(x)).OfType<Dictionary<string, object>>().Select(d =>
             {
                 bool cur = ShopJson.Bool(ShopJson.At(d, "current"));
-                var r = D("id", d["id"], "name", d["name"], "for", d["for"], "no_orders", d["no_orders"], "current", cur, "sample_store", d["sample_store"]);
+                var r = D("id", d["id"], "name", d["name"], "for", d["for"], "no_orders", d["no_orders"], "buys_from_customers", d["buys_from_customers"], "current", cur, "sample_store", d["sample_store"]);
                 if (cur) { r["choices"] = d["choices"]; r["product_fields"] = d["product_fields"]; }
                 return (object)r;
             }).ToList();

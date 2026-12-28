@@ -317,7 +317,7 @@ namespace RiwaqChat
         // (ShopLook.StartPages) speaks a clinic's words, and the unwritten «من نحن» waits until it's written. The rows stay as they are.
         public static List<ShopPage> PagesFor(Dictionary<string, object> look, ShopData d)
         {
-            if (!IsClinicLook(look)) return d.Pages;
+            if (!IsClinicLook(look)) return ShopTemplates.Buys(look) ? BuyPages(d) : d.Pages;
             var l = new List<ShopPage>();
             foreach (var p in d.Pages)
             {
@@ -339,6 +339,38 @@ namespace RiwaqChat
                 {
                     nb = "بنستخدم اسمك ورقمك وملاحظتك عشان نسجّل حجزك ونتواصل معاك بخصوصه بس.\n\nبياناتك بتشوفها العيادة، ومابنبيعهاش لحد.\n\nالصفحة بتحفظ أرقام حجوزاتك على موبايلك عشان تلاقيها بسهولة، وممكن تستخدم أدوات قياس الإعلانات.\n\nلو عايز تمسح بياناتك كلّم العيادة.";
                     ne = "We use your name, number and note only to keep your booking and contact you about it.\n\nThe clinic sees your details. We don't sell them.\n\nThe page keeps your booking numbers on your phone so you can find them, and may use ad measurement tools.\n\nTo have your data deleted, contact the clinic.";
+                }
+                l.Add(nb == null ? p : new ShopPage { Id = p.Id, Sort = p.Sort, Slug = p.Slug, Kind = p.Kind, Title = p.Title, TitleEn = p.TitleEn, Body = nb, BodyEn = ne, Hidden = p.Hidden, InMenu = p.InMenu, InFooter = p.InFooter });
+            }
+            return l;
+        }
+
+        // the same for a store that BUYS from the customer («وكالة»): nothing is shipped to him and nothing comes back, so no shipping or
+        // returns page; a page still as every new store got it speaks of selling to the store (the price after weighing), and the unwritten
+        // «من نحن» waits. What the owner wrote himself stays as he wrote it.
+        static List<ShopPage> BuyPages(ShopData d)
+        {
+            var l = new List<ShopPage>();
+            foreach (var p in d.Pages)
+            {
+                if (p.Kind == "shipping" || p.Kind == "returns") continue;
+                var body = p.Body ?? "";
+                string nb = null, ne = null;
+                if (p.Kind == "about" && body.StartsWith("اكتب هنا حكاية متجرك", StringComparison.Ordinal)) continue;
+                if (p.Kind == "faq" && body.StartsWith("## بدفع إزاي", StringComparison.Ordinal))
+                {
+                    nb = "## إزاي أبيع لكم؟\nاختار الحاجة من الأسعار، واكتب الكمية تقريبًا، وابعتها لنا على واتساب. أو جمّع كذا حاجة بكمياتها في «قايمة البيع» وابعتها مرة واحدة.\n\n## السعر المكتوب ده نهائي؟\nده السعر اللي بنبدأ منه للوحدة اللي جنبه (الكيلو أو الطن أو القطعة). السعر النهائي بيتحدد بعد الوزن والمعاينة.\n\n## «السعر بعد المعاينة» يعني إيه؟\nيعني سعرها على حسب نوعها وحالتها، فلازم نشوفها الأول. ابعت صورتها أو تفاصيلها.";
+                    ne = "## How do I sell to you?\nPick the item from our prices, type about how much, and send it to us on WhatsApp. Or gather several items with their quantities in “Your list” and send them in one message.\n\n## Is the price shown final?\nIt's the price we start from, per the unit next to it (kilo, ton or piece). The final price is set after weighing and inspection.\n\n## What does “Price after inspection” mean?\nIts price depends on the kind and condition, so we need to see it first. Send a picture or the details.";
+                }
+                if (p.Kind == "terms" && body.StartsWith("باستخدامك للمتجر", StringComparison.Ordinal))
+                {
+                    nb = "## الأسعار\nالأسعار المكتوبة بتبدأ من الرقم ده للوحدة اللي جنبه، وممكن تتغيّر. السعر النهائي بيتحدد بعد الوزن والمعاينة، وبنتفق عليه معاك قبل ما نشتري.\n\n## الكمية\nالكمية اللي بتكتبها تقريبية، والوزن الحقيقي هو اللي بيتحسب.\n\n## الحاجة اللي بتبيعها\nبتبيع لنا حاجة ملكك.";
+                    ne = "## Prices\nThe prices shown start from that number, per the unit next to it, and may change. The final price is set after weighing and inspection, and we agree on it with you before we buy.\n\n## Quantity\nThe quantity you type is an estimate; the real weight is what counts.\n\n## What you sell\nYou sell us something that is yours.";
+                }
+                if (p.Kind == "privacy" && body.StartsWith("بنستخدم اسمك ورقمك وعنوانك", StringComparison.Ordinal))
+                {
+                    nb = "بنستخدم رقمك ومنطقتك والتفاصيل اللي بتبعتها عشان نتواصل معاك بخصوص اللي عايز تبيعه بس.\n\nبياناتك بيشوفها صاحب المحل، ومابنبيعهاش لحد.\n\nالصفحة بتحفظ «قايمة البيع» ومنطقتك على موبايلك عشان تلاقيهم بسهولة، وممكن تستخدم أدوات قياس الإعلانات.\n\nعشان بياناتك تتمسح، كلّم المحل.";
+                    ne = "We use your number, your area and the details you send only to contact you about what you want to sell.\n\nThe store's owner sees your details. We don't sell them.\n\nThe page keeps “Your list” and your area on your phone so you find them easily, and may use ad measurement tools.\n\nTo have your data deleted, contact the store.";
                 }
                 l.Add(nb == null ? p : new ShopPage { Id = p.Id, Sort = p.Sort, Slug = p.Slug, Kind = p.Kind, Title = p.Title, TitleEn = p.TitleEn, Body = nb, BodyEn = ne, Hidden = p.Hidden, InMenu = p.InMenu, InFooter = p.InFooter });
             }
