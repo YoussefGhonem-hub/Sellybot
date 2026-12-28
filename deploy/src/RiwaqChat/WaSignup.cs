@@ -80,6 +80,14 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
             try { var o = Find(c, s.Id, chatKey); return o != null && o.Step == 4; } catch (Exception ex) { Log.Error(ex); return false; }
         }
 
+        // the name is asked (step 2): the same words twice within the minute are an answer (NotAName takes them the second time), not one
+        // delivery twice (WhatsApp.cs; a real re-delivery is still caught by its message id)
+        public static bool WantsName(SqlConnection c, StoreInfo s, string chatKey)
+        {
+            if (s == null || s.Slug != SiteBot.Slug) return false;
+            try { var o = Find(c, s.Id, chatKey); return o != null && o.Step == 2; } catch (Exception ex) { Log.Error(ex); return false; }
+        }
+
         // Sellybot's number, a chat whose number already owns a store (MerchantState.Stores): start_signup isn't offered, and this says why
         public const string KnownNote = "\n- الرقم ده عليه حساب عندنا بالفعل (مكتوب فوق). ماتعملّوش حساب جديد، وماتطلبش منه إيميل ولا باسورد عشان يسجّل. " +
             "لو قال «عايز أجرب المجاني» أو «أعمل حساب» أو «إيه الخطوات»: قوله إن حسابه موجود، وحالته زي ما مكتوبة فوق (التجربة شغالة لحد يوم كذا، أو خلصت وإزاي يكمّل)، " +
@@ -223,6 +231,22 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
             return false;
         }
 
+        // 2026-12-28, store 299: «2/3 اسم متجرك أو نشاطك إيه؟» → «الجيميل ده انا عامل بيه كذا نشاط وكذا فيسبوك وصفحات مموله» became the
+        // store's name, and its assistant introduces itself with it. Words about the email / the password, a link, or a sentence (5+ words
+        // with «انا», «ده», «عشان»…; or more than 10 words) aren't a name: the assistant answers them (Note) and asks for the name again.
+        // The same text sent a second time is taken as it is (a real name the rule got wrong never loops).
+        static readonly Regex AboutAccountRx = new Regex(@"@|https?://|www\.|(^|\s)(ال|و)?(ايميل|إيميل|اميل|إميل|ايميلي|إيميلي|جيميل|جيميلي|جي ميل|gmail|email|e-mail|باسورد|الباسورد|password)(\s|$)", RegexOptions.IgnoreCase);
+        static readonly Regex TalkRx = new Regex(@"(^|\s)(و)?(انا|أنا|احنا|إحنا|ده|دي|دا|عامل|عاملة|عامله|عندي|عندنا|بيه|بيها|كذا|عشان|علشان|لان|لأن|بس|يعني|ممكن|ازاي|إزاي|ليه|كنت|كان|مش|لازم|محتاج|عايز|عاوز|حضرتك)(\s|$)", RegexOptions.IgnoreCase);
+        static bool NotAName(string t)
+        {
+            int words = t.Split(new[] { ' ', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries).Length;
+            return AboutAccountRx.IsMatch(t) || words > 10 || (words >= 5 && TalkRx.IsMatch(t));
+        }
+        // «اسمه جزارة النور» / «اسم المحل: جزارة النور» → «جزارة النور»
+        static readonly Regex NamePrefixRx = new Regex(@"^\s*((هو|هي)\s+)?(اسمه|اسمها|اسمو|الاسم|اسم\s+(المحل|المتجر|النشاط|البراند|الصفحة|الصفحه|الشركة|الشركه|البيدج|البيج))(\s*[:\-–]\s*|\s+)(?=\S)", RegexOptions.IgnoreCase);
+        // at the password: «الاسم غلط» / «عايز أغيّر اسم المتجر» goes back to the name (now that «حلو 👌» shows the name kept)
+        static readonly Regex FixNameRx = new Regex(@"(^|\s)(الاسم|اسم المتجر|اسم النشاط|اسم المحل)(\s|$)", RegexOptions.IgnoreCase);
+
         static string What(int step) { return step == 1 ? "الإيميل" : step == 2 ? "اسم المتجر أو النشاط" : step == 3 ? "المعرّف" : step == AskPhone ? "رقم الواتساب" : "الباسورد"; }
 
         // the open sign-up stays open while he talks (it ends by itself after 30 minutes of silence)
@@ -244,7 +268,9 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
             string what = What(o.Step);
             return "\n- العميل في نص إنشاء حساب هنا على الواتساب، والسيستم مستني منه " + what + ". رسالته الأخيرة مش إجابة السؤال ده: رد عليها باختصار وبشكل طبيعي" +
                    (o.Step == 1 ? " (لو مش فاكر إيميله: يفتح تطبيق Gmail على موبايله ويدوس على صورته فوق، هيلاقي الإيميل مكتوب. ولو مالوش إيميل يعمل واحد من gmail.com في دقيقة)" : "") +
-                   (o.Step == 2 ? " (لو قال إن معندوش متجر لسه، أو لسه بيبدأ، أو مش عارف يسمّيه إيه: طمّنه إن ده عادي وكتير بيبدأوا كده، واسم المتجر هو أي اسم هيبيع بيه: اسم البراند، أو اسمه، أو حاجة بسيطة زي «متجر أحمد»، ويقدر يغيّره بعدين من «إعدادات المساعد»)" : "") +
+                   (o.Step == 2 ? " (لو قال إن معندوش متجر لسه، أو لسه بيبدأ، أو مش عارف يسمّيه إيه: طمّنه إن ده عادي وكتير بيبدأوا كده، واسم المتجر هو أي اسم هيبيع بيه: اسم البراند، أو اسمه، أو حاجة بسيطة زي «متجر أحمد»، ويقدر يغيّره بعدين من «إعدادات المساعد». " +
+                                  "ولو بيتكلم عن الإيميل اللي كتبه (زي إنه مستخدمه في كذا نشاط أو كذا صفحة): طمّنه في جملة إن ده عادي والإيميل اتسجّل خلاص، وإن الحساب ده لنشاط واحد، فيكتب اسم النشاط اللي المساعد هيرد باسمه على زباينه. " +
+                                  "ولو نشاطه باين من كلامه قبل كده في الشات (زي «محل جزارة» أو اسم صفحته)، اديله مثال من نشاطه هو، بس ماتسألوش «اسمه كذا؟» عشان يرد باه أو لأ: قوله يكتب الاسم نفسه هنا)" : "") +
                    (o.Step == 3 ? " (المعرّف كلمة إنجليزي قصيرة بتبقى في لينك الشات بتاع متجره: حروف إنجليزي صغيرة وأرقام وشرطة (-) بس، من 3 لـ 30 حرف. " +
                                   "لو كتب اسم بالعربي أو طلب يتكتب بالإنجليزي: اقترح عليه معرّف بالمعنى، زي «كاشف معادن» ← metal-detector، وقوله يبعته هنا زي ما هو. ولو " +
                                   (string.IsNullOrEmpty(o.Suggest) ? "مش عارف يختار، أي كلمة إنجليزي بسيطة تنفع)" : "المقترح «" + o.Suggest + "» عاجبه يبعت 1)") : "") +
@@ -291,6 +317,12 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
                 Touch(c, o.Id);
                 return false;
             }
+            else if (o.Step == 4 && text.Contains(" ") && FixNameRx.IsMatch(text))
+            {
+                // «الاسم غلط»: words with «الاسم» are not a password; the name is asked again
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.WaSignups SET Step=2, At=SYSUTCDATETIME() WHERE Id=@i AND Step=4", "@i", o.Id)) if (cmd.ExecuteNonQuery() == 0) return true;
+                say = "تمام 👍 اكتب *اسم متجرك أو نشاطك* الصح، زي ما الزباين يعرفوه:";
+            }
             else if (o.Step == 4 && text.Contains(" ") && NotAnAnswer(4, text))
             {
                 // «إزاي أختار باسورد؟» was taken for the password (8+ letters). Words with a question are not one.
@@ -312,9 +344,15 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
                     say = "تمام ✅\n\n" + Of(2, chatKey) + " اسم متجرك أو نشاطك إيه؟ (بالعربي أو الإنجليزي، زي ما الزباين يعرفوه)";
                 }
             }
+            else if (o.Step == 2 && NotAName(Regex.Replace(text, @"\s+", " ")) && Web.Allow("wa-signup-name:" + o.Id + ":" + Regex.Replace(text, @"\s+", " "), 1, TimeSpan.FromMinutes(OpenMinutes)))
+            {
+                // not a name (the email, a sentence): the assistant answers it (Note) and asks for the name again
+                Touch(c, o.Id);
+                return false;
+            }
             else if (o.Step == 2)
             {
-                string name = Regex.Replace(text, @"\s+", " ");
+                string name = NamePrefixRx.Replace(Regex.Replace(text, @"\s+", " "), "").Trim();
                 if (name.Length < 2 || name.Length > 100) say = "اكتب اسم المتجر أو النشاط (من 2 لـ 100 حرف):";
                 else
                 {
@@ -322,7 +360,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
                     bool hidden = ChatPhone(chatKey) == null;
                     using (var cmd = Db.Cmd(c, "UPDATE dbo.WaSignups SET Step=@n, Name=@v, Slug=@sl, At=SYSUTCDATETIME() WHERE Id=@i AND Step=2",
                         "@n", hidden ? AskPhone : 4, "@v", name, "@sl", AuthHandler.FreeSlug(c, name), "@i", o.Id)) if (cmd.ExecuteNonQuery() == 0) return true;
-                    say = "حلو 👌\n\n" + (hidden ? PhoneAsk : PasswordAsk(chatKey));
+                    say = "حلو 👌 متجرك اسمه «" + name + "» (تقدر تغيّره بعدين من «إعدادات المساعد»).\n\n" + (hidden ? PhoneAsk : PasswordAsk(chatKey));
                 }
             }
             else if (o.Step == 3)

@@ -909,8 +909,9 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
 
             // the answer to the WhatsApp sign-up's «اكتب باسورد» (WaSignup.cs) is kept as «🔒 …» only: chat, SellyChat, the bell, the assistant
             bool secret = text.Length > 0 && WaSignup.WantsPassword(c, s, key);
-            // a file waits for «1» / «2» here (OwnerFiles.cs): «1» again for the next file within the minute is an answer, not the same delivery twice
-            long? row = Save(c, s.Id, key, true, secret ? WaSignup.Hidden : text.Length > 0 ? text : WaImages.Placeholder, m.Id, image ? m.MediaUrl : null, line, !secret && !OwnerFiles.Waits(c, s, key), m.Name);
+            // a file waits for «1» / «2» here (OwnerFiles.cs): «1» again for the next file within the minute is an answer, not the same delivery twice;
+            // so is the store's name sent again at the sign-up (WaSignup.WantsName)
+            long? row = Save(c, s.Id, key, true, secret ? WaSignup.Hidden : text.Length > 0 ? text : WaImages.Placeholder, m.Id, image ? m.MediaUrl : null, line, !secret && !OwnerFiles.Waits(c, s, key) && !WaSignup.WantsName(c, s, key), m.Name);
             if (row == null) return true;                                                // duplicate delivery
             Carriers.Answered(c, s, key, m.Chat, text);                                  // the answer to «إنقاذ الأوردر»: the owner hears of it
             Offers.Seen(c, s.Id, key);                                                   // «ابعت عرض»: everyone who wrote to the store's number

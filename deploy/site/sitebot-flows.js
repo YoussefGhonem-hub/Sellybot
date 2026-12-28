@@ -89,16 +89,28 @@
   }
 
   // ---------------------------------------------------------------- sign up
+  // the same rule as WaSignup.NotAName: the email / a link, more than 10 words, or 5+ words with «انا», «ده», «عشان»…
+  function looksLikeTalk(v) {
+    var words = v.split(/\s+/).filter(Boolean).length;
+    if (/@|https?:\/\/|www\.|(^|\s)(ال|و)?(ايميل|إيميل|اميل|إميل|ايميلي|إيميلي|جيميل|جيميلي|جي ميل|gmail|email|e-mail|باسورد|الباسورد|password)(\s|$)/i.test(v)) return true;
+    return words > 10 || (words >= 5 && /(^|\s)(و)?(انا|أنا|احنا|إحنا|ده|دي|دا|عامل|عاملة|عامله|عندي|عندنا|بيه|بيها|كذا|عشان|علشان|لان|لأن|بس|يعني|ممكن|ازاي|إزاي|ليه|كنت|كان|مش|لازم|محتاج|عايز|عاوز|حضرتك)(\s|$)/.test(v));
+  }
   async function signup(h, stop, a) {
     var cur = await whoAmI(h);
     if (cur) { await h.say("انت مسجّل دخول بالفعل بحساب **" + cur.name + "** 👋"); return afterAccount(h, stop, cur, false); }
     // 4 questions: no «معرّف المتجر» since 2026-12-05 (the CRO review: an English-only must-answer scares a phone owner off), the
     // server makes it from the name (AccountHandlers FreeSlug), like the website's form and the app
     await h.say("يلا بينا 🚀 هعملك حسابك في **4 أسئلة** بس، وبعدها تبدأ «المجانية» بدوسة واحدة (3 أيام و500 رسالة، من غير كارت).\nأولًا: **اسم متجرك أو نشاطك** إيه؟");
-    var f = { name: "", email: "", phone: "", password: "", sent: false }, step = "name";
+    var f = { name: "", email: "", phone: "", password: "", sent: false }, step = "name", notName = "";
     while (!stop()) {
       if (step === "name") {
-        f.name = (await h.ask({ placeholder: "مثلًا: متجر النور", max: 100, check: function (v) { return v.trim().length < 2 ? "اكتب اسم المتجر أو النشاط (حرفين على الأقل) 🙏" : null; } })).trim();
+        // a sentence or words about the email aren't a name (2026-12-28, WaSignup.NotAName: store 299 was named «الجيميل ده انا عامل بيه
+        // كذا نشاط…»); the same words sent again are taken as they are
+        f.name = (await h.ask({ placeholder: "مثلًا: متجر النور", max: 100, check: function (v) {
+          v = v.trim().replace(/\s+/g, " ");
+          if (v.length < 2) return "اكتب اسم المتجر أو النشاط (حرفين على الأقل) 🙏";
+          if (v !== notName && looksLikeTalk(v)) { notName = v; return "ده شكله كلام مش اسم 🙂 اكتب اسم المتجر أو النشاط بس، زي ما الزباين يعرفوه (مثلًا: جزارة النور). ولو ده فعلًا الاسم ابعته تاني."; }
+          return null; } })).trim().replace(/\s+/g, " ").replace(/^((هو|هي)\s+)?(اسمه|اسمها|اسمو|الاسم|اسم\s+(المحل|المتجر|النشاط|البراند|الصفحة|الصفحه|الشركة|الشركه|البيدج|البيج))(\s*[:\-–]\s*|\s+)(?=\S)/, "");
         await h.say("حلو 👌 **إيميلك** إيه؟ هتسجّل بيه الدخول بعد كده.");
         step = "email"; continue;
       }
