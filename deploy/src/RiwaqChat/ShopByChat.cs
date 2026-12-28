@@ -26,6 +26,24 @@ namespace RiwaqChat
         public const string Prefix = "my_store_";
         public const int Rounds = 7;   // ChatHandler: 6 tool rounds (a picture, the product, a look, ...) + the answer
 
+        // How hard Haiku thinks while سيلّي talks with a merchant (ChatHandler.ToolLoop). The user, 2026-12-28: a voice note heard as
+        // nonsense became a saved rule, and «ينفع؟» about a bad reply got «أيوه ينفع». Here the merchant changes his store, its prices and
+        // his assistant's rules, so a careful reply is worth a few more seconds; every store's own assistant keeps the default.
+        // SellyEffort: low | medium | high | xhigh | max; anything else = the model's default (no output_config at all).
+        public static OutputConfig Thinking()
+        {
+            switch ((Web.Setting("SellyEffort", "high") ?? "").Trim().ToLowerInvariant())
+            {
+                case "low": return new OutputConfig { Effort = Effort.Low };
+                case "medium": return new OutputConfig { Effort = Effort.Medium };
+                case "high": return new OutputConfig { Effort = Effort.High };
+                case "xhigh": return new OutputConfig { Effort = Effort.Xhigh };
+                case "max": return new OutputConfig { Effort = Effort.Max };
+                default: return null;
+            }
+        }
+        public const int ThinkTokens = 8000;   // thinking counts in max_tokens: 3500 could end a careful round before its words
+
         // ChatHandler's check (2026-12-25, Lavin: «اتضافت القاعدة لتعليمات مساعدك» when no tool ran, so the rule was never kept): the answer
         // says a rule or a text was added, kept or taken out, and no tool that does that ran in this turn
         static readonly Regex Claim = new Regex("(اتضاف|اتحفظ|اتشال|اتمسح|اتعد+ل|اتعدّل|اتغي+ر|اتغيّر|ضفت|حفظت|شلت|مسحت)", RegexOptions.Compiled);

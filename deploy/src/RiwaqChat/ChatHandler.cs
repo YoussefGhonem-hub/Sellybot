@@ -432,6 +432,7 @@ namespace RiwaqChat
             // 2026-12-15: on the first round too): once more and told to write, then the words it wrote next to an earlier tool call
             bool retried = false, again = false, claimed = false; string said = "", all = "";
             bool selly = extra != null && extra.Any(x => x.Def.Name.StartsWith(ShopByChat.Prefix, StringComparison.Ordinal));
+            var think = selly ? ShopByChat.Thinking() : null;   // سيلّي with a merchant thinks harder (ShopByChat.Thinking); the rest as before
             for (int round = 0; round < maxRounds; round++)
             {
                 bool last = round == maxRounds - 1;
@@ -445,6 +446,7 @@ namespace RiwaqChat
                     Tools = tools,
                     ToolChoice = last ? (ToolChoice)new ToolChoiceNone() : new ToolChoiceAuto(),
                 };
+                if (think != null) p = p with { OutputConfig = think, MaxTokens = Math.Max(first.MaxTokens, ShopByChat.ThinkTokens) };
                 Message resp = await Claude.Client().Messages.Create(p);
                 again = false; string used = "";
 
