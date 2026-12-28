@@ -104,6 +104,23 @@ namespace RiwaqChat
             var m = s.Payer ?? Main(c, s); return m != null && m.Id != s.Id && !Billing.Locked(c, m);
         }
 
+        // ---------- the free days (ShopRent.OpenFree / FreeMore) ----------
+        // the main store's free days, while they run: a second store opened for the first time gets at least them
+        public static DateTime? MainFreeUntil(SqlConnection c, StoreInfo s)
+        {
+            if (s == null || !s.ParentId.HasValue) return null;
+            var sh = Shops.ByStore(c, s.ParentId.Value); return Shops.InFree(sh) ? sh.FreeUntil : null;
+        }
+        // the admin gave the main store more free days: its second stores still in their own free days go on with it. Returns their ids.
+        public static List<int> FreeWithMain(SqlConnection c, int mainId, DateTime end)
+        {
+            var l = new List<int>();
+            using (var cmd = Db.Cmd(c, @"UPDATE dbo.Shops SET FreeUntil=@e, RemindAt=NULL OUTPUT INSERTED.StoreId
+                WHERE FreeUntil > SYSUTCDATETIME() AND FreeUntil < @e AND StoreId IN (SELECT Id FROM dbo.Stores WHERE ParentId=@s)", "@e", end, "@s", mainId))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) l.Add((int)r[0]);
+            return l;
+        }
+
         // ---------- one plan for the account ----------
         // A linked store, just loaded: the main store's plan, trial and balance in its place (its own Stores row keeps none of them).
         public static void Ride(SqlConnection c, StoreInfo s)

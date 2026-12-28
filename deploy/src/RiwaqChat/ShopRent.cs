@@ -61,6 +61,9 @@ namespace RiwaqChat
             if (Shops.InFree(sh)) return sh.FreeUntil;
             if (sh.FreeUntil.HasValue) return Shops.HasService(c, s, sh) ? (DateTime?)DateTime.UtcNow : null;
             var end = DateTime.UtcNow.AddDays(Shops.FreeDays);
+            // a second store of the account (ShopBrands): free as long as the main store's free days still run, and never fewer days than a
+            // store of its own (the user, 2026-12-28: «خلي المتجر التاني ببلاش طول الفترة المجانية»)
+            var mf = ShopBrands.MainFreeUntil(c, s); if (mf.HasValue && mf.Value > end) end = mf.Value;
             if (Shops.HasService(c, s, sh))
             {
                 // paid before opening: the free days go on the end of the paid month (not for a plan that includes the store, or Sellybot's own)
@@ -119,6 +122,7 @@ namespace RiwaqChat
             {
                 var end = DateTime.SpecifyKind((DateTime)cmd.ExecuteScalar(), DateTimeKind.Utc);
                 Shops.Bump(c, storeId);
+                if (days > 0) foreach (var id in ShopBrands.FreeWithMain(c, storeId, end)) Shops.Bump(c, id);
                 return end;
             }
         }
