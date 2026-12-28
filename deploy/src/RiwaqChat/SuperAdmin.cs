@@ -596,13 +596,14 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                 { "regular", ch.Regular }, { "oldLeft", ch.Old != null ? ch.Old.Left : 0 } };
         }
 
-        // the store's plan counts from this moment: what was used before it this month isn't its own (Db.PlanUsage)
+        // the store's plan counts from this moment: what was used before it this month isn't its own (Db.PlanUsage). The merchant's other
+        // stores ride this plan (ShopBrands.Ride), so their use so far this month is left out the same way.
         static void CountFromNow(SqlConnection c, SqlTransaction tx, int storeId)
         {
             using (var cmd = Db.Cmd(c, @"MERGE dbo.PlanUsageBase AS b
-USING (SELECT @s AS StoreId, @m AS Month, ISNULL(u.Messages,0) AS Messages, ISNULL(u.InputTokens,0) AS InputTokens, ISNULL(u.CacheReadTokens,0) AS CacheReadTokens,
+USING (SELECT g.Id AS StoreId, @m AS Month, ISNULL(u.Messages,0) AS Messages, ISNULL(u.InputTokens,0) AS InputTokens, ISNULL(u.CacheReadTokens,0) AS CacheReadTokens,
          ISNULL(u.CacheWriteTokens,0) AS CacheWriteTokens, ISNULL(u.OutputTokens,0) AS OutputTokens
-       FROM (SELECT 1 AS One) z LEFT JOIN dbo.UsageMonthly u ON u.StoreId = @s AND u.Month = @m) AS x ON b.StoreId = x.StoreId AND b.Month = x.Month
+       FROM dbo.Stores g LEFT JOIN dbo.UsageMonthly u ON u.StoreId = g.Id AND u.Month = @m WHERE g.Id = @s OR g.ParentId = @s) AS x ON b.StoreId = x.StoreId AND b.Month = x.Month
 WHEN MATCHED THEN UPDATE SET Messages=x.Messages, InputTokens=x.InputTokens, CacheReadTokens=x.CacheReadTokens,
      CacheWriteTokens=x.CacheWriteTokens, OutputTokens=x.OutputTokens, At=SYSUTCDATETIME()
 WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTokens, CacheWriteTokens, OutputTokens)
@@ -739,12 +740,14 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
         // Extra units approved for this store in the current month.
         // A plan with one balance for its whole period (StoreInfo.PoolFrom): everything approved since it started, whatever the month.
         // Messages bought before the count started again this month (PlanUsageBase.At: a new plan) went with the old balance.
+        // A merchant's second store: the main store's (one balance for the account, ShopBrands.Ride).
         public static long TopupUnits(SqlConnection c, StoreInfo s)
         {
+            int id = s.Payer != null ? s.Payer.Id : s.Id;
             using (var cmd = s.PoolFrom.HasValue
-                ? Db.Cmd(c, "SELECT ISNULL(SUM(Units), 0) FROM dbo.PlanRequests WHERE StoreId=@s AND Kind='topup' AND Status='approved' AND DecidedAt>=@f", "@s", s.Id, "@f", s.PoolFrom.Value)
+                ? Db.Cmd(c, "SELECT ISNULL(SUM(Units), 0) FROM dbo.PlanRequests WHERE StoreId=@s AND Kind='topup' AND Status='approved' AND DecidedAt>=@f", "@s", id, "@f", s.PoolFrom.Value)
                 : Db.Cmd(c, @"SELECT ISNULL(SUM(r.Units), 0) FROM dbo.PlanRequests r WHERE r.StoreId=@s AND r.Kind='topup' AND r.Status='approved' AND r.Month=@m
-                              AND NOT EXISTS (SELECT 1 FROM dbo.PlanUsageBase b WHERE b.StoreId=r.StoreId AND b.Month=@m AND b.At > r.DecidedAt)", "@s", s.Id, "@m", Db.Month))
+                              AND NOT EXISTS (SELECT 1 FROM dbo.PlanUsageBase b WHERE b.StoreId=r.StoreId AND b.Month=@m AND b.At > r.DecidedAt)", "@s", id, "@m", Db.Month))
                 return Convert.ToInt64(cmd.ExecuteScalar());
         }
 
@@ -869,11 +872,12 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
         // from when it started (FreeTrial.cs: picking «المجانية»); not started yet = over at sign-up, so the account stays closed but «باقتي»
         public static DateTime TrialEnds(SqlConnection c, StoreInfo s)
         {
+            if (s.Payer != null) return TrialEnds(c, s.Payer);   // a merchant's second store: the main store's trial (ShopBrands.Ride)
             var made = DateTime.SpecifyKind(s.CreatedAt, DateTimeKind.Utc);
             if (!s.TrialAt.HasValue || s.ParentId.HasValue) return made;
             if (s.TrialEndsAt.HasValue) return DateTime.SpecifyKind(s.TrialEndsAt.Value, DateTimeKind.Utc);   // the admin gave it more days
             return TrialClock(c, s).AddDays(TrialDays(c, made));
-        }   // a merchant's second store has no trial (ShopBrands.cs)
+        }   // a second store not loaded through Db (no Payer) has no trial of its own
         // when its days start counting (FreeTrial.Clock): the first channel link, or TrialWaitDays after it began when nothing was linked
         public static int TrialWaitDays(SqlConnection c) { return Units(c, "TrialWaitDays"); }
         public static DateTime TrialClock(SqlConnection c, StoreInfo s)
@@ -884,6 +888,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
         // a trial whose days haven't started yet: no channel linked, and the wait isn't over (the pages say «من أول ما تربط…», not a date)
         public static bool TrialWaits(SqlConnection c, StoreInfo s)
         {
+            if (s.Payer != null) return TrialWaits(c, s.Payer);
             return OnTrial(s) && s.TrialAt.HasValue && !s.TrialClockAt.HasValue && !s.TrialEndsAt.HasValue && !s.ParentId.HasValue && DateTime.UtcNow < TrialClock(c, s);
         }
         // the same in SQL over many stores (p = the table's alias with its dot, or ""): its moved end, or its clock + its days
@@ -904,11 +909,13 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
             if (s == null || s.IsAdmin) return false;
             return OnTrial(s) ? TrialEnded(c, s) : Expired(s);
         }
-        // the trial's replies so far: every month since signing up (30 days can span two calendar months)
+        // the trial's replies so far: every month since signing up (30 days can span two calendar months); a merchant's stores share one
+        // trial, so it counts the whole group (ShopBrands.Ride)
         public static int TrialUsed(SqlConnection c, StoreInfo s)
         {
-            using (var cmd = Db.Cmd(c, "SELECT ISNULL(SUM(Messages), 0) FROM dbo.UsageMonthly WHERE StoreId=@s AND Month >= @m",
-                "@s", s.Id, "@m", (s.TrialAt ?? s.CreatedAt).ToString("yyyy-MM", CultureInfo.InvariantCulture)))
+            var t = s.Payer ?? s;
+            using (var cmd = Db.Cmd(c, "SELECT ISNULL(SUM(Messages), 0) FROM dbo.UsageMonthly WHERE StoreId IN (SELECT Id FROM dbo.Stores WHERE Id=@s OR ParentId=@s) AND Month >= @m",
+                "@s", t.Id, "@m", (t.TrialAt ?? t.CreatedAt).ToString("yyyy-MM", CultureInfo.InvariantCulture)))
                 return Convert.ToInt32(cmd.ExecuteScalar());
         }
 
@@ -944,15 +951,16 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
             {
                 int used = TrialUsed(c, s);
                 var ends = TrialEnds(c, s);
+                var t = s.Payer ?? s;   // a merchant's second store: the main store's trial (ShopBrands.Ride)
                 bool ended = DateTime.UtcNow >= ends;
                 msgLimit = FreeMessages(c);
                 left = ended ? 0 : Math.Max(0, msgLimit - used);
                 pct = ended ? 100 : used * 100.0 / msgLimit;
                 trialInfo = new Dictionary<string, object> {
-                    { "trialUsed", used }, { "trialEnds", ends.ToString("o") }, { "trialEnded", ended }, { "trialDays", s.ParentId.HasValue ? 0 : TrialDays(c, DateTime.SpecifyKind(s.CreatedAt, DateTimeKind.Utc)) },
+                    { "trialUsed", used }, { "trialEnds", ends.ToString("o") }, { "trialEnded", ended }, { "trialDays", t.ParentId.HasValue ? 0 : TrialDays(c, DateTime.SpecifyKind(t.CreatedAt, DateTimeKind.Utc)) },
                     // its days wait for the first channel link (FreeTrial.Clock): all of them are still ahead
                     { "trialWaits", TrialWaits(c, s) },
-                    { "trialDaysLeft", ended ? 0 : TrialWaits(c, s) ? TrialDays(c, DateTime.SpecifyKind(s.CreatedAt, DateTimeKind.Utc)) : s.TrialEndsAt.HasValue ? (int)Math.Ceiling((ends - DateTime.UtcNow).TotalDays) : Math.Min(TrialDays(c, DateTime.SpecifyKind(s.CreatedAt, DateTimeKind.Utc)), (int)Math.Ceiling((ends - DateTime.UtcNow).TotalDays)) },   // never more than the trial (it starts 2 s after a «ابدأ مجانًا» sign-up)
+                    { "trialDaysLeft", ended ? 0 : TrialWaits(c, s) ? TrialDays(c, DateTime.SpecifyKind(t.CreatedAt, DateTimeKind.Utc)) : t.TrialEndsAt.HasValue ? (int)Math.Ceiling((ends - DateTime.UtcNow).TotalDays) : Math.Min(TrialDays(c, DateTime.SpecifyKind(t.CreatedAt, DateTimeKind.Utc)), (int)Math.Ceiling((ends - DateTime.UtcNow).TotalDays)) },   // never more than the trial (it starts 2 s after a «ابدأ مجانًا» sign-up)
                     // «المجانية» (FreeTrial.cs): started, or still to pick (a web sign-up; once per store)
                     { "trialStarted", s.TrialAt.HasValue }, { "trialCan", FreeTrial.Cant(s) == null } };
             }
@@ -1777,6 +1785,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             var storeId = Web.Int(b, "storeId"); var planId = Web.Int(b, "planId");
             int months = Web.Int(b, "months") ?? 1;
             var s = storeId.HasValue ? Db.StoreById(c, storeId.Value) : null;
+            if (s != null && s.Payer != null) s = s.Payer;   // a merchant's second store: the plan is the main store's (ShopBrands.Ride)
             var p = planId.HasValue ? Billing.Plan(c, planId.Value) : null;
             if (s == null) { Web.Error(res, 404, "not_found", "المتجر مش موجود."); return; }
             if (p == null) { Web.Error(res, 404, "no_plan", "الباقة مش موجودة."); return; }
@@ -1815,9 +1824,10 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
         {
             var id = Web.Int(b, "storeId");
             var s = id.HasValue ? Db.StoreById(c, id.Value) : null;
+            if (s != null && s.Payer != null) s = s.Payer;   // a second store: the trial is the main store's (ShopBrands.Ride)
             if (s == null) { Web.Error(res, 404, "not_found", "المتجر مش موجود."); return; }
             string why = s.IsAdmin ? "متجر الإدارة مالوش تجربة." : s.PlanId.HasValue ? "المتجر ده عنده باقة، فمش على التجربة المجانية."
-                : s.ParentId.HasValue ? "المتجر التاني مالوش تجربة مجانية." : !s.TrialAt.HasValue ? "لسه مابدأش التجربة: بتبدأ لما يختار «المجانية» من «باقتي»." : null;
+                : s.ParentId.HasValue ? "المتجر ده بيشتغل على تجربة متجره الأساسي: زوّد أيامها من هناك." : !s.TrialAt.HasValue ? "لسه مابدأش التجربة: بتبدأ لما يختار «المجانية» من «باقتي»." : null;
             if (why != null) { Web.Error(res, 409, "not_trial", why); return; }
             int days = Web.Int(b, "days") ?? 0;
             if (days < 1 || days > 30) { Web.Error(res, 400, "bad_days", "اكتب عدد أيام من 1 لـ 30."); return; }
@@ -2636,6 +2646,11 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             if (!Web.Allow((dry ? "planquote:" : "planreq:") + s.Id, dry ? 40 : 6, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "بعت طلبات كتير، استنى شوية."); return; }
             // a payment page left open is closed first (its invites go back before this one is priced); paid meanwhile, it counts and this request isn't sent
             if (!dry && XPay.PutAway(c, s)) { Web.Error(res, 409, "just_paid", "دفعتك اللي فاتت وصلت وباقتك اتفعّلت. حدّث الصفحة."); return; }
+            // a merchant's second store rides the main store's plan (ShopBrands.Ride): plans and extra messages are asked from the main
+            // store; its own WhatsApp numbers and store rent stay here
+            var askKind = Web.Str(b, "kind", 10) ?? "";
+            var fromMain = askKind == "wa" || askKind == "shop" ? null : ShopBrands.PlanAskFromMain(s);
+            if (fromMain != null) { Web.Error(res, 409, "main_store_plan", fromMain); return; }
             bool topup = (Web.Str(b, "kind", 10) ?? "") == "topup";
             PlanInfo p; int months; Billing.Quote q; long units = 0; string kind = topup ? "topup" : "plan";
             bool waOnly = (Web.Str(b, "kind", 10) ?? "") == "wa";

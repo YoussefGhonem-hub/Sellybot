@@ -3162,7 +3162,7 @@
     </div>
   </div>
 </header>
-<script src="shop-admin/brands.js?v=20261126a" defer></script>
+<script src="shop-admin/brands.js?v=20261228a" defer></script>
 
 <!-- ================= login / signup ================= -->
 <div class="auth-page" id="authView" hidden>
@@ -7792,7 +7792,7 @@
       // a lower plan waiting for this one to end
       (p.next ? '<p class="mp-note">⬇️ من يوم <b>' + dateAr(p.next.startsAt) + '</b> هتبدأ باقة <b>' + esc(p.next.name) + '</b> لحد يوم ' + dateAr(p.next.endsAt) + '. لحد كده باقتك الحالية شغالة بكل مميزاتها.</p>' : '') +
       // (2026-12-02, the user) the plans aren't under this card any more: this opens them (planShow "all")
-      (sallaPays() ? "" : '<div class="mp-go"><button type="button" class="btn" id="mpAllBtn">' + (p.name ? (p.expired ? "🔁 جدّد أو غيّر باقتك" : "⬆️ رقّي باقتك") : tu.trialEnded ? "💎 اختار باقة واشترك" : "⬆️ رقّي باقتك") + '</button></div>') +
+      (sallaPays() || p.shared ? "" : '<div class="mp-go"><button type="button" class="btn" id="mpAllBtn">' + (p.name ? (p.expired ? "🔁 جدّد أو غيّر باقتك" : "⬆️ رقّي باقتك") : tu.trialEnded ? "💎 اختار باقة واشترك" : "⬆️ رقّي باقتك") + '</button></div>') +
       '</div>' +   // renew / upgrade / extra messages / WhatsApp: the «عايز تعمل إيه؟» tiles under this card
       // the messages: the ring and its numbers in their own panel
       '<div class="mp-b"><div class="mp-ring" id="mpRing" style="--p:0"><b>' + pct + '%<small>' + (tu.trial ? "من رسايل التجربة" : tu.pool ? "من رصيد الباقة" : "من رصيد الشهر") + '</small></b></div>' +
@@ -7923,11 +7923,13 @@
       if (p.expired) act("plans", "🔀", "غيّر لباقة تانية", "شوف كل الباقات واختار اللي على أد استهلاكك.");
     }
     A = A.filter(function (a) { return a.k !== "plans"; });
+    // a merchant's second store rides the main store's plan (ShopBrands.Ride): plans, renewals and extra messages are asked there
+    if (p.shared) A = [{ k: "main", ic: "🏪", t: "باقتك من متجرك «" + esc(p.shared.name) + "»", s: "المتجر ده ماشي على باقة «" + esc(p.shared.name) + "» والرصيد واحد للمتجرين. الاشتراك والتجديد وزيادة الرصيد من هناك.", main: true }].concat(A.filter(function (a) { return a.k === "wa"; }));
     el.hidden = $("paTitle").hidden = !A.length;
     el.innerHTML = A.map(function (a, i) {
       return '<button type="button" class="pa' + (a.main ? " main" : "") + (pend ? " wait" : "") + '" data-act="' + a.k + '" style="animation-delay:' + (i * 0.06) + 's">' +
         '<span class="pa-ic" aria-hidden="true">' + a.ic + '</span><span class="pa-t"><b>' + a.t + '</b><small>' + a.s + '</small>' +
-        '<span class="pa-go">' + (pend ? "⏳ استنى رد طلبك الأول" : a.k === "plans" ? "شوف الباقات ←" : "ابدأ ←") + '</span></span></button>';
+        '<span class="pa-go">' + (a.k === "main" ? "افتح «" + esc(p.shared.name) + "» ←" : pend ? "⏳ استنى رد طلبك الأول" : a.k === "plans" ? "شوف الباقات ←" : "ابدأ ←") + '</span></span></button>';
     }).join("");
     el.querySelectorAll(".pa").forEach(function (b) { b.onclick = function () { doAct(b.dataset.act); }; });
   }
@@ -7938,6 +7940,12 @@
   function doAct(a) {
     // every plan, as its own view (with «→ رجوع لتفاصيل باقتي»); «رقّي» goes there too, where each card shows what it costs now
     if (a === "plans" || a === "upgrade" || a === "next") { planShow("all"); document.querySelector('[data-panel="plan"] .page-title').scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if (a === "main") {   // to the main store, on its «باقتي» (shop-admin/brands.js does the same from the account menu)
+      var sh = me.plan && me.plan.shared; if (!sh) return;
+      fetch("api/brands.ashx", { method: "POST", credentials: "same-origin", headers: { "X-Requested-With": "fetch", "Content-Type": "application/json" }, body: JSON.stringify({ a: "switch", id: sh.id }) })
+        .then(function (r) { if (!r.ok) throw 0; location.href = "dashboard.html#plan"; location.reload(); }).catch(function () { toast("ماقدرتش أغيّر للمتجر، جرّب من قايمة حسابك فوق."); });
+      return;
+    }
     if (a === "topup") { openTopup(); return; }
     if (a === "wa") { openWaService({ add: true }); return; }
     if (a === "renew") {
@@ -8090,7 +8098,7 @@
   // or they never had one (me.appGiftAsk = what it's worth): signing in once from the phone app makes it. The server sends neither to the phone app.
   function renderPlanGift() {
     var el = $("plGift"), g = me && me.appGift, ask = +(me && me.appGiftAsk) || 0;
-    el.hidden = sallaPays() || (!g && !(ask > 0)); if (el.hidden) return;   // a plan renewed in Salla can't use our code
+    el.hidden = sallaPays() || (me.plan && me.plan.shared) || (!g && !(ask > 0)); if (el.hidden) return;   // a plan renewed in Salla can't use our code; a second store asks for none
     var amt = g ? g.amount : ask;
     var p = ((plansData && plansData.plans) || []).filter(function (x) { return !x.noAppGift; }).map(function (x) { return { n: x.name, v: x.finalPrice != null ? x.finalPrice : x.priceEgp }; })
       .filter(function (x) { return x.v > amt; }).sort(function (a, b) { return a.v - b.v; })[0];
@@ -8181,7 +8189,8 @@
   function renderRef() {
     var r = mine.referral, el = $("refCard");
     if (!el) return;
-    if (!r || !r.egp || nothingYet()) { el.hidden = true; return; }   // «دعوة تاجر» once the owner has started (a plan or «المجانية»)
+    // «دعوة تاجر» once the owner has started (a plan or «المجانية»); a second store's plan is the main store's, so its invites are there
+    if (!r || !r.egp || nothingYet() || (me.plan && me.plan.shared)) { el.hidden = true; return; }
     var each = refMoney(r.egp);
     // a plan with no discounts («الاقتصادية», a fixed price) doesn't take the invite months
     var ndp = plansData && plansData.plans ? plansData.plans.filter(function (x) { return x.noDiscounts; }) : [], noDiscName = ndp.map(function (x) { return x.name; }).join("» و«");

@@ -87,6 +87,8 @@ namespace RiwaqChat
                     .Append(": المساعد مابيردش والمتجر مقفول وكل الرسايل التلقائية واقفة. ")
                     .Append(s.PausedBy == "owner" ? "لو طلب يرجّعه استخدم my_account_pause بـ on=false." : "هو مايقدرش يرجّعه بنفسه: قوله إن الإدارة هي اللي بترجّعه، وإنه يكلّمهم على الدعم أو واتساب 01041775955.").Append("\n").ToString();
             if (BotStop.On(s)) sb.Append("  - 🔕 التاجر موقّف ردود المساعد على زباينه ").Append(BotStop.Until(s.BotStopTill)).Append(" (عشان كده البوت مابيردش). لو طلب يرجّعه استخدم my_bot_stop بـ on=false.\n");
+            // a second store rides the main store's plan (ShopBrands.Ride): asking for a plan or more messages is done from there
+            if (s.Payer != null) sb.Append("  - 🏪 ده متجر تاني من حساب متجر «").Append(s.Payer.Name).Append("»: ماشي على تجربته أو باقته، والرصيد واحد للمتجرين. الاشتراك والتجديد وزيادة الرصيد من «").Append(s.Payer.Name).Append("» بس (يغيّر له من قايمة حسابه فوق). أرقام الواتساب وإيجار «متجري» لكل متجر لوحده.\n");
             string sub = "يشترك في باقة من «💎 باقتي» (الواتساب جوه كل الباقات)";
             if (Billing.Locked(c, s))
             {

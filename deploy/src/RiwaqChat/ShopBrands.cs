@@ -3,9 +3,13 @@
 // Login doesn't change: OwnerEmail stays UNIQUE and only the main store has the merchant's email and password; a linked store gets an
 // address that can't receive mail and a password nobody can type, so the only way in is the switcher: a new rc_auth for the other store,
 // given only after the server checked from both ends (the target's ParentId is my main store, and mine is that same main store or I am it).
-// Abuse: a linked store has no free trial (Billing.TrialEnds: it ends the day it's made), so it starts with nothing until the owner
-// subscribes through the usual plan request; at most Max stores in a group, main included. Its «متجري» follows the main store
-// (MainOpen, 2026-12-28), and one rent request can pay for any of the group's stores (RentList / RentStores). The admin sees the groups (admin.html and the
+// One plan for the account (the user, 2026-12-28: «مساعدين، والتاجر بيدفع باقة واحدة»): a linked store has no trial or plan of its own.
+// Loading it (Db.OneStore / AllStores) lays the main store's plan, trial and balance over it (Ride), so every check reads the main
+// store's, and the balance counts the whole group's replies (Db.PlanUsage, Billing.TrialUsed / TopupUnits). Each store keeps its own
+// data, assistant and channels. Plans, upgrades and extra messages are asked from the main store only; WhatsApp numbers and the
+// store rent stay per store (230 each: Shops.InPlan and RentGift never count the main store's plan for it). At most Max stores in a
+// group, main included. Its «متجري» follows the main store (MainOpen, 2026-12-28), and one rent request can pay for any of the
+// group's stores (RentList / RentStores). The admin sees the groups (admin.html and the
 // SellyStore page) and turns «متجر جديد» on (AppSettings BrandsOn, off by default). Off = nobody can open a new one; groups already made
 // keep switching.
 using System;
@@ -47,13 +51,14 @@ namespace RiwaqChat
         static List<Dictionary<string, object>> Group(SqlConnection c, StoreInfo main, int current)
         {
             var l = new List<Dictionary<string, object>>();
-            using (var cmd = Db.Cmd(c, "SELECT Id, Slug, Name, PlanName, PlanEndsAt, PlanId, Status, CreatedAt FROM dbo.Stores WHERE Id=@m OR ParentId=@m ORDER BY CASE WHEN Id=@m THEN 0 ELSE 1 END, Id", "@m", main.Id))
+            // one plan for the account (Ride): every store shows the main store's
+            string plan = main.PlanId.HasValue ? main.PlanName ?? "" : ""; bool ended = main.PlanId.HasValue && Billing.Expired(main);
+            using (var cmd = Db.Cmd(c, "SELECT Id, Slug, Name, Status, CreatedAt FROM dbo.Stores WHERE Id=@m OR ParentId=@m ORDER BY CASE WHEN Id=@m THEN 0 ELSE 1 END, Id", "@m", main.Id))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
                 {
-                    var ends = r["PlanEndsAt"] as DateTime?;
                     l.Add(new Dictionary<string, object> { { "id", (int)r["Id"] }, { "slug", (string)r["Slug"] }, { "name", (string)r["Name"] }, { "main", (int)r["Id"] == main.Id }, { "current", (int)r["Id"] == current },
-                        { "plan", r["PlanId"] is int ? r["PlanName"] as string ?? "" : "" }, { "planEnded", r["PlanId"] is int && ends.HasValue && ends.Value < DateTime.UtcNow }, { "status", (string)r["Status"] }, { "created", ((DateTime)r["CreatedAt"]).ToString("o") } });
+                        { "plan", plan }, { "planEnded", ended }, { "status", (string)r["Status"] }, { "created", ((DateTime)r["CreatedAt"]).ToString("o") } });
                 }
             return l;
         }
@@ -61,7 +66,8 @@ namespace RiwaqChat
         public static Dictionary<string, object> Json(SqlConnection c, StoreInfo me)
         {
             var main = Main(c, me); var g = Group(c, main, me.Id);
-            return new Dictionary<string, object> { { "on", On(c) }, { "max", Max }, { "list", g }, { "canAdd", On(c) && g.Count < Max }, { "linked", me.Id != main.Id } };
+            return new Dictionary<string, object> { { "on", On(c) }, { "max", Max }, { "list", g }, { "canAdd", On(c) && g.Count < Max }, { "linked", me.Id != main.Id },
+                { "mainLocked", Billing.Locked(c, main) } };   // the account's plan or trial is over: the assistant is off in every store
         }
 
         // a new store in my group. Two presses at once can't pass the limit (the main store's row is locked while counting)
@@ -94,8 +100,45 @@ namespace RiwaqChat
         // days, then its rent).
         public static bool MainOpen(SqlConnection c, StoreInfo s)
         {
-            if (s == null || !s.ParentId.HasValue || s.PlanId.HasValue) return false;
-            var m = Main(c, s); return m != null && m.Id != s.Id && !Billing.Locked(c, m);
+            if (s == null || !s.ParentId.HasValue || (s.PlanId.HasValue && s.Payer == null)) return false;
+            var m = s.Payer ?? Main(c, s); return m != null && m.Id != s.Id && !Billing.Locked(c, m);
+        }
+
+        // ---------- one plan for the account ----------
+        // A linked store, just loaded: the main store's plan, trial and balance in its place (its own Stores row keeps none of them).
+        public static void Ride(SqlConnection c, StoreInfo s)
+        {
+            if (s == null || !s.ParentId.HasValue || s.Payer != null) return;
+            var m = Db.StoreById(c, s.ParentId.Value);
+            if (m != null && !m.ParentId.HasValue) Take(s, m);
+        }
+        public static void RideAll(List<StoreInfo> list)
+        {
+            var byId = new Dictionary<int, StoreInfo>();
+            foreach (var s in list) byId[s.Id] = s;
+            foreach (var s in list)
+            {
+                StoreInfo m;
+                if (s.ParentId.HasValue && byId.TryGetValue(s.ParentId.Value, out m) && !m.ParentId.HasValue) Take(s, m);
+            }
+        }
+        static void Take(StoreInfo s, StoreInfo m)
+        {
+            s.Payer = m;
+            s.PlanId = m.PlanId; s.PlanName = m.PlanName; s.PlanEndsAt = m.PlanEndsAt;
+            s.NextPlanId = m.NextPlanId; s.NextPlanName = m.NextPlanName; s.NextDays = m.NextDays;
+            s.PoolFrom = m.PoolFrom; s.MonthlyTokenLimit = m.MonthlyTokenLimit;
+            s.TrialAt = m.TrialAt; s.TrialEndsAt = m.TrialEndsAt; s.TrialClockAt = m.TrialClockAt;
+        }
+        // the store that pays: the main one for a linked store
+        public static int PayerId(StoreInfo s) { return s.Payer != null ? s.Payer.Id : s.ParentId ?? s.Id; }
+        // «اشترك / زوّد الرصيد» from a linked store: refused, it's the main store's (null = this store may ask)
+        public static string PlanAskFromMain(StoreInfo s)
+        {
+            if (s == null || !s.ParentId.HasValue) return null;
+            var name = s.Payer != null && !string.IsNullOrEmpty(s.Payer.Name) ? "«" + s.Payer.Name + "»" : "الأساسي";
+            return "المتجر ده ماشي على باقة متجرك " + name + "، والرصيد واحد للمتجرين. الاشتراك والتجديد وزيادة الرصيد من المتجر " + name +
+                   ": غيّر للمتجر ده من قايمة حسابك فوق.";
         }
 
         // ---------- «إيجار المتجر» for more than one of my stores ----------

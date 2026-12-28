@@ -64,7 +64,8 @@ END";
         // on a plan that has it right now (any plan, or the one) and never had it
         public static bool Due(SqlConnection c, StoreInfo s)
         {
-            if (!Shops.Ready || s == null || s.IsAdmin || !s.PlanId.HasValue || Billing.Expired(s)) return false;
+            // a merchant's second store: the plan is the main store's (ShopBrands.Ride), and its gift month went to the main store
+            if (!Shops.Ready || s == null || s.IsAdmin || s.ParentId.HasValue || !s.PlanId.HasValue || Billing.Expired(s)) return false;
             int p = PlanId(c); return (AllPlans(c) || (p > 0 && s.PlanId.Value == p)) && !Given(c, s.Id);
         }
 
@@ -109,7 +110,8 @@ END";
         public static Dictionary<string, object> Json(SqlConnection c, StoreInfo s)
         {
             int plan = PlanId(c); bool all = AllPlans(c);
-            if ((plan == 0 && !all) || s == null || s.IsAdmin) return null;
+            // a merchant's second store: never its own gift (Due), so «باقتي» doesn't offer it there
+            if ((plan == 0 && !all) || s == null || s.IsAdmin || s.ParentId.HasValue) return null;
             var d = new Dictionary<string, object> { { "days", Days(c) } };
             // given: with the plan it came with ("" when that plan is gone)
             using (var cmd = Db.Cmd(c, "SELECT g.At, sub.EndsAt, p.Name FROM dbo.RentGifts g LEFT JOIN dbo.Subscriptions sub ON sub.Id = g.SubscriptionId LEFT JOIN dbo.Plans p ON p.Id = g.PlanId WHERE g.StoreId=@s", "@s", s.Id))

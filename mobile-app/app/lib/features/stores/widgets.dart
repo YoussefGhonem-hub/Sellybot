@@ -62,7 +62,7 @@ Widget? groupPill(BuildContext context, Json s, List<Json> all) {
 String? groupLine(Json s, List<Json> all) {
   if (s.i('parentId') != 0) {
     final m = groupParent(s, all);
-    return '🔗 متجر تاني لصاحب «${s.s('parentName')}»${m != null ? ' (${m.s('email')})' : ''}. مالوش تجربة مجانية، وصاحبه بيدخله من حساب متجره الأساسي.';
+    return '🔗 متجر تاني لصاحب «${s.s('parentName')}»${m != null ? ' (${m.s('email')})' : ''}. بيشتغل على تجربة وباقة متجره الأساسي ورصيده، وصاحبه بيدخله من حساب متجره الأساسي.';
   }
   final kids = groupKids(s, all);
   if (kids.isEmpty) return null;

@@ -16,6 +16,7 @@ import '../../core/config.dart';
 import '../../core/lock.dart';
 import '../../core/me.dart';
 import '../../core/sales.dart';
+import '../../core/session.dart';
 import '../../ui/files.dart';
 import '../../ui/kit.dart';
 import '../crm/paged_rows.dart';
@@ -115,6 +116,14 @@ class _PlanScreenState extends State<PlanScreen> {
         _openWa(c, add: add, count: count);
       case 'shop':
         _openRent(c);
+      case 'main':   // to the main store (brands.ashx switch), on its «باقتي»
+        final sh = c.plan.mOrNull('shared');
+        if (sh == null) return;
+        Session.I.switchStore(sh.i('id')).then((_) {
+          if (mounted) context.go('/m/plan');
+        }, onError: (e) {
+          if (mounted) toast(context, errText(e), error: true);
+        });
       case 'renew':
         final p = c.plan;
         if (p.i('id') > 0 && c.planById(p.i('id')) != null && !c.curOnce) {   // a once-only plan is never renewed: the plans instead
@@ -296,7 +305,8 @@ class _PlanScreenState extends State<PlanScreen> {
               const SizedBox(height: 8),
               ..._acts(context, c),
               if (_rentShown(c)) _rent(context, c),
-              if (c.referral != null && c.referral!.n('egp') > 0) ...[const SizedBox(height: 12), _ref(context, c)],
+              // a second store's plan is the main store's (ShopBrands.Ride), so its invites are there
+              if (c.referral != null && c.referral!.n('egp') > 0 && c.plan.mOrNull('shared') == null) ...[const SizedBox(height: 12), _ref(context, c)],
               const SizedBox(height: 18),
               KeyedSubtree(
                 key: tabsKey,
@@ -650,6 +660,12 @@ class _PlanScreenState extends State<PlanScreen> {
             !dear && nd.i('need') > 0 && tu.n('pct') >= 80);
       }
       if (p.b('expired') && !c.curOnce) act('plans', '🔀', 'غيّر لباقة تانية', 'شوف كل الباقات واختار اللي على أد استهلاكك.');
+    }
+    // a merchant's second store rides the main store's plan (ShopBrands.Ride): plans, renewals and extra messages are asked there
+    final shared = p.mOrNull('shared');
+    if (shared != null) {
+      a.removeWhere((x) => x.k != 'wa');
+      a.insert(0, (k: 'main', ic: '🏪', t: 'باقتك من متجرك «${shared.s('name')}»', s: 'المتجر ده ماشي على باقة «${shared.s('name')}» والرصيد واحد للمتجرين. الاشتراك والتجديد وزيادة الرصيد من هناك.', main: true));
     }
     final s = Sb.of(context);
     return [

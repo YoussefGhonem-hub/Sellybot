@@ -92,6 +92,9 @@ namespace RiwaqChat
         static Dictionary<string, object> PlanWithSalla(SqlConnection c, StoreInfo s)
         {
             var p = Billing.StorePlan(s); var x = Salla.PlanJson(c, s); if (x != null) p["salla"] = x;
+            // a merchant's second store: the plan, trial and balance are the main store's (ShopBrands.Ride); «باقتي» says so and sends
+            // plans and extra messages there
+            if (s.Payer != null) p["shared"] = new Dictionary<string, object> { { "id", s.Payer.Id }, { "name", s.Payer.Name ?? "" } };
             return p;
         }
 

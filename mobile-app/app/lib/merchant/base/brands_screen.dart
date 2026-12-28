@@ -43,11 +43,12 @@ class _BrandsScreenState extends State<BrandsScreen> {
         load: () async => asJson(await Api.I.get('brands.ashx')),
         builder: (context, d, reload) {
           final list = d.ls('list');
-          final cur = list.where((x) => x.b('current')).firstOrNull;
+          final cur = list.where((x) => x.b('current')).firstOrNull, main = list.where((x) => x.b('main')).firstOrNull;
           return Items([
-            if (cur != null && !cur.b('main') && cur.s('plan').isEmpty)
-              Note('ده متجرك التاني «${cur.s('name')}». المتاجر الزيادة مالهاش تجربة مجانية، فالمساعد هنا مش بيرد على حد${noSales ? '' : ' لحد ما تشترك له في باقة'}.', icon: '🏪', color: s.warn,
-                  action: TextButton(onPressed: () => context.push('/m/plan'), child: const Text('💎 باقتي'))),
+            // one plan for the account (ShopBrands.Ride): a second store says so only when that plan or trial is over
+            if (cur != null && main != null && !cur.b('main') && d.b('mainLocked'))
+              Note('«${cur.s('name')}» ماشي على باقة متجرك «${main.s('name')}»، و${main.s('plan').isEmpty ? 'التجربة خلصت' : 'الباقة خلصت'}، فالمساعد واقف في المتجرين.${noSales ? '' : ' الاشتراك والتجديد من «${main.s('name')}».'}',
+                  icon: '🏪', color: s.warn, action: TextButton(onPressed: () => _open(main), child: Text('روح لـ «${main.s('name')}»'))),
             for (final x in list)
               CardBox(
                 border: x.b('current') ? s.brand.withValues(alpha: .5) : null,
@@ -109,7 +110,7 @@ class _NewStoreState extends State<_NewStore> {
         const SizedBox(height: 10),
         Field(slug, 'معرّف المتجر (إنجليزي)', dir: TextDirection.ltr, hint: 'my-store'),
         const SizedBox(height: 10),
-        Note('المتجر الجديد مالوش تجربة مجانية: المساعد فيه مش هيرد على حد لحد ما تشترك له في باقة من «باقتي».', color: s.warn, icon: '⚠️'),
+        Note('المتجر الجديد بيشتغل على باقة حسابك ورصيدها من غير اشتراك تاني، وردود المتجرين بتتحسب من نفس الرصيد. ليه بياناته ومساعده وقنواته لوحده.', color: s.info, icon: '🏪'),
         const SizedBox(height: 14),
         BusyButton('افتح المتجر', expand: true, onPressed: () async {
           final r = asJson(await Api.I.post('brands.ashx', {'a': 'new', 'name': name.text.trim(), 'slug': slug.text.trim().toLowerCase()}));

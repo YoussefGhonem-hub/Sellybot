@@ -139,7 +139,8 @@ namespace RiwaqChat
         // A plan that includes the store (Plans.IncludesShop) turns it on while that plan runs.
         public static bool InPlan(SqlConnection c, StoreInfo s)
         {
-            if (s == null || !s.PlanId.HasValue || Billing.Expired(s)) return false;
+            // a merchant's second store rides the main store's plan (ShopBrands.Ride) but pays its own rent: 230 each (the user, 2026-12-28)
+            if (s == null || !s.PlanId.HasValue || s.ParentId.HasValue || Billing.Expired(s)) return false;
             return PlanIncludes(c, s.PlanId.Value);
         }
         static HashSet<int> planSet; static DateTime planAt;

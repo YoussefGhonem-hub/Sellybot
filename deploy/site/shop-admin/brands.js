@@ -19,8 +19,10 @@ function draw() {
   box.innerHTML = (many || S.on ? '<div class="sep"></div>' : "") + (many ? '<span class="bh">متاجرك</span>' + l.map(x => `<button type="button" data-sw="${x.id}" class="${x.current ? "cur" : ""}">🏪 ${esc(x.name)}${x.current ? '<i aria-label="المتجر المفتوح">✓</i>' : ""}</button>`).join("") : "")
     + (S.canAdd ? '<button type="button" data-new>➕ متجر جديد من نفس حسابك</button>' : S.on && l.length >= S.max ? `<span class="bh">عندك ${S.max} متاجر، ده الحد.</span>` : "");
   const cur = l.find(x => x.current), note = D.getElementById("sbbNote"), view = D.getElementById("appView");
-  if (S.linked && cur && (!cur.plan || cur.planEnded)) {
-    if (!note && view) { const n = D.createElement("div"); n.id = "sbbNote"; n.className = "sbb-note"; n.innerHTML = `<span aria-hidden="true">🏪</span><b>ده متجرك التاني «${esc(cur.name)}». المتاجر الزيادة مالهاش تجربة مجانية، فالمساعد هنا مش بيرد على حد لحد ما تشترك له في باقة.</b><button type="button" class="btn sm">اشترك من «باقتي»</button>`; n.querySelector("button").onclick = () => { const g = D.querySelector('#acctMenu [data-goto="plan"]'); if (g) g.click(); }; view.prepend(n); }
+  // one plan for the account (ShopBrands.Ride): a second store says so only when that plan or trial is over, and sends the owner to the main store
+  const main = l.find(x => x.main);
+  if (S.linked && cur && main && S.mainLocked) {
+    if (!note && view) { const n = D.createElement("div"); n.id = "sbbNote"; n.className = "sbb-note"; n.innerHTML = `<span aria-hidden="true">🏪</span><b>«${esc(cur.name)}» ماشي على باقة متجرك «${esc(main.name)}»، و${main.plan ? "الباقة خلصت" : "التجربة خلصت"}، فالمساعد واقف في المتجرين. الاشتراك والتجديد من «${esc(main.name)}».</b><button type="button" class="btn sm">روح لـ «${esc(main.name)}»</button>`; n.querySelector("button").onclick = async ev => { ev.target.disabled = true; try { await ask({ a: "switch", id: main.id }); location.href = "dashboard.html#plan"; } catch (err) { ev.target.disabled = false; say(err.message); } }; view.prepend(n); }
   } else if (note) note.remove();
 }
 
@@ -34,7 +36,7 @@ function open() {
   const o = D.createElement("div"); o.className = "sbb-ov";
   o.innerHTML = `<form class="sbb-c" role="dialog" aria-modal="true" aria-labelledby="sbbT"><h2 id="sbbT">متجر جديد من نفس حسابك</h2><p>لو عندك براند تاني: متجر كامل لوحده، ليه المساعد والداتا والباقة بتوعه، ومتجر الإيجار لو حبيت. بتدخل بنفس إيميلك وباسوردك، وتنقل بين متاجرك من القايمة اللي فوق.</p>
     <label for="sbbN">اسم المتجر</label><input type="text" id="sbbN" maxlength="100" required autocomplete="off"><label for="sbbS">معرّف المتجر (إنجليزي)</label><input type="text" id="sbbS" maxlength="30" required dir="ltr" placeholder="my-brand" autocomplete="off" spellcheck="false" autocapitalize="off"><div class="hint">حروف إنجليزي صغيرة وأرقام وشرطة، من 3 لـ 30. ده اللي بيبان في لينك الشات.</div>
-    <p class="warn" style="margin-top:12px">⚠️ المتجر الجديد مالوش تجربة مجانية: المساعد فيه مش هيرد على حد لحد ما تشترك له في باقة من «باقتي».</p><div class="msg err" id="sbbM" role="alert"></div>
+    <p class="warn" style="margin-top:12px">المتجر الجديد بيشتغل على باقة حسابك ورصيدها من غير اشتراك تاني، وردود المتجرين بتتحسب من نفس الرصيد. ليه بياناته ومساعده وقنواته لوحده.</p><div class="msg err" id="sbbM" role="alert"></div>
     <div class="row"><button class="btn" type="submit">افتح المتجر</button><button class="btn ghost" type="button" data-x>إلغاء</button></div></form>`;
   const close = () => { o.remove(); D.removeEventListener("keydown", key, true); }, key = ev => { if (ev.key === "Escape") close(); };
   o.addEventListener("click", ev => { if (ev.target === o || ev.target.closest("[data-x]")) close(); }); D.addEventListener("keydown", key, true);

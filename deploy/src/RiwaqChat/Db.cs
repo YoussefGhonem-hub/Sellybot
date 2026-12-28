@@ -85,6 +85,7 @@ namespace RiwaqChat
         public string NextPlanName;
         public int NextDays;
         public int? ParentId;   // a second store of the same merchant: its main store (ShopBrands.cs)
+        public StoreInfo Payer;   // set on loading a second store: the main store whose plan, trial and balance it uses (ShopBrands.Ride)
         public DateTime? SignedOutAt;   // every owner cookie given before it is ended (StoreApp.cs: other devices out, a new password)
         public DateTime? PausedAt; public string PausedBy, PauseWhy;   // «⏸️ إيقاف مؤقت» (Pause.cs): Status is 'suspended' meanwhile
         public DateTime? BotStopAt, BotStopTill;   // «وقّف ردود المساعد» (BotStop.cs)
@@ -222,6 +223,7 @@ namespace RiwaqChat
                 RollOverPlans(c);
                 return OneStore(c, where, v, true);
             }
+            if (s != null && s.ParentId.HasValue) ShopBrands.Ride(c, s);   // a second store: the main store's plan (ShopBrands.cs)
             return s;
         }
 
@@ -230,9 +232,10 @@ namespace RiwaqChat
         {
             // a plan with one balance for its whole period (Stores.PoolFrom), starting or ending here: what was used so far isn't the new plan's
             using (var cmd = Cmd(c, @"MERGE dbo.PlanUsageBase WITH (HOLDLOCK) AS b
-USING (SELECT s.Id AS StoreId, ISNULL(u.Messages,0) AS Messages, ISNULL(u.InputTokens,0) AS InputTokens, ISNULL(u.CacheReadTokens,0) AS CacheReadTokens,
+USING (SELECT g.Id AS StoreId, ISNULL(u.Messages,0) AS Messages, ISNULL(u.InputTokens,0) AS InputTokens, ISNULL(u.CacheReadTokens,0) AS CacheReadTokens,
          ISNULL(u.CacheWriteTokens,0) AS CacheWriteTokens, ISNULL(u.OutputTokens,0) AS OutputTokens
-       FROM dbo.Stores s LEFT JOIN dbo.Plans p ON p.Id = s.NextPlanId LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month = @m
+       FROM dbo.Stores s JOIN dbo.Stores g ON g.Id = s.Id OR g.ParentId = s.Id   -- the merchant's other stores ride the plan (ShopBrands.Ride)
+       LEFT JOIN dbo.Plans p ON p.Id = s.NextPlanId LEFT JOIN dbo.UsageMonthly u ON u.StoreId = g.Id AND u.Month = @m
        WHERE s.NextPlanId IS NOT NULL AND s.PlanEndsAt <= SYSUTCDATETIME() AND (s.PoolFrom IS NOT NULL OR p.OncePerStore = 1)) AS x ON b.StoreId = x.StoreId AND b.Month = @m
 WHEN MATCHED THEN UPDATE SET Messages=x.Messages, InputTokens=x.InputTokens, CacheReadTokens=x.CacheReadTokens, CacheWriteTokens=x.CacheWriteTokens, OutputTokens=x.OutputTokens, At=SYSUTCDATETIME()
 WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTokens, CacheWriteTokens, OutputTokens)
@@ -251,6 +254,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
             using (var cmd = Cmd(c, "SELECT * FROM dbo.Stores ORDER BY CreatedAt"))
             using (var r = cmd.ExecuteReader())
                 while (r.Read()) list.Add(ReadStore(r));
+            ShopBrands.RideAll(list);   // second stores: their main store's plan
             return list;
         }
 
@@ -383,33 +387,34 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
         // This month on the store's plan: the month's usage less what was used before the plan started this month (PlanUsageBase:
         // the trial's messages don't count on the plan). Whatever counts against a plan's limit reads this; cost reports read Usage.
         public static UsageInfo PlanUsage(SqlConnection c, int storeId) { DateTime? at; return PlanUsage(c, storeId, out at); }
+        // A merchant's stores share the main store's plan (ShopBrands.Ride, 2026-12-28): its balance counts every store in the group, so
+        // a second store reads the same numbers as the main one. A store alone: its own rows, as before.
         public static UsageInfo PlanUsage(SqlConnection c, int storeId, out DateTime? since)
         {
-            since = null; DateTime? pool = null; string from = Month;
-            using (var cmd = Cmd(c, "SELECT PoolFrom FROM dbo.Stores WHERE Id=@s", "@s", storeId)) { var v = cmd.ExecuteScalar(); if (v is DateTime) pool = DateTime.SpecifyKind((DateTime)v, DateTimeKind.Utc); }
+            since = null; DateTime? pool = null; string from = Month; int main = storeId;
+            using (var cmd = Cmd(c, "SELECT ISNULL(ParentId, Id) FROM dbo.Stores WHERE Id=@s", "@s", storeId)) { var v = cmd.ExecuteScalar(); if (v is int) main = (int)v; }
+            const string group = "StoreId IN (SELECT Id FROM dbo.Stores WHERE Id=@s OR ParentId=@s)";
+            using (var cmd = Cmd(c, "SELECT PoolFrom FROM dbo.Stores WHERE Id=@s", "@s", main)) { var v = cmd.ExecuteScalar(); if (v is DateTime) pool = DateTime.SpecifyKind((DateTime)v, DateTimeKind.Utc); }
             UsageInfo u;
-            if (pool == null) u = Usage(c, storeId, Month);
-            else
-            {
-                // one balance for the whole period: every month since the plan started (less what was used before it in its first month)
-                since = pool; from = pool.Value.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
-                using (var cmd = Cmd(c, @"SELECT ISNULL(SUM(Messages),0), ISNULL(SUM(InputTokens),0), ISNULL(SUM(CacheReadTokens),0), ISNULL(SUM(CacheWriteTokens),0), ISNULL(SUM(OutputTokens),0)
-                                          FROM dbo.UsageMonthly WHERE StoreId=@s AND Month>=@f", "@s", storeId, "@f", from))
-                using (var r = cmd.ExecuteReader())
-                { r.Read(); u = new UsageInfo { Messages = Convert.ToInt32(r[0]), InputTokens = Convert.ToInt64(r[1]), CacheReadTokens = Convert.ToInt64(r[2]), CacheWriteTokens = Convert.ToInt64(r[3]), OutputTokens = Convert.ToInt64(r[4]) }; }
-            }
-            using (var cmd = Cmd(c, "SELECT * FROM dbo.PlanUsageBase WHERE StoreId=@s AND Month=@m", "@s", storeId, "@m", from))
+            // this month, or (one balance for the whole period) every month since the plan started, less what was used before it in its first month
+            if (pool != null) { since = pool; from = pool.Value.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture); }
+            using (var cmd = Cmd(c, @"SELECT ISNULL(SUM(Messages),0), ISNULL(SUM(InputTokens),0), ISNULL(SUM(CacheReadTokens),0), ISNULL(SUM(CacheWriteTokens),0), ISNULL(SUM(OutputTokens),0)
+                                      FROM dbo.UsageMonthly WHERE " + group + (pool == null ? " AND Month=@f" : " AND Month>=@f"), "@s", main, "@f", from))
+            using (var r = cmd.ExecuteReader())
+            { r.Read(); u = new UsageInfo { Messages = Convert.ToInt32(r[0]), InputTokens = Convert.ToInt64(r[1]), CacheReadTokens = Convert.ToInt64(r[2]), CacheWriteTokens = Convert.ToInt64(r[3]), OutputTokens = Convert.ToInt64(r[4]) }; }
+            using (var cmd = Cmd(c, @"SELECT COUNT(*), ISNULL(SUM(Messages),0), ISNULL(SUM(InputTokens),0), ISNULL(SUM(CacheReadTokens),0), ISNULL(SUM(CacheWriteTokens),0), ISNULL(SUM(OutputTokens),0),
+                                      MAX(CASE WHEN StoreId=@s THEN At END) FROM dbo.PlanUsageBase WHERE " + group + " AND Month=@m", "@s", main, "@m", from))
             using (var r = cmd.ExecuteReader())
             {
-                if (!r.Read()) return u;
-                if (pool == null) since = DateTime.SpecifyKind((DateTime)r["At"], DateTimeKind.Utc);
+                if (!r.Read() || Convert.ToInt32(r[0]) == 0) return u;
+                if (pool == null && r[6] is DateTime) since = DateTime.SpecifyKind((DateTime)r[6], DateTimeKind.Utc);
                 return new UsageInfo
                 {
-                    Messages = Math.Max(0, u.Messages - (int)r["Messages"]),
-                    InputTokens = Math.Max(0, u.InputTokens - (long)r["InputTokens"]),
-                    CacheReadTokens = Math.Max(0, u.CacheReadTokens - (long)r["CacheReadTokens"]),
-                    CacheWriteTokens = Math.Max(0, u.CacheWriteTokens - (long)r["CacheWriteTokens"]),
-                    OutputTokens = Math.Max(0, u.OutputTokens - (long)r["OutputTokens"]),
+                    Messages = Math.Max(0, u.Messages - Convert.ToInt32(r[1])),
+                    InputTokens = Math.Max(0, u.InputTokens - Convert.ToInt64(r[2])),
+                    CacheReadTokens = Math.Max(0, u.CacheReadTokens - Convert.ToInt64(r[3])),
+                    CacheWriteTokens = Math.Max(0, u.CacheWriteTokens - Convert.ToInt64(r[4])),
+                    OutputTokens = Math.Max(0, u.OutputTokens - Convert.ToInt64(r[5])),
                 };
             }
         }

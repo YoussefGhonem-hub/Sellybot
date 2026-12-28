@@ -43,7 +43,8 @@ END", c)) cmd.ExecuteNonQuery();
         // it began (Billing.TrialClock). Once per store: a later link, or a link after that wait, changes nothing. true = it started now.
         public static bool Clock(SqlConnection c, int storeId)
         {
-            using (var cmd = Db.Cmd(c, @"UPDATE dbo.Stores SET TrialClockAt=SYSUTCDATETIME() WHERE Id=@s AND TrialClockAt IS NULL AND TrialAt IS NOT NULL AND TrialEndsAt IS NULL
+            // a merchant's second store linking first starts the main store's days: they share one trial (ShopBrands.Ride)
+            using (var cmd = Db.Cmd(c, @"UPDATE dbo.Stores SET TrialClockAt=SYSUTCDATETIME() WHERE Id=(SELECT ISNULL(ParentId, Id) FROM dbo.Stores WHERE Id=@s) AND TrialClockAt IS NULL AND TrialAt IS NOT NULL AND TrialEndsAt IS NULL
   AND PlanId IS NULL AND ParentId IS NULL AND IsAdmin=0 AND DATEADD(DAY, @w, TrialAt) > SYSUTCDATETIME()", "@s", storeId, "@w", Billing.TrialWaitDays(c)))
                 return cmd.ExecuteNonQuery() > 0;
         }
@@ -62,7 +63,7 @@ END", c)) cmd.ExecuteNonQuery();
             if (s == null) return "مش مسجّل دخول.";
             if (s.IsAdmin) return "حساب الإدارة مش محتاج تجربة.";
             if (s.PlanId.HasValue) return "عندك باقة بالفعل، فمش محتاج التجربة المجانية.";
-            if (s.ParentId.HasValue) return "المتجر التاني مالوش تجربة مجانية: اشترك في باقة.";
+            if (s.ParentId.HasValue) return "المتجر ده ماشي على تجربة وباقة متجرك الأساسي، فمش محتاج تجربة لوحده.";
             if (s.TrialAt.HasValue) return "خدت التجربة المجانية قبل كده، وهي مرة واحدة لكل متجر.";
             return null;
         }
