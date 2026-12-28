@@ -14357,7 +14357,7 @@
       step(bz ? 2 : 1, g.link, "🔗 اربط البوت بالواتساب والمسنجر والإنستجرام", pills.join(" · "),
         bz ? "المساعد بيرد لوحده على رسايل رقمك وصفحتك وحسابك، وعلى كومنتات صفحتك على فيسبوك، 24 ساعة." : "المساعد بيرد لوحده على رسايل رقمك وصفحتك وحسابك، في ثانية و24 ساعة. ولحد ما تبعتله منتجاتك، بيرحّب بالزبون ويقوله إنكم هتردوا عليه، ويبلّغك.",
         btn("📱 اربط الواتساب", 'data-gd-tab="wa"') + (navOn("social") ? btn("💬 اربط المسنجر والإنستجرام", 'data-gd-tab="social"') : "") +
-        (navOn("telegram") ? btn("✈️ تيليجرام", 'data-gd-tab="telegram"', true) : "") + btn("🎬 شوف الشرح", 'data-gd-href="reels.html#messenger"', true)) +
+        (navOn("telegram") ? btn("✈️ تيليجرام", 'data-gd-tab="telegram"', true) : "") + btn("🎬 شوف الشرح", 'data-gd-href="reels.html#link-whatsapp"', true)) +
       (bz ? (me.biz === "clinic" && shopOn ? step(3, g.shop, "🩺 صفحة حجز باسم عيادتك", "اختياري", "المريض يختار الدكتور والميعاد ويحجز أونلاين. من «متجري» اختار قالب «العيادة». أول شهر ببلاش مع أي باقة مدفوعة.", btn("افتح صفحة الحجز", 'data-gd-tab="shop"', true)) : "") : sData +
       step(3, g.shop, "🏪 ابني متجرك بنفسك", g.shop ? "✓ متجرك شغال" : g.shopStatus === "review" ? "مستني مراجعتنا" : g.shopStatus ? "لسه ماتنشرش" : "",
         "متجر أونلاين باسمك ولينكه في دقايق، من غير مبرمج: منتجاتك بصورها، والأوردرات والدفع والشحن، والمساعد بيرد فيه على زباينك.",
@@ -14803,8 +14803,8 @@
   // «🎬 فيديو الشرح» (the user, 2026-11-30): every page with a how-to reel links to it at the top, like «متجري» does (shop-admin VID).
   // A page that is not here has no how-to reel yet. reels.html#<id> opens that reel.
   var PAGE_VID = { data: ["files", "ترفع ملفاتك ونصوصك خطوة بخطوة"], shopify: ["shopify", "تربط Shopify خطوة بخطوة"], easyorders: ["easyorders", "تربط EasyOrders خطوة بخطوة"], look: ["look", "شكل الشات خطوة بخطوة"], install: ["install", "تضيف الشات لموقعك خطوة بخطوة"],
-    wa: ["whatsapp", "تربط واتساب متجرك خطوة بخطوة"], plan: ["plan", "تشترك أو تجدد باقتك خطوة بخطوة"],
-    social: ["messenger", "تربط صفحتك والإنستجرام خطوة بخطوة"], telegram: ["telegram", "تعمل بوت متجرك على تيليجرام خطوة بخطوة"],
+    wa: ["link-whatsapp", "تربط واتساب متجرك خطوة بخطوة"], plan: ["plan", "تشترك أو تجدد باقتك خطوة بخطوة"],
+    social: ["link-facebook", "تربط صفحتك والإنستجرام خطوة بخطوة"], telegram: ["telegram", "تعمل بوت متجرك على تيليجرام خطوة بخطوة"],
     calc: ["calc", "تحسب مكسبك من كل أوردر خطوة بخطوة"], settings: ["assistant", "اسم المساعد وأسلوبه خطوة بخطوة"], customers: ["customers", "«زبايني» خطوة بخطوة"],
     sellychat: ["inbox", "«محادثاتي» انت وفريقك خطوة بخطوة"], team: ["inbox", "«محادثاتي» انت وفريقك خطوة بخطوة"], offers: ["offers", "تبعت عرض لزباينك خطوة بخطوة"], council: ["council", "«فكّر معانا» خطوة بخطوة"] };   // «📊 تحليلات متجري» draws its own title: its link is in stats.js
   Object.keys(PAGE_VID).forEach(function (k) {

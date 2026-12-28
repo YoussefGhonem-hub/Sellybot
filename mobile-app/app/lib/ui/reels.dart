@@ -12,7 +12,7 @@ import 'web_screen.dart';
 /// a screen's route (as GoRouter writes it) → its reel in «خطوة بخطوة»
 const _steps = {
   '/m/data': 'files', '/m/data/:id': 'files', '/m/chat-look': 'look', '/m/install': 'install',
-  '/m/shopify': 'shopify', '/m/easyorders': 'easyorders', '/m/meta': 'messenger', '/m/tg': 'telegram',
+  '/m/shopify': 'shopify', '/m/easyorders': 'easyorders', '/m/meta': 'link-facebook', '/m/tg': 'telegram',
   '/m/stats': 'stats', '/m/stats/costs': 'stats', '/m/calc': 'calc',
   // (2026-12-01) the five how-tos added on the web after this map: «الرئيسية», «المساعد», «زبايني», «محادثاتي», «ابعت عرض»
   // («فكّر معانا» sells tokens, so the app's copy of reels.html leaves it out)

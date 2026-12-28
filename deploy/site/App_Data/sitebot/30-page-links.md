@@ -45,8 +45,10 @@
 - «من غير موقع: لينك الشات» (لينك يبعته لزباينه أو يحطه في البايو): https://sellybot.online/dashboard.html#install/link
 
 ## قنوات الرد
-- «واتساب» (ربط رقم متجره بالـ QR): https://sellybot.online/dashboard.html#wa
+- «واتساب» (ربط رقم متجره بكود من نفس الموبايل أو بالـ QR): https://sellybot.online/dashboard.html#wa
+  - فيديو شرح الربط: https://sellybot.online/reels.html#link-whatsapp
 - «مسنجر وإنستجرام»: https://sellybot.online/dashboard.html#social
+  - فيديو شرح الربط («ضيفنا على صفحتك»): https://sellybot.online/reels.html#link-facebook
 - «تيليجرام»: https://sellybot.online/dashboard.html#telegram
 
 ## المساعد وداتا متجره
