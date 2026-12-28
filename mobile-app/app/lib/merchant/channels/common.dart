@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/config.dart';
 import '../../core/me.dart';
+import '../../core/session.dart';
 import '../../ui/files.dart' show shareText;
 import '../../ui/kit.dart';
 import '../crm/paged_rows.dart';
@@ -104,6 +105,63 @@ String phoneTyped(String s) {
 
 /// 2010… -> 010… (the web's localPhone)
 String localPhone(String p) => RegExp(r'^20\d{10}$').hasMatch(p) ? '0${p.substring(2)}' : p;
+
+/// «كل متجر ليه صفحته / رقمه» (ShopBrands.Channels; the web's grpCh): a merchant with more than one store sees which one is open now
+/// and what each one has linked. A Page, an Instagram account or a WhatsApp number answers with its own store's data only. Another
+/// store opens from here (brands.ashx switch), back on this same screen.
+class GroupChannels extends StatelessWidget {
+  final List<Json> stores;
+  final bool wa;
+  const GroupChannels(this.stores, {super.key, this.wa = false});
+
+  bool _has(Json x) => wa ? x.s('wa').isNotEmpty : x.s('fb').isNotEmpty;
+  String _val(Json x) => wa
+      ? (x.s('wa').isNotEmpty ? localPhone(x.s('wa')) : 'لسه مااتربطش')
+      : x.s('fb').isNotEmpty
+      ? '📄 ${x.s('fb')}${x.s('ig').isNotEmpty ? '، 📸 ${x.s('ig')}' : ''}'
+      : x.b('asked')
+      ? '⏳ طلب الربط وصلنا'
+      : 'لسه مااتربطتش';
+
+  Future<void> _open(BuildContext context, Json x) async {
+    final here = GoRouterState.of(context).uri.toString();
+    try {
+      await Session.I.switchStore(x.i('id'));
+      if (!context.mounted) return;
+      toast(context, 'فتحنا «${x.s('name')}» ✅');
+      context.go('/m/home');
+      context.push(here);
+    } catch (e) {
+      if (context.mounted) toast(context, errText(e), error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    final nm = stores.where((x) => x.b('current')).firstOrNull?.s('name') ?? '';
+    return CardBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('🏪 ${wa ? 'كل متجر ليه رقم واتساب لوحده' : 'كل متجر ليه صفحته لوحده'}', style: const TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        Text('انت دلوقتي في «$nm». ${wa ? 'الرقم اللي هتربطه هنا' : 'الصفحة اللي هتربطها هنا'} المساعد بيرد عليها من بيانات «$nm» بس. ${wa ? 'رقم' : 'صفحة'} المتجر التاني بتتربط من جواه.',
+            style: TextStyle(color: s.muted, fontSize: 13, height: 1.5)),
+        for (final x in stores) ...[
+          const Divider(height: 18),
+          Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${x.s('name')}${x.b('current') ? ' (المتجر ده)' : ''}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(_val(x), style: TextStyle(color: s.muted, fontSize: 13), textDirection: wa && x.s('wa').isNotEmpty ? TextDirection.ltr : null),
+              ]),
+            ),
+            if (!x.b('current')) TextButton(onPressed: () => _open(context, x), child: Text(_has(x) ? 'افتحه' : 'افتحه واربط')),
+          ]),
+        ],
+      ]),
+    );
+  }
+}
 
 /// a size the way the web's fmtSize says it (a character is about 2 bytes)
 String fmtSize(num chars) {

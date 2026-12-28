@@ -1557,6 +1557,13 @@
   .mt-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
   .mt-row .space{flex:1}
   .mt-top{max-width:880px;margin:0 0 12px}
+  /* «كل متجر ليه صفحته / رقمه» (grpCh): a merchant's stores and what each one answers on */
+  .grp-ch{max-width:880px;margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+  .grp-ch.in{max-width:none;margin:12px 0 4px;background:var(--soft)}
+  .grp-h{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px}.grp-h small{display:block;color:var(--muted);font-size:13px;margin-top:2px;line-height:1.6}
+  .grp-r{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding:9px 0 2px;border-top:1px solid var(--line);margin-top:6px}
+  .grp-r b{min-width:150px}.grp-r em{font-style:normal;font-size:12px;font-weight:600;color:var(--brand);margin-inline-start:6px}
+  .grp-r span{flex:1;min-width:140px;color:var(--muted);font-size:13.5px}
   .mt-logo.mt-key{background:linear-gradient(135deg,#0866ff,#00a3ff)}
   /* Telegram (the «telegram» tab) */
   .mt-logo.mt-tg{background:linear-gradient(135deg,#37bbfe,#1e96d4)}
@@ -3139,6 +3146,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8.5 3 8.5H3S6 15 6 8"/><path d="M10.3 20a1.94 1.94 0 0 0 3.4 0"/></svg>
       <span class="nb" id="ntCount" hidden></span>
     </button>
+    <button class="sw-btn" id="sbSwitch" type="button" hidden></button><!-- «ادخل بالمتجر التاني» (shop-admin/brands.js) -->
     <div class="acct" id="acct" hidden>
       <button class="acct-btn" id="acctBtn" aria-haspopup="true">
         <span class="avatar" id="acctAvatar">م</span>
@@ -3162,7 +3170,7 @@
     </div>
   </div>
 </header>
-<script src="shop-admin/brands.js?v=20261228a" defer></script>
+<script src="shop-admin/brands.js?v=20261228b" defer></script>
 
 <!-- ================= login / signup ================= -->
 <div class="auth-page" id="authView" hidden>
@@ -5116,6 +5124,7 @@
           <p class="sub" style="margin:2px 0 0">اربط رقم واتساب متجرك بـ Sellybot، فأي رسالة توصل للرقم المساعد يرد عليها.</p></div>
       </div>
 
+      <div class="grp-ch in" id="grpCh_wa" hidden></div><!-- a merchant's stores and the number each one answers on (grpCh) -->
       <div id="waOff">
         <div class="wa-up" id="waUp" hidden></div>
         <div class="why" id="waWhy">
@@ -5347,6 +5356,7 @@
   <!-- «👥 زبايني» (Crm.cs, api/customers.ashx): a file per customer, ready-made groups, and who to be careful with before shipping -->
   <section data-panel="shop" hidden>
     <div class="page-title" id="adsTitle" hidden><div><h2>أدوات التتبع</h2><p>اربط البيكسل بمتجرك، واعرف إعلاناتك جابت كام أوردر.</p></div><div class="pt-acts"><a class="btn ghost vid-btn" href="reels.html?list=matjari#mj-pixel" target="_blank" rel="noopener" title="فيديو بيشرح الصفحة دي خطوة بخطوة"><span aria-hidden="true">🎬</span> فيديو الشرح</a></div></div>
+    <div id="sbShopBar" hidden></div><!-- which store this is, a switch between them, «اعمل متجر تاني» (shop-admin/brands.js) -->
     <div id="shopRoot"></div></section>
 
   <!-- «📊 تحليلات متجري» (Stats.cs, api/stats.ashx): drawn by stats.js, loaded when the tab opens -->
@@ -5720,6 +5730,7 @@
   <section data-panel="social" hidden>
     <div class="page-title"><div><h2>مسنجر وإنستجرام</h2><p>نفس المساعد، بنفس داتا متجرك وطريقة كلامه، يرد على رسايل صفحتك على فيسبوك والدايركت على الإنستجرام.</p></div></div>
     <div class="msg mt-top" id="mtTop" hidden></div>
+    <div class="grp-ch" id="grpCh_mt" hidden></div><!-- a merchant's stores and the Page each one answers on (grpCh) -->
     <div class="card" style="margin-bottom:16px">
       <div class="why" style="margin:0">
         <b>إزاي بيشتغل؟</b>
@@ -6929,6 +6940,7 @@
     try {
       var r = await api("api/auth.ashx?action=login", { method: "POST", json: { email: $("lEmail").value, password: $("lPass").value } });
       if (r && r.role === "superadmin") { $("lPass").value = ""; location.href = backTo() || r.redirect || "admin.html"; return; }   // platform admin -> admin dashboard
+      try { sessionStorage.setItem("sbPick", "1"); } catch (e2) { }   // an account with more than one store picks one now (shop-admin/brands.js)
       me = r; showApp(true);
     }
     catch (err) { setMsg("lMsg", err.message); shake(); }
@@ -11010,7 +11022,35 @@
   });
   function mtTop(text, ok) { var el = $("mtTop"); el.hidden = !text; el.textContent = text || ""; el.className = "msg mt-top " + (ok ? "ok" : "err"); }
   function mtEl(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  // «كل متجر ليه صفحته / رقمه» (the user, 2026-12-28: «ازاي بنخليه يعرف المساعد دا للجزاره ودا للخرده؟»; ShopBrands.Channels): a merchant
+  // with more than one store sees which one is open now and what each one has linked. A Page, an Instagram account or a WhatsApp number
+  // answers with its own store's data only. Another store opens from here (brands.ashx switch), on the same page.
+  function grpCh(k, list) {
+    var el = $("grpCh_" + k); if (!el) return;
+    list = list || [];
+    var cur = list.filter(function (x) { return x.current; })[0] || {}, wa = k === "wa", nm = esc(cur.name || "");
+    // «ضيفنا على صفحتك»'s box names the store the Page is for
+    if (!wa) document.querySelectorAll('label[for="mtEasyPage"] span').forEach(function (s) { s.textContent = list.length > 1 ? "لينك صفحة «" + (cur.name || "") + "» على فيسبوك" : "لينك صفحتك على فيسبوك"; });
+    el.hidden = list.length < 2; if (el.hidden) { el.textContent = ""; return; }
+    el.innerHTML = '<div class="grp-h"><span aria-hidden="true">🏪</span><div><b>' + (wa ? "كل متجر ليه رقم واتساب لوحده" : "كل متجر ليه صفحته لوحده") + '</b><small>انت دلوقتي في «' + nm + '». ' +
+        (wa ? "الرقم اللي هتربطه هنا" : "الصفحة اللي هتربطها هنا") + ' المساعد بيرد عليها من بيانات «' + nm + '» بس. ' + (wa ? "رقم" : "صفحة") + ' المتجر التاني بتتربط من جواه.</small></div></div>' +
+      list.map(function (x) {
+        var has = wa ? !!x.wa : !!x.fb;
+        var v = wa ? (x.wa ? '<bdi dir="ltr">' + esc(localPhone(x.wa)) + '</bdi>' : "لسه مااتربطش")
+          : x.fb ? "📄 " + esc(x.fb) + (x.ig ? "، 📸 " + esc(x.ig) : "") : x.asked ? "⏳ طلب الربط وصلنا" : "لسه مااتربطتش";
+        return '<div class="grp-r"><b>' + esc(x.name) + (x.current ? '<em>المتجر ده</em>' : "") + '</b><span>' + v + '</span>' +
+          (x.current ? "" : '<button type="button" class="btn ghost sm" data-grpsw="' + x.id + '">' + (has ? "افتحه" : "افتحه واربط") + '</button>') + '</div>';
+      }).join("");
+    el.querySelectorAll("[data-grpsw]").forEach(function (b) {
+      b.onclick = function () {
+        b.disabled = true;
+        fetch("api/brands.ashx", { method: "POST", credentials: "same-origin", headers: { "X-Requested-With": "fetch", "Content-Type": "application/json" }, body: JSON.stringify({ a: "switch", id: +b.dataset.grpsw }) })
+          .then(function (r) { if (!r.ok) throw 0; location.reload(); }).catch(function () { b.disabled = false; toast("ماقدرتش أفتح المتجر، جرّب من قايمة حسابك فوق."); });
+      };
+    });
+  }
   function renderMt(ch) {
+    if (ch === "fb") grpCh("mt", mt && mt.stores);
     var F = MT[ch], body = $(ch === "fb" ? "mtFb" : "mtIg").querySelector(".mt-body"), d = mt && mt[ch];
     body.textContent = "";
     if (!d) return;
@@ -13406,6 +13446,7 @@
     if (plansData && plansData.plans) openRequest(id);
   }
   function renderWa() {
+    grpCh("wa", wa && wa.stores);
     var on = !!(wa && wa.connected);
     $("waOff").hidden = on; $("waOn").hidden = !on;
     if (!on) {
@@ -13449,7 +13490,8 @@
     } else if (!linked) {
       $("waPill").className = "warn-pill"; $("waPill").textContent = "📱 مستني تربط موبايل المتجر";
       $("waInfo").textContent = "اربطه بكود من نفس الموبايل، أو امسح الـ QR من موبايل تاني.";
-      if (!$("waPairPhone").value) $("waPairPhone").value = localPhone(wa.number || me.phone || "");
+      // the store's own WhatsApp from «متجري» before the owner's phone (a merchant's second store has its own number: wa.want)
+      if (!$("waPairPhone").value) $("waPairPhone").value = localPhone(wa.number || wa.want || me.phone || "");
       waHowShow(waHow);
     } else {
       stopQr(); waQrOpen = false;

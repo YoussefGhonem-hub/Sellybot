@@ -65,6 +65,7 @@ class _MWaScreenState extends State<MWaScreen> {
     final on = wa.b('connected');
     return Items([
       Text('نفس المساعد، بنفس داتا متجرك وطريقة كلامه، يرد على زباينك على رقم واتساب المتجر 24 ساعة.', style: TextStyle(color: Sb.of(context).muted, height: 1.5)),
+      if (wa.ls('stores').length > 1) GroupChannels(wa.ls('stores'), wa: true),   // a merchant's stores and the number each one answers on
       if (on) ..._on(context, wa) else ..._off(context, wa),
       if (msg.isNotEmpty) Msg(msg, ok: msgOk),
       if (on) ...[
@@ -255,7 +256,8 @@ class _MWaScreenState extends State<MWaScreen> {
         if (qrNow)
           WaLinkBox(
             key: ValueKey('main-${wa.s('instance')}'),
-            phone: localPhone(wa.s('number')),
+            // the store's own WhatsApp from «متجري» when nothing is linked yet (a merchant's second store has its own number: want)
+            phone: localPhone(wa.s('number').isNotEmpty ? wa.s('number') : wa.s('want')),
             pair: (p) => _post('pair', {'phone': p}),
             qr: () => _post('qr'),
             linked: () async => asJson(await Api.I.get('whatsapp.ashx')).b('linked'),

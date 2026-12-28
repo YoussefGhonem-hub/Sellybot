@@ -130,6 +130,46 @@ namespace RiwaqChat
             s.PoolFrom = m.PoolFrom; s.MonthlyTokenLimit = m.MonthlyTokenLimit;
             s.TrialAt = m.TrialAt; s.TrialEndsAt = m.TrialEndsAt; s.TrialClockAt = m.TrialClockAt;
         }
+        // ---------- which store each channel answers for ----------
+        // (the user, 2026-12-28: «ازاي بنخليه يعرف المساعد دا للجزاره ودا للخرده؟ لازم نظبط دا في ال ui»). A Page, an Instagram account and a
+        // WhatsApp number each answer for one store, with that store's data (MetaLinks / Stores.WaNumber), so the Messenger and WhatsApp
+        // pages show every store of the group with what it has linked, and which one is open now. Empty for a store alone.
+        public static List<Dictionary<string, object>> Channels(SqlConnection c, StoreInfo me)
+        {
+            var l = new List<Dictionary<string, object>>();
+            if (me == null) return l;
+            var main = Main(c, me); if (main == null) return l;
+            bool asks = false;
+            using (var cmd = Db.Cmd(c, "SELECT CASE WHEN OBJECT_ID('dbo.MetaRequests') IS NULL THEN 0 ELSE 1 END")) asks = (int)cmd.ExecuteScalar() == 1;
+            using (var cmd = Db.Cmd(c, @"SELECT s.Id, s.Name, s.WaNumber,
+    (SELECT TOP 1 m.Name FROM dbo.MetaLinks m WHERE m.StoreId = s.Id AND m.Channel = 'fb') AS Fb,
+    (SELECT TOP 1 m.Name FROM dbo.MetaLinks m WHERE m.StoreId = s.Id AND m.Channel = 'ig') AS Ig, " +
+    (asks ? "(SELECT TOP 1 q.Status FROM dbo.MetaRequests q WHERE q.StoreId = s.Id)" : "CAST(NULL AS NVARCHAR(12))") + @" AS Ask
+  FROM dbo.Stores s WHERE s.Id = @m OR s.ParentId = @m ORDER BY CASE WHEN s.Id = @m THEN 0 ELSE 1 END, s.Id", "@m", main.Id))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read())
+                    l.Add(new Dictionary<string, object> { { "id", (int)r["Id"] }, { "name", (string)r["Name"] }, { "current", (int)r["Id"] == me.Id }, { "main", (int)r["Id"] == main.Id },
+                        { "wa", r["WaNumber"] as string ?? "" }, { "fb", r["Fb"] as string ?? "" }, { "ig", r["Ig"] as string ?? "" },
+                        { "asked", (r["Ask"] as string) == "pending" } });
+            return l.Count > 1 ? l : new List<Dictionary<string, object>>();
+        }
+        // «ضيفنا على صفحتك»: the Page link another store of the group already sent (one Page answers for one store), or null
+        public static string PageAskedBy(SqlConnection c, StoreInfo me, string pageUrl)
+        {
+            if (me == null || string.IsNullOrEmpty(pageUrl)) return null;
+            var main = Main(c, me); if (main == null) return null;
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 1 s.Name FROM dbo.MetaRequests q JOIN dbo.Stores s ON s.Id = q.StoreId
+  WHERE q.PageUrl = @p AND q.StoreId <> @me AND (s.Id = @m OR s.ParentId = @m)", "@p", pageUrl, "@me", me.Id, "@m", main.Id))
+                return cmd.ExecuteScalar() as string;
+        }
+        // the Page or account is linked to another store of the same merchant: its name, or null
+        public static string LinkedInGroup(SqlConnection c, int storeId, int otherStoreId)
+        {
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 1 o.Name FROM dbo.Stores me JOIN dbo.Stores o ON o.Id = @o
+  WHERE me.Id = @s AND ISNULL(me.ParentId, me.Id) = ISNULL(o.ParentId, o.Id)", "@s", storeId, "@o", otherStoreId))
+                return cmd.ExecuteScalar() as string;
+        }
+
         // the store that pays: the main one for a linked store
         public static int PayerId(StoreInfo s) { return s.Payer != null ? s.Payer.Id : s.ParentId ?? s.Id; }
         // «اشترك / زوّد الرصيد» from a linked store: refused, it's the main store's (null = this store may ask)

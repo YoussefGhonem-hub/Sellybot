@@ -93,6 +93,7 @@ class _MMetaScreenState extends State<MMetaScreen> {
     return Items([
       Text('نفس المساعد، بنفس داتا متجرك وطريقة كلامه، يرد على رسايل صفحتك على فيسبوك والدايركت على الإنستجرام.', style: TextStyle(color: s.muted, height: 1.55)),
       if (top.isNotEmpty) Msg(top, ok: topOk),
+      if (mt.ls('stores').length > 1) GroupChannels(mt.ls('stores')),   // a merchant's stores and the Page each one answers on
       Expand(
         title: 'إزاي بيشتغل؟',
         child: Steps([

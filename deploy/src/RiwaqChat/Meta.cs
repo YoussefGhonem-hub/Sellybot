@@ -354,6 +354,11 @@ namespace RiwaqChat
             using (var c = Db.Open())
             {
                 var other = LinkFor(c, ch, accountId);
+                // another store of the same merchant (ShopBrands.cs): say which one, and that a Page answers for one store
+                var sibling = other != null && other.StoreId != storeId ? ShopBrands.LinkedInGroup(c, storeId, other.StoreId) : null;
+                if (sibling != null)
+                    return (ch == Fb ? "الصفحة دي" : "حساب الإنستجرام ده") + " مربوط بمتجرك «" + sibling + "». كل " + (ch == Fb ? "صفحة" : "حساب") +
+                           " بيرد لمتجر واحد بس ببياناته: اربط هنا " + (ch == Fb ? "صفحة" : "حساب") + " النشاط ده، أو شيل الربط من «" + sibling + "» الأول.";
                 if (other != null && other.StoreId != storeId)
                     return ch == Fb ? "الصفحة دي مربوطة بمتجر تاني على Sellybot. لو ده متجرك القديم، شيل الربط منه الأول." : "حساب الإنستجرام ده مربوط بمتجر تاني على Sellybot. لو ده متجرك القديم، شيل الربط منه الأول.";
                 // linking the same Page again (a new token, e.g. after adding a permission) keeps its comments setting
@@ -1440,6 +1445,9 @@ ELSE
             if (ig == null) { Web.Error(res, 400, "bad_ig", "يوزر الإنستجرام حروف إنجليزي وأرقام و . و _ بس، زي my.store. ولو مش عايز الإنستجرام سيبه فاضي."); return false; }
             using (var c = Db.Open())
             {
+                // the same Page for two of the merchant's stores: one Page answers for one store (ShopBrands.Channels)
+                var sibling = ShopBrands.PageAskedBy(c, s, page);
+                if (sibling != null) { Web.Error(res, 409, "page_in_group", "اللينك ده بعتّه لمتجرك «" + sibling + "». كل صفحة بترد لمتجر واحد بس ببياناته: حط هنا لينك صفحة النشاط ده. ولو النشاطين على نفس الصفحة، اربطها بمتجر واحد بس."); return false; }
                 if (!MetaEasy.Open(c)) { Web.Error(res, 400, "closed", "الطريقة دي مش متاحة دلوقتي. كلّمنا من «الدعم الفني» ونربطها لك."); return false; }
                 if (!PlanGate.Allows(c, s, MetaApp.FbFeature)) { PlanGate.Deny(res, c, s, MetaApp.FbFeature); return false; }
                 try
@@ -1602,6 +1610,7 @@ ELSE
                 if (MetaEasy.Open(c) || ask != null)
                     d["easy"] = new Dictionary<string, object> { { "open", MetaEasy.Open(c) }, { "agentName", MetaEasy.AgentName(c) }, { "agentUrl", MetaEasy.AgentUrl(c) }, { "request", MetaEasy.Json(ask) } };
             }
+            d["stores"] = ShopBrands.Channels(c, s);   // the merchant's stores and the Page / account each one answers on (empty for one store)
             foreach (var ch in new[] { MetaApp.Fb, MetaApp.Ig })
             {
                 var l = MetaApp.Link(c, s.Id, ch);

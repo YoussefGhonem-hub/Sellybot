@@ -15,6 +15,7 @@ import '../../core/sales.dart';
 import '../../ui/files.dart';
 import '../../ui/kit.dart';
 import '../../ui/web_screen.dart';
+import '../base/store_switch.dart';
 import 'clinic.dart';
 import 'common.dart';
 
@@ -86,7 +87,7 @@ class _ShopHomeScreenState extends State<ShopHomeScreen> {
             fresh: true,
             builder: (context, st) => st.s('biz').isEmpty && !st.b('clinic')
                 ? _Wizard(onDone: started)
-                : RefreshIndicator(onRefresh: refresh, child: Items(_items(context, st))),
+                : RefreshIndicator(onRefresh: refresh, child: Items([const StoreBar(), ..._items(context, st), const StoreBar(single: true)])),   // the merchant's stores (store_switch.dart)
           ),
         ),
       );

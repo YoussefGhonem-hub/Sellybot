@@ -18,6 +18,8 @@ import '../../core/config.dart';
 import '../../core/live.dart';
 import '../../core/me.dart';
 import '../../core/sales.dart';
+import '../../core/session.dart';
+import '../../core/stores.dart';
 import '../../ui/guide.dart' show metaNudge, nextStep, NextStepCard;
 import '../../ui/kit.dart';
 import '../../ui/new_year.dart';
@@ -27,6 +29,7 @@ import '../channels/chat_kit.dart' show chatHome;
 import '../catalog/common.dart' show plural;
 import '../money/plan_ctx.dart' show msgUsedOf;
 import 'news_screen.dart';
+import 'store_switch.dart';
 
 /// the dashboard's fmtSize: the data's characters as bytes (×2), in Arabic units
 String dataSize(num chars) {
@@ -67,6 +70,14 @@ class _MHomeScreenState extends State<MHomeScreen> {
   void initState() {
     super.initState();
     _extras();
+    // just signed in: an account with more than one store picks one first (store_switch.dart)
+    if (Session.I.pickStore) {
+      Session.I.pickStore = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        final d = await Stores.I.load();
+        if (mounted && (d?.ls('list').length ?? 0) > 1) pickStore(context, first: true);
+      });
+    }
   }
 
   Future<void> _extras({bool force = false}) async {
@@ -131,7 +142,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
     return SbPage(
       title: 'الرئيسية',
       bell: true,
-      actions: [IconButton(tooltip: 'الحساب', icon: const Icon(Icons.account_circle_outlined), onPressed: () => context.push('/m/account'))],
+      actions: [const StoreSwitchButton(), IconButton(tooltip: 'الحساب', icon: const Icon(Icons.account_circle_outlined), onPressed: () => context.push('/m/account'))],
       body: ValueListenableBuilder(
         valueListenable: Me.I,
         builder: (context, me, _) => RefreshIndicator(

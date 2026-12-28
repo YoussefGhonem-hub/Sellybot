@@ -21,6 +21,7 @@ import 'live.dart';
 import 'me.dart';
 import 'notify.dart';
 import 'push.dart';
+import 'stores.dart';
 
 enum SessionState { starting, signedOut, admin, merchant }
 
@@ -34,6 +35,8 @@ class Session extends ChangeNotifier {
   String appMin = '';
   /// shown on the login screen (e.g. the sign-in ended)
   String? notice;
+  /// just signed in with the password: an account with more than one store picks one first (../merchant/base/store_switch.dart)
+  bool pickStore = false;
 
   bool get signedIn => state == SessionState.admin || state == SessionState.merchant;
   bool get isMerchant => state == SessionState.merchant;
@@ -151,6 +154,7 @@ class Session extends ChangeNotifier {
     notifyListeners();
     Live.I.start();
     Badges.I.refresh();
+    Stores.I.load();   // the merchant's stores, for «ادخل بالمتجر التاني» (stores.dart)
     Background.start();
     Notify.I.ask().then((_) => Push.register());
   }
@@ -236,6 +240,7 @@ class Session extends ChangeNotifier {
     }
     await Api.I.setRole('merchant');
     await Api.I.setDevice(r.s('deviceToken'));
+    pickStore = true;
     await _inMerchant(r);
   }
 
@@ -303,6 +308,7 @@ class Session extends ChangeNotifier {
     }
     Badges.I.value = {};
     Me.I.clear();
+    Stores.I.clear();
   }
 
   void _out(String? why) {

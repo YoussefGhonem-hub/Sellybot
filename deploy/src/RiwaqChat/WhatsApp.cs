@@ -1662,10 +1662,18 @@ SELECT CASE WHEN (@here = 1 AND (@first = 1 OR @same >= 1)) OR @same >= 2 THEN 1
             Web.Error(res, 400, "bad_action");
         }
 
+        static string Want(SqlConnection c, StoreInfo s)
+        {
+            try { var sh = Shops.ByStore(c, s.Id); return sh == null ? "" : ShopJson.Str(ShopJson.At(ShopJson.Sub(sh.Settings, "contact"), "wa")) ?? ""; }
+            catch (Exception ex) { Log.Error(ex); return ""; }
+        }
         internal static async Task<Dictionary<string, object>> State(SqlConnection c, HttpRequest req, StoreInfo s)
         {
             bool on = !string.IsNullOrEmpty(s.WaInstance), platform = WaAccount.IsPlatform(s);
             var d = new Dictionary<string, object> { { "connected", on }, { "mode", on ? (platform ? "platform" : "own") : "" } };
+            // the number to link before one is: the store's own WhatsApp from «متجري» (a merchant's second store has its own there, while
+            // the owner's phone is the main store's), and the merchant's stores with the number each one answers on (ShopBrands.Channels)
+            d["want"] = Want(c, s); d["stores"] = ShopBrands.Channels(c, s);
             // WhatsApp is off (no running plan, the free days over): the dashboard shows the plans' card instead of the link button
             var svc = WaAccount.ServiceJson(c, s);
             d["service"] = svc;
