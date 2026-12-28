@@ -62,6 +62,7 @@
 - «معلومات» تحت «زباينك» (كل صفحة في «زباينك» بتعمل إيه وإزاي يستفيد منها): https://sellybot.online/dashboard.html#salesinfo
 - «زباين محتاجينك» (الزباين اللي المساعد حوّلهم ليه، و«✓ خلصت» لكل واحد): https://sellybot.online/dashboard.html#needs
 - «زبايني» (ملف لكل زبون والمجموعات والمتابعات): https://sellybot.online/dashboard.html#customers
+  - تاباتها: «زباينك» #customers/list (المجموعات والبحث والقايمة) · «ضيف زباين» #customers/add (زبون بإيده، أو ملف أوردرات قديمة) · «المرتجعات» #customers/back (تنبيه المرتجع، ومين بيرجّع، من «المتقدمة») · «معلومات» #customers/guide (إزاي يستفيد منها، والبيانات بتيجي منين)
 - «ابعت عرض» (عرض لزباينه على واتساب وتيليجرام): https://sellybot.online/dashboard.html#offers
   - تاباتها: «عرض جديد» #offers (يكتب العرض ويختار لمين ويشوف شكله ويبعته) · «قايمتك» #offers/list (أرقامه من برّه Sellybot بالكتابة أو ملف Excel، وسؤال زباين المسنجر والإنستجرام عن رقمهم) · «العروض اللي بعتها» #offers/sent (آخر 10 عروض: وصلت لكام ومين ماوصلهوش)
 - «فكّر معانا» (المستشارين): https://sellybot.online/dashboard.html#council

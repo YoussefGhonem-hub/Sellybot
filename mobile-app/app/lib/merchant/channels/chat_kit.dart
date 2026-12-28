@@ -29,7 +29,8 @@ class PfPage extends StatelessWidget {
   final Widget? leading;   // a tab of the bar: its back (ui/shell.dart TabBack)
   /// the tabs' views, built by the screen itself (one pfPane per tab, in the same order); then each tab's list isn't used
   final Widget? views;
-  const PfPage({super.key, required this.title, required this.tabs, required this.onRefresh, this.actions = const [], this.tab, this.leading, this.views});
+  final Widget? fab;   // «زبايني»: «ابعت لـ …» while customers are ticked
+  const PfPage({super.key, required this.title, required this.tabs, required this.onRefresh, this.actions = const [], this.tab, this.leading, this.views, this.fab});
   @override
   Widget build(BuildContext context) {
     final c = Sb.of(context);
@@ -44,6 +45,7 @@ class PfPage extends StatelessWidget {
         title: title,
         leading: leading,
         actions: actions,
+        fab: fab,
         bottom: TabBar(
           // short names that fit a phone side by side (the tab itself says the rest in its first line)
           labelColor: c.brand,
@@ -94,6 +96,8 @@ class _PfTabLabel extends StatelessWidget {
     'new': Icons.edit_outlined,
     'list': Icons.contacts_outlined,
     'sent': Icons.history_rounded,
+    // «زبايني» (crm_screen.dart): 'list' · 'add' · 'guide' as above, and «المرتجعات»
+    'back': Icons.assignment_return_outlined,
   };
   static final _lead = RegExp(r'^[^\p{L}\p{N}]+', unicode: true);
   @override

@@ -6,6 +6,9 @@
 //   POST ?action=sync   «🔄 اسحب أوردرات Shopify» (when Shopify is linked)
 //   add / import / export: crm_tools.dart. A row opens /m/crm/<phone>; «📣 ابعتلهم عرض» opens /m/offers/new?group=<g>.
 // While Shopify's first pull runs (pulling), the list loads again every 6 s, like the web (at most 60 times).
+// In tabs like the web's #customers/<tab> (the user, 2026-12-28: «اعمل تقسيم للصفحه دي تابس»): «زباينك» (list) · «ضيف زباين» (add) ·
+// «المرتجعات» (back, with the returns alert only) · «معلومات» (guide, open by itself the first visit); the new orders from people who
+// return stay on top of every tab.
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
@@ -15,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/me.dart';
 import '../../ui/kit.dart';
 import '../../ui/shell.dart' show TabBack;
+import '../channels/chat_kit.dart' show PfPage, pfGo;
 import 'common.dart';
 import 'offers_common.dart';
 import 'crm_tools.dart';
@@ -26,7 +30,8 @@ const _size = 10;   // «زبايني»: a page of customers, like the web's CR_
 class CrmScreen extends StatefulWidget {
   final String group;
   final bool tab;
-  const CrmScreen({super.key, this.group = '', this.tab = false});
+  final String pane;   // the tab to open (/m/crm?tab=): list, add, back, guide
+  const CrmScreen({super.key, this.group = '', this.tab = false, this.pane = ''});
   @override
   State<CrmScreen> createState() => _CrmScreenState();
 }
@@ -39,10 +44,9 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
   /// the ticked customers (the web's crSel): numbers, and `fb:<id>` for Messenger; kept across pages until sent or cleared
   final sel = <String>{};
   Object? error;
-  bool guideOpen = false, alertBusy = false, away = false;
+  bool guideFirst = false, prefsDone = false, alertBusy = false, away = false;
   Timer? pollT, qT;
   final searchFocus = FocusNode();
-  final scroll = ScrollController();
   final searchKey = GlobalKey(), listKey = GlobalKey();
   late final search = TextEditingController();
 
@@ -60,7 +64,6 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
     pollT?.cancel();
     qT?.cancel();
     searchFocus.dispose();
-    scroll.dispose();
     search.dispose();
     super.dispose();
   }
@@ -71,14 +74,14 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
     if (!away && cr != null && cr!.b('pulling')) _load(to: page);
   }
 
-  // the guide is open on the first visit, like the web (sb-cr-guide)
+  // the first visit opens on «معلومات», like the web (sb-cr-guide); the tabs wait for it, so the first tab is the right one
   Future<void> _guide() async {
     try {
       final p = await SharedPreferences.getInstance();
-      final first = !p.containsKey('sb-cr-guide');
+      guideFirst = !p.containsKey('sb-cr-guide');
       await p.setString('sb-cr-guide', '1');
-      if (first && mounted) setState(() => guideOpen = true);
     } catch (_) {}
+    if (mounted) setState(() => prefsDone = true);
   }
 
   Map<String, String> _qs([Map<String, String> extra = const {}]) => {
@@ -250,36 +253,69 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
     searchFocus.requestFocus();
   }
 
+  /// from another tab to «زباينك» on group [k] (the web's «ابدأ بيهم» / «شوف مين بيرجّع»)
+  void _toGroup(BuildContext context, String k) {
+    pfGo(context, 'list');
+    setState(() {
+      g = k;
+      m = '';
+      q = '';
+      st = '';
+    });
+    search.clear();
+    _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final leading = widget.tab ? const TabBack() : null;
     if (!Me.I.can('crm')) return PlanLocked(title: '👥 زبايني', what: 'زبايني', leading: leading);
-    return SbPage(
+    final actions = [
+      IconButton(tooltip: 'ضيف زبون', onPressed: _add, icon: const Icon(Icons.person_add_alt_1_rounded)),
+      IconButton(tooltip: 'المزيد', onPressed: _menu, icon: const Icon(Icons.more_horiz_rounded)),
+    ];
+    final c = cr;
+    if (c == null || !prefsDone) {
+      return SbPage(
+        leading: leading,
+        title: '👥 زبايني',
+        actions: actions,
+        body: error == null
+            ? const Center(child: CircularProgressIndicator())
+            : ErrorState(
+                message: errText(error!),
+                onRetry: () {
+                  setState(() => error = null);
+                  _load();
+                }),
+      );
+    }
+    final canG = c.b('canGroups') && Me.I.can('crmgroups'), canR = c.b('canReturns') && Me.I.can('returns');
+    return PfPage(
       leading: leading,
       title: '👥 زبايني',
+      actions: actions,
       fab: sel.isEmpty || !Me.I.can('broadcast') ? null : FloatingActionButton.extended(onPressed: _sendSel, icon: const Text('📣', style: TextStyle(fontSize: 18)), label: Text('ابعت لـ ${custN(sel.length)}')),
-      actions: [
-        IconButton(tooltip: 'ضيف زبون', onPressed: _add, icon: const Icon(Icons.person_add_alt_1_rounded)),
-        IconButton(tooltip: 'المزيد', onPressed: _menu, icon: const Icon(Icons.more_horiz_rounded)),
+      // a link's tab (?tab=), the list for a group, «معلومات» the first visit
+      tab: widget.pane.isNotEmpty ? widget.pane : widget.group.isNotEmpty ? 'list' : guideFirst ? 'guide' : null,
+      onRefresh: () => _load(to: page),
+      tabs: [
+        ('list', 'زباينك', (context) => _listTab(context, c, canG, canR)),
+        ('add', 'ضيف زباين', (context) => _addTab(context, c, canG, canR)),
+        if (canR) ('back', 'المرتجعات', (context) => _backTab(context, c)),
+        ('guide', 'معلومات', (context) => _guideTab(context, c, canG, canR)),
       ],
-      body: cr == null
-          ? (error == null
-              ? const Center(child: CircularProgressIndicator())
-              : ErrorState(
-                  message: errText(error!),
-                  onRetry: () {
-                    setState(() => error = null);
-                    _load();
-                  }))
-          : RefreshIndicator(onRefresh: () => _load(to: page), child: _list(context, cr!)),
     );
   }
 
-  Widget _list(BuildContext context, Json c) {
+  /// on top of every tab: the new orders from people who return (the web keeps them above its tabs)
+  List<Widget> _top(BuildContext context, Json c, bool canR) => [if (canR && c.ls('watch').isNotEmpty) _watch(context, c.ls('watch'))];
+
+  /// «زباينك»: today's follow-ups, the groups, the stages, the search and the customers (10 a page)
+  List<Widget> _listTab(BuildContext context, Json c, bool canG, bool canR) {
     final s = Sb.of(context);
     final all = c.i('all');
-    final canG = c.b('canGroups') && Me.I.can('crmgroups'), canR = c.b('canReturns') && Me.I.can('returns');
-    final kids = <Widget>[
+    return [
       Text.rich(
         TextSpan(children: [
           const TextSpan(text: 'كل زبون في ملف واحد: أوردراته وكلامه'),
@@ -289,21 +325,8 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
         ]),
         style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.5),
       ),
-      if (canR && c.ls('watch').isNotEmpty) _watch(context, c.ls('watch')),
+      ..._top(context, c, canR),
       if (c.ls('today').isNotEmpty) _today(context, c.ls('today')),
-      _Guide(c: c, canG: canG, canR: canR, open: guideOpen, onGroup: (k) {
-        setState(() {
-          g = k;
-          m = '';
-          q = '';
-        });
-        search.clear();
-        _load();
-      }, onSearch: _toSearch, onSpent: () {
-        setState(() => sort = 'spent');
-        _load();
-      }, onUp: _import),
-      _OldOrders(c: c, canG: canG, canR: canR, onUp: _import),
       if (all > 0) _groups(context, c, canG, canR),
       if (crGroups.containsKey(crGroupKey(g))) _do(context, c),
       if (all > 0) _stages(context, c),
@@ -319,28 +342,85 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
           for (var i = 0; i < parts.length; i++) ...[if (i > 0) const SizedBox(height: 12), parts[i]],
         ]);
       }),
-      if (canR) _alertCard(context, c),
-      Expand(
-        title: '💡 البيانات دي بتيجي منين؟',
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: const [
-          _How('الأوردرات:', 'من Shopify (آخر 60 يوم، وبعدها كل جديد) ومن EasyOrders (من يوم الربط)، ومن أي ملف ترفعه أو أوردر تسجّله بإيدك.'),
-          _How('اتسلم ولا رجع:', 'زي ما متجرك أو شركة الشحن بتبلّغ. ولو مابلّغوش، غيّر الحالة إنت من ملف الزبون، وهتفضل زي ما كتبتها.'),
-          _How('باقي الملف:', 'كلامه على الواتساب (آخر 60 يوم)، والسلات اللي سابها، و«بلّغني لما يرجع»، والعروض اللي بعتهاله.'),
-          _How('المسنجر:', 'أول ما تربط صفحتك، كل اللي كلّموها قبل كده بيظهروا هنا بعلامة 📘، وكل جديد بيكلّمها. وتقدر تبعتلهم عرض لو كتبولك في آخر 24 ساعة (شرط فيسبوك).'),
-          _How('اللي كلّمك على الإنستجرام أو تيليجرام أو شات موقعك', 'بيظهر هنا لما يسيب رقمه.'),
-          _How('زباينك ليك إنت بس:', 'محدش من التجار التانيين بيشوفهم، وتقدر تمسح بيانات أي زبون من ملفه.'),
+    ];
+  }
+
+  /// «ضيف زباين»: one by hand, a file of old orders, and Shopify's old customers
+  List<Widget> _addTab(BuildContext context, Json c, bool canG, bool canR) {
+    final s = Sb.of(context);
+    return [
+      ..._top(context, c, canR),
+      CardBox(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const _Head('➕ ضيف زبون', 'زبون كلّمك تليفون أو اشترى منك في المحل؟ ضيفه هنا ويبقاله ملف برقمه.'),
+          Align(alignment: AlignmentDirectional.centerStart, child: FilledButton(onPressed: _add, child: const Text('➕ ضيف زبون'))),
+        ]),
+      ),
+      CardBox(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const _Head('⬆️ ارفع أوردراتك القديمة', 'ملف Excel أو CSV نزّلته من متجرك أو من شركة الشحن. بيه «زبايني» تعرف تاريخ كل زبون من أول يوم، ومين بيرجّع.'),
+          Text('لازم يكون فيه رقم الموبايل والتاريخ، والباقي لو عندك (الاسم، رقم الطلب، الإجمالي، الحالة، المنتج، المدينة). ولو رفعت نفس الملف تاني مش هيتكرر.',
+              style: TextStyle(color: s.muted, fontSize: 13, height: 1.6)),
+          const SizedBox(height: 10),
+          Align(alignment: AlignmentDirectional.centerStart, child: FilledButton(onPressed: _import, child: const Text('⬆️ ارفع الملف'))),
+        ]),
+      ),
+      _OldOrders(c: c, canG: canG, canR: canR, onUp: _import),
+    ];
+  }
+
+  /// «المرتجعات»: the alert before shipping, how much came back the last 60 days, and who returns
+  List<Widget> _backTab(BuildContext context, Json c) {
+    final rt = c.m('returns');
+    final back = rt.i('returned'), all = back + rt.i('delivered'), n = c.m('groups').m('back').i('n');
+    return [
+      ..._top(context, c, true),
+      _alertCard(context, c),
+      CardBox(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const _Head('↩️ المرتجع عندك', ''),
+          Text(all > 0 ? 'آخر 60 يوم رجع ${fmt(back)} من ${fmt(all)} أوردر وصلوا لنهايتهم (${fmt((back * 100 / all).round())}%).' : 'لسه مفيش أوردرات حالتها معروفة آخر 60 يوم. أول ما أوردراتك تتسلم أو ترجع، هتلاقي الأرقام هنا.',
+              style: const TextStyle(fontSize: 14.5, height: 1.6)),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(child: Text(n > 0 ? 'بيرجّعوا أوردرات: ${custN(n)}' : 'مفيش زبون بيرجّع دلوقتي.', style: const TextStyle(fontWeight: FontWeight.w600))),
+            OutlinedButton(onPressed: n > 0 ? () => _toGroup(context, 'back') : null, child: const Text('شوف مين بيرجّع')),
+          ]),
+          const SizedBox(height: 12),
+          const _How('مين «بيرجّع»؟', 'اللي رجّع نص أوردراته اللي اتشحنت أو أكتر، أو رجّع مرتين وأكتر وده تلتها على الأقل، أو اللي علّمت عليه «ماتشحنلوش».'),
+          const _How('دول مش بيتبعتلهم عروض', 'من المجموعات، عشان رسالتك ماتروحش لحد هيرجّع الأوردر.'),
+          const _How('لما أوردر يرجع:', 'لو حالته ماتغيّرتش لوحدها، غيّرها من ملف الزبون لـ «رجع».'),
+          const _How('مش عايز تشحنله تاني؟', 'افتح ملفه وعلّم عليه «ماتشحنلوش».'),
         ]),
       ),
     ];
-    return ListView.separated(
-      controller: scroll,
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-      itemCount: kids.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
-      itemBuilder: (_, i) => kids[i],
-    );
   }
+
+  /// «معلومات»: how to get the most out of the page, with the store's own numbers, and where the data comes from
+  List<Widget> _guideTab(BuildContext context, Json c, bool canG, bool canR) => [
+        ..._top(context, c, canR),
+        _Guide(c: c, canG: canG, canR: canR, onGroup: (k) => _toGroup(context, k), onSearch: () {
+          pfGo(context, 'list');
+          Future.delayed(const Duration(milliseconds: 350), () {
+            if (mounted) _toSearch();
+          });
+        }, onSpent: () {
+          pfGo(context, 'list');
+          setState(() => sort = 'spent');
+          _load();
+        }, onUp: _import),
+        const CardBox(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _Head('💡 البيانات دي بتيجي منين؟', ''),
+            _How('الأوردرات:', 'من Shopify (آخر 60 يوم، وبعدها كل جديد) ومن EasyOrders (من يوم الربط)، ومن أي ملف ترفعه أو أوردر تسجّله بإيدك.'),
+            _How('اتسلم ولا رجع:', 'زي ما متجرك أو شركة الشحن بتبلّغ. ولو مابلّغوش، غيّر الحالة إنت من ملف الزبون، وهتفضل زي ما كتبتها.'),
+            _How('باقي الملف:', 'كلامه على الواتساب (آخر 60 يوم)، والسلات اللي سابها، و«بلّغني لما يرجع»، والعروض اللي بعتهاله.'),
+            _How('المسنجر:', 'أول ما تربط صفحتك، كل اللي كلّموها قبل كده بيظهروا هنا بعلامة 📘، وكل جديد بيكلّمها. وتقدر تبعتلهم عرض لو كتبولك في آخر 24 ساعة (شرط فيسبوك).'),
+            _How('اللي كلّمك على الإنستجرام أو تيليجرام أو شات موقعك', 'بيظهر هنا لما يسيب رقمه.'),
+            _How('زباينك ليك إنت بس:', 'محدش من التجار التانيين بيشوفهم، وتقدر تمسح بيانات أي زبون من ملفه.'),
+          ]),
+        ),
+      ];
 
   // ---- «⏰ متابعات النهارده»: what's due by tonight, and the late ones ----
   Widget _today(BuildContext context, List<Json> l) {
@@ -881,6 +961,20 @@ class _Empty extends StatelessWidget {
   }
 }
 
+/// a card's title and its line (the web's .cr-gh)
+class _Head extends StatelessWidget {
+  final String title, sub;
+  const _Head(this.title, this.sub);
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          if (sub.isNotEmpty) Text(sub, style: TextStyle(color: Sb.of(context).muted, fontSize: 13, height: 1.5)),
+        ]),
+      );
+}
+
 class _How extends StatelessWidget {
   final String b, t;
   const _How(this.b, this.t);
@@ -892,7 +986,7 @@ class _How extends StatelessWidget {
 }
 
 /// «📥 هات زباينك القدام كلهم» (the web's crOldDraw): where Shopify's old orders stand (history from Crm.State: all = read_all_orders,
-/// state 0 not yet · 1 coming · 2 all here), what the owner gets, and Shopify's orders file step by step. Open while the list is small.
+/// state 0 not yet · 1 coming · 2 all here), what the owner gets, and Shopify's orders file step by step. In the tab «ضيف زباين».
 class _OldOrders extends StatelessWidget {
   final Json c;
   final bool canG, canR;
@@ -914,12 +1008,9 @@ class _OldOrders extends StatelessWidget {
     } else {
       now = 'ارفع ملف أوردراتك القديمة بالخطوات دي، وكل زبون اشترى منك هيبقاله ملف هنا برقمه.';
     }
-    return Expand(
-      key: ValueKey('old${!done && c.i('all') < 30}'),
-      title: '📥 هات زباينك القدام كلهم',
-      sub: 'اللي اشتروا منك قبل ما تربط، بأرقامهم وأوردراتهم',
-      open: !done && c.i('all') < 30,
+    return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const _Head('📥 هات زباينك القدام كلهم', 'اللي اشتروا منك قبل ما تربط، بأرقامهم وأوردراتهم'),
         Note(now, color: done ? s.ok : s.info),
         const SizedBox(height: 10),
         const Text('🎁 هتستفيد إيه؟', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -947,10 +1038,10 @@ class _OldOrders extends StatelessWidget {
 /// «💡 إزاي تستفيد من «زبايني»؟»: what the owner gets out of the page, with the store's own numbers (the web's crGuideDraw)
 class _Guide extends StatelessWidget {
   final Json c;
-  final bool canG, canR, open;
+  final bool canG, canR;
   final ValueChanged<String> onGroup;
   final VoidCallback onSearch, onSpent, onUp;
-  const _Guide({required this.c, required this.canG, required this.canR, required this.open, required this.onGroup, required this.onSearch, required this.onSpent, required this.onUp});
+  const _Guide({required this.c, required this.canG, required this.canR, required this.onGroup, required this.onSearch, required this.onSpent, required this.onUp});
 
   @override
   Widget build(BuildContext context) {
@@ -1008,12 +1099,9 @@ class _Guide extends StatelessWidget {
       ex = '🧮 مثال: متجر عنده ${fmt(100)} زبون اشتروا واختفوا، ومتوسط أوردره ${fmt(400)} ج.م. لو ${fmt(5)} بس رجعوا يشتروا، دول ${fmt(2000)} ج.م من رسالة واحدة ومن غير إعلان.';
     }
     final linked = c.b('shopify') || c.b('eo') || c.b('wc') || c.b('zid') || c.b('own');
-    return Expand(
-      key: ValueKey('guide$open'),   // open on the first visit (the flag comes after the first draw)
-      title: '💡 إزاي تستفيد من «زبايني»؟',
-      sub: 'شرح بسيط في دقيقة، بأرقام متجرك',
-      open: open,
+    return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const _Head('💡 إزاي تستفيد من «زبايني»؟', 'شرح بسيط في دقيقة، بأرقام متجرك'),
         Text.rich(TextSpan(children: [
           const TextSpan(text: 'زباينك اللي عندك جرّبوك وعارفينك، ومش محتاج إعلان عشان توصلهم. الصفحة دي بتقولك '),
           TextSpan(text: 'مين تكلّمه${canR ? '، ومين تاخد بالك منه' : ''}', style: const TextStyle(fontWeight: FontWeight.w700)),

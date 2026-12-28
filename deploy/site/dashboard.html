@@ -2616,7 +2616,14 @@
   .cr-empty .row{justify-content:center;margin-top:14px}
   .cr-skel{height:66px;border-radius:16px;background:linear-gradient(90deg,var(--card),var(--soft),var(--card));background-size:200% 100%;animation:crSk 1.2s linear infinite}
   @keyframes crSk{to{background-position:-200% 0}}
-  .cr-set,.cr-how{margin-top:14px}
+  /* the tabs' panes (the user, 2026-12-28): cards in a grid, two side by side on a big screen (below) */
+  [data-panel="customers"] .cr-pane{display:grid;gap:16px;align-items:start}
+  [data-panel="customers"] .cr-pane > .card{margin:0;min-width:0}
+  .cr-set h3,.cr-rt h3,.cr-how h3{margin:0 0 10px;font-size:16px}
+  .cr-gh{display:flex;gap:12px;align-items:center;padding:16px 18px}
+  .cr-gh .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.cr-gh b{font-size:15px}.cr-gh small{font-size:12.5px;color:var(--muted);line-height:1.6}
+  .cr-rt-n{margin:0 0 12px;font-size:15px;line-height:1.8}.cr-rt-n b{font-size:22px;font-variant-numeric:tabular-nums;color:color-mix(in srgb,#e8394a 80%,var(--ink))}
+  .cr-rt-who{display:flex;gap:8px 12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:14px;font-weight:600}
   /* the guide */
   .cr-guide{margin-bottom:14px}
   .cr-gd{padding:0 18px 18px}
@@ -2648,8 +2655,7 @@
   .cr-gd-st button{cursor:pointer;border-style:dashed;border-color:var(--brand)}
   .cr-gd-st button:hover{background:color-mix(in srgb,var(--brand) 10%,var(--card))}
   #crDo,.cr-bar{scroll-margin-top:84px}
-  .cr-how summary{cursor:pointer;font-weight:600}
-  .cr-how ul{margin:10px 0 0;padding-inline-start:20px;font-size:13.5px;color:var(--muted)}.cr-how li{margin:5px 0}.cr-how li b{color:var(--ink)}
+  .cr-how ul{margin:0;padding-inline-start:20px;font-size:13.5px;color:var(--muted)}.cr-how li{margin:5px 0}.cr-how li b{color:var(--ink)}
   /* the file */
   .cr-file{position:fixed;inset:0;z-index:60;display:flex;justify-content:flex-end;background:rgba(30,15,5,.45);backdrop-filter:blur(3px);animation:crFade .18s ease-out}
   @keyframes crFade{from{opacity:0}}
@@ -2764,7 +2770,6 @@
   [data-theme=dark] .hm-cust button.bad{background:#3a1d1b;color:#ffc4bd}
   @media (max-width:1000px){.cr-groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media (max-width:640px){
-    .cr-title .cr-tools{display:grid;grid-template-columns:1fr 1fr}.cr-title .cr-tools .btn{width:auto;padding:9px 8px;white-space:normal}.cr-title #crAdd{grid-column:1/-1;padding:11px}
     .cr-groups{gap:8px}
     .cr-gd{padding:0 14px 16px}.cr-gd-g,.cr-gd-2{grid-template-columns:minmax(0,1fr)}.cr-gd-g li{grid-template-columns:38px minmax(0,1fr)}.cr-gd-g i{width:38px;height:38px;font-size:18px}
     .cr-g{grid-template-columns:30px minmax(0,1fr) auto;padding:9px 10px;gap:0 8px}.cr-g i{width:30px;height:30px;border-radius:9px;font-size:16px}.cr-g small{display:none}.cr-g b{font-size:13px}.cr-g em{font-size:17px}
@@ -2967,8 +2972,8 @@
   /* the pages that were one narrow column: no width of their own, and from 1200px their cards side by side */
   @media (min-width:761px){.mt-grid,.mt-top,.bc-card,.bc-now,.bc-need{max-width:none}}
   @media (min-width:1200px){
-    :is([data-panel="wa"],[data-panel="social"],[data-panel="telegram"],[data-panel="customers"]):not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;align-items:start}
-    :is([data-panel="wa"],[data-panel="social"],[data-panel="telegram"],[data-panel="customers"]) > *{grid-column:1 / -1;min-width:0}
+    :is([data-panel="wa"],[data-panel="social"],[data-panel="telegram"]):not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;align-items:start}
+    :is([data-panel="wa"],[data-panel="social"],[data-panel="telegram"]) > *{grid-column:1 / -1;min-width:0}
     /* WhatsApp: linking the number (+ another number) | the WhatsApp extras */
     [data-panel="wa"] > .card{grid-column:1;margin-top:0 !important;margin-bottom:16px}
     [data-panel="wa"] > #growth{grid-column:2;grid-row:2 / span 2}
@@ -2978,8 +2983,9 @@
     [data-panel="social"] > .mt-grid{grid-column:2}
     /* Telegram: the cards side by side */
     [data-panel="telegram"] > .card{grid-column:auto;margin-top:0 !important;margin-bottom:16px !important}
-    /* «زبايني»: the two guides side by side, the list the whole width, the settings and «إزاي» side by side at the end */
-    [data-panel="customers"] > :is(#crGuide,#crOld,.cr-set,.cr-how){grid-column:auto}
+    /* «زبايني»: «ضيف زباين»'s two boxes side by side (the old customers under them), «المرتجعات»'s two cards side by side */
+    [data-panel="customers"] .cr-pane:is([data-pfp="add"],[data-pfp="back"]){grid-template-columns:repeat(2,minmax(0,1fr))}
+    #crOld{grid-column:1 / -1}
     /* settings: «إيقاف الردود»'s two cards side by side */
     [data-panel="settings"] [data-pfp="stop"]{grid-template-columns:repeat(2,minmax(0,1fr))}
     #stIns{min-height:300px}
@@ -3014,7 +3020,7 @@
 </head>
 <body>
 <!-- the line icons of the menu, its lists and the pages' tabs (the user, 2026-12-03: formal icons instead of emoji); <svg class="ni"><use href="#ni-…"/></svg> -->
-<svg id="niSprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ni-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol><symbol id="ni-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5V15h4v5.5"/></symbol><symbol id="ni-plan" viewBox="0 0 24 24"><path d="M6.5 3.5h11l3.5 5.5-9 11.5L3 9z"/><path d="M3 9h18M10 3.5 8.5 9l3.5 11.5L15.5 9 14 3.5"/></symbol><symbol id="ni-link" viewBox="0 0 24 24"><path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l2.9-2.9a4.6 4.6 0 0 0-6.5-6.5l-1.6 1.6"/><path d="M14 10.5a4.5 4.5 0 0 0-6.8-.5l-2.9 2.9a4.6 4.6 0 0 0 6.5 6.5l1.6-1.6"/></symbol><symbol id="ni-store" viewBox="0 0 24 24"><path d="M3.5 9 5 4h14l1.5 5"/><path d="M3.5 9a2.8 2.8 0 0 0 5.7 0 2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.7 0"/><path d="M5 11.5v9h14v-9"/><path d="M10 20.5V16h4v4.5"/></symbol><symbol id="ni-data" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></symbol><symbol id="ni-chat" viewBox="0 0 24 24"><path d="M20.5 14.5a2 2 0 0 1-2 2H8l-4.5 4V5.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/><path d="M8 8.5h8M8 12h5"/></symbol><symbol id="ni-trend" viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="m4.5 15.5 5-5 3.5 3.5 6.5-6.5"/><path d="M15 7.5h4.5V12"/></symbol><symbol id="ni-more" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></symbol><symbol id="ni-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.8 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.7 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol><symbol id="ni-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/></symbol><symbol id="ni-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.6-.7 1.6-1.5 0-.9-.7-1.2-.7-2 0-.9.8-1.5 1.6-1.5h1.8a3.8 3.8 0 0 0 3.8-3.8c0-4.6-3.8-8.2-8.1-8.2z"/><circle cx="7.6" cy="11.4" r=".9"/><circle cx="10" cy="7.6" r=".9"/><circle cx="14.8" cy="7.6" r=".9"/></symbol><symbol id="ni-bot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11.5" rx="3"/><path d="M12 8V4.5M2.5 13v3M21.5 13v3M9.5 12.5v1.5M14.5 12.5v1.5"/><circle cx="12" cy="3.8" r=".9"/></symbol><symbol id="ni-try" viewBox="0 0 24 24"><path d="M7.8 19.8A8.5 8.5 0 1 0 4.2 16.2L3 21z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></symbol><symbol id="ni-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2a5 5 0 0 1 3 4.6V20"/></symbol><symbol id="ni-inbox" viewBox="0 0 24 24"><path d="M21 12.5h-5.5l-1.8 2.8h-3.4l-1.8-2.8H3"/><path d="M5.8 5.2 3 12.5v5.5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5.5l-2.8-7.3A2 2 0 0 0 16.4 4H7.6a2 2 0 0 0-1.8 1.2z"/></symbol><symbol id="ni-offer" viewBox="0 0 24 24"><path d="M3.5 10.5v3a1 1 0 0 0 1 1h2.2l5.8 4.5v-14L6.7 9.5H4.5a1 1 0 0 0-1 1z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.8 6.2a8.5 8.5 0 0 1 0 11.6"/></symbol><symbol id="ni-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/><path d="M19 3v3M17.5 4.5h3"/></symbol><symbol id="ni-idea" viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1v.1h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></symbol><symbol id="ni-calc" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.2"/><path d="M8.5 6.5h7v3h-7z"/><path d="M8.5 13.5h.01M12 13.5h.01M15.5 13.5h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01"/></symbol><symbol id="ni-video" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m10 9 5 3-5 3z"/></symbol><symbol id="ni-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></symbol><symbol id="ni-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></symbol><symbol id="ni-gplay" viewBox="-2 -2 28 28"><path fill="currentColor" stroke="none" d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></symbol><symbol id="ni-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></symbol><symbol id="ni-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></symbol><symbol id="ni-apple" viewBox="-2 -2 28 28"><path fill="currentColor" stroke="none" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol><symbol id="ni-desktop" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 20.5h8M12 16.5v4"/></symbol><symbol id="ni-orders" viewBox="0 0 24 24"><path d="M6 3h12v18l-2.5-1.7L13 21l-2.5-1.7L8 21l-2-1.4z"/><path d="M9 7.5h6M9 11h6M9 14.5h3.5"/></symbol><symbol id="ni-stats" viewBox="0 0 24 24"><path d="M3.5 3.5v17h17"/><path d="M8 16.5v-4M12.5 16.5V8M17 16.5v-6"/></symbol><symbol id="ni-serial" viewBox="0 0 24 24"><path d="M4 6v12M7 6v12M10.5 6v12M13 6v12M17 6v12M20 6v12"/></symbol><symbol id="ni-box" viewBox="0 0 24 24"><path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/><path d="m7.8 5.3 8.5 4.5"/></symbol><symbol id="ni-ship" viewBox="0 0 24 24"><path d="M14 17.5V6a1.5 1.5 0 0 0-1.5-1.5h-8A1.5 1.5 0 0 0 3 6v10.5a1 1 0 0 0 1 1h1.5"/><path d="M14.5 17.5h-5"/><path d="M18.5 17.5h1.5a1 1 0 0 0 1-1v-3.4a1 1 0 0 0-.2-.6l-3.3-4.1a1 1 0 0 0-.8-.4H14"/><circle cx="16.5" cy="17.5" r="2"/><circle cx="7.5" cy="17.5" r="2"/></symbol><symbol id="ni-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol><symbol id="ni-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="ni-plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8.2v7.6M8.2 12h7.6"/></symbol><symbol id="ni-files" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.8l2.2 2.4h7a2 2 0 0 1 2 2v7.6a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 10.5h17"/></symbol><symbol id="ni-needs" viewBox="0 0 24 24"><circle cx="9" cy="7.5" r="3.5"/><path d="M2.5 20v-1a5.5 5.5 0 0 1 5.5-5.5h2"/><path d="M17.5 12.5a3 3 0 0 0-3 3v2l-1.2 1.8h8.4L20.5 17.5v-2a3 3 0 0 0-3-3z"/><path d="M16.4 21.2a1.3 1.3 0 0 0 2.2 0"/></symbol><symbol id="ni-ask" viewBox="0 0 24 24"><path d="M20.5 11.6a8.2 8.2 0 0 1-12 7.3L4 20.2l1.3-4.3a8.2 8.2 0 1 1 15.2-4.3z"/><path d="M10.1 9.4a2 2 0 1 1 2.7 1.9c-.5.2-.8.6-.8 1.1v.7M12 15.6h.01"/></symbol><symbol id="ni-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol><symbol id="ni-doc" viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h5"/></symbol><symbol id="ni-upload" viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5"/><path d="M12 17.5v-6M9.5 14l2.5-2.5 2.5 2.5"/></symbol><symbol id="ni-pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10 9.2v5.6M14 9.2v5.6"/></symbol><symbol id="ni-headset" viewBox="0 0 24 24"><path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2"/><rect x="3.5" y="13" width="4" height="6" rx="1.6"/><rect x="16.5" y="13" width="4" height="6" rx="1.6"/><path d="M18.5 19c0 1.4-1.6 2.2-4 2.2H12.5"/></symbol><symbol id="ni-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol><symbol id="ni-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></symbol><symbol id="ni-send" viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.6l6.8 2.6 2.6 6.8z"/><path d="m20.5 3.5-10.2 9.7"/></symbol></defs></svg>
+<svg id="niSprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ni-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol><symbol id="ni-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5V15h4v5.5"/></symbol><symbol id="ni-plan" viewBox="0 0 24 24"><path d="M6.5 3.5h11l3.5 5.5-9 11.5L3 9z"/><path d="M3 9h18M10 3.5 8.5 9l3.5 11.5L15.5 9 14 3.5"/></symbol><symbol id="ni-link" viewBox="0 0 24 24"><path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l2.9-2.9a4.6 4.6 0 0 0-6.5-6.5l-1.6 1.6"/><path d="M14 10.5a4.5 4.5 0 0 0-6.8-.5l-2.9 2.9a4.6 4.6 0 0 0 6.5 6.5l1.6-1.6"/></symbol><symbol id="ni-store" viewBox="0 0 24 24"><path d="M3.5 9 5 4h14l1.5 5"/><path d="M3.5 9a2.8 2.8 0 0 0 5.7 0 2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.7 0"/><path d="M5 11.5v9h14v-9"/><path d="M10 20.5V16h4v4.5"/></symbol><symbol id="ni-data" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></symbol><symbol id="ni-chat" viewBox="0 0 24 24"><path d="M20.5 14.5a2 2 0 0 1-2 2H8l-4.5 4V5.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/><path d="M8 8.5h8M8 12h5"/></symbol><symbol id="ni-trend" viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="m4.5 15.5 5-5 3.5 3.5 6.5-6.5"/><path d="M15 7.5h4.5V12"/></symbol><symbol id="ni-more" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></symbol><symbol id="ni-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.8 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.7 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol><symbol id="ni-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/></symbol><symbol id="ni-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.6-.7 1.6-1.5 0-.9-.7-1.2-.7-2 0-.9.8-1.5 1.6-1.5h1.8a3.8 3.8 0 0 0 3.8-3.8c0-4.6-3.8-8.2-8.1-8.2z"/><circle cx="7.6" cy="11.4" r=".9"/><circle cx="10" cy="7.6" r=".9"/><circle cx="14.8" cy="7.6" r=".9"/></symbol><symbol id="ni-bot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11.5" rx="3"/><path d="M12 8V4.5M2.5 13v3M21.5 13v3M9.5 12.5v1.5M14.5 12.5v1.5"/><circle cx="12" cy="3.8" r=".9"/></symbol><symbol id="ni-try" viewBox="0 0 24 24"><path d="M7.8 19.8A8.5 8.5 0 1 0 4.2 16.2L3 21z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></symbol><symbol id="ni-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2a5 5 0 0 1 3 4.6V20"/></symbol><symbol id="ni-inbox" viewBox="0 0 24 24"><path d="M21 12.5h-5.5l-1.8 2.8h-3.4l-1.8-2.8H3"/><path d="M5.8 5.2 3 12.5v5.5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5.5l-2.8-7.3A2 2 0 0 0 16.4 4H7.6a2 2 0 0 0-1.8 1.2z"/></symbol><symbol id="ni-offer" viewBox="0 0 24 24"><path d="M3.5 10.5v3a1 1 0 0 0 1 1h2.2l5.8 4.5v-14L6.7 9.5H4.5a1 1 0 0 0-1 1z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.8 6.2a8.5 8.5 0 0 1 0 11.6"/></symbol><symbol id="ni-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/><path d="M19 3v3M17.5 4.5h3"/></symbol><symbol id="ni-idea" viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1v.1h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></symbol><symbol id="ni-calc" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.2"/><path d="M8.5 6.5h7v3h-7z"/><path d="M8.5 13.5h.01M12 13.5h.01M15.5 13.5h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01"/></symbol><symbol id="ni-video" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m10 9 5 3-5 3z"/></symbol><symbol id="ni-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></symbol><symbol id="ni-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></symbol><symbol id="ni-gplay" viewBox="-2 -2 28 28"><path fill="currentColor" stroke="none" d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></symbol><symbol id="ni-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></symbol><symbol id="ni-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></symbol><symbol id="ni-apple" viewBox="-2 -2 28 28"><path fill="currentColor" stroke="none" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol><symbol id="ni-desktop" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 20.5h8M12 16.5v4"/></symbol><symbol id="ni-orders" viewBox="0 0 24 24"><path d="M6 3h12v18l-2.5-1.7L13 21l-2.5-1.7L8 21l-2-1.4z"/><path d="M9 7.5h6M9 11h6M9 14.5h3.5"/></symbol><symbol id="ni-stats" viewBox="0 0 24 24"><path d="M3.5 3.5v17h17"/><path d="M8 16.5v-4M12.5 16.5V8M17 16.5v-6"/></symbol><symbol id="ni-serial" viewBox="0 0 24 24"><path d="M4 6v12M7 6v12M10.5 6v12M13 6v12M17 6v12M20 6v12"/></symbol><symbol id="ni-box" viewBox="0 0 24 24"><path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/><path d="m7.8 5.3 8.5 4.5"/></symbol><symbol id="ni-ship" viewBox="0 0 24 24"><path d="M14 17.5V6a1.5 1.5 0 0 0-1.5-1.5h-8A1.5 1.5 0 0 0 3 6v10.5a1 1 0 0 0 1 1h1.5"/><path d="M14.5 17.5h-5"/><path d="M18.5 17.5h1.5a1 1 0 0 0 1-1v-3.4a1 1 0 0 0-.2-.6l-3.3-4.1a1 1 0 0 0-.8-.4H14"/><circle cx="16.5" cy="17.5" r="2"/><circle cx="7.5" cy="17.5" r="2"/></symbol><symbol id="ni-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol><symbol id="ni-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="ni-plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8.2v7.6M8.2 12h7.6"/></symbol><symbol id="ni-files" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.8l2.2 2.4h7a2 2 0 0 1 2 2v7.6a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 10.5h17"/></symbol><symbol id="ni-needs" viewBox="0 0 24 24"><circle cx="9" cy="7.5" r="3.5"/><path d="M2.5 20v-1a5.5 5.5 0 0 1 5.5-5.5h2"/><path d="M17.5 12.5a3 3 0 0 0-3 3v2l-1.2 1.8h8.4L20.5 17.5v-2a3 3 0 0 0-3-3z"/><path d="M16.4 21.2a1.3 1.3 0 0 0 2.2 0"/></symbol><symbol id="ni-ask" viewBox="0 0 24 24"><path d="M20.5 11.6a8.2 8.2 0 0 1-12 7.3L4 20.2l1.3-4.3a8.2 8.2 0 1 1 15.2-4.3z"/><path d="M10.1 9.4a2 2 0 1 1 2.7 1.9c-.5.2-.8.6-.8 1.1v.7M12 15.6h.01"/></symbol><symbol id="ni-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol><symbol id="ni-doc" viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h5"/></symbol><symbol id="ni-upload" viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5"/><path d="M12 17.5v-6M9.5 14l2.5-2.5 2.5 2.5"/></symbol><symbol id="ni-pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10 9.2v5.6M14 9.2v5.6"/></symbol><symbol id="ni-headset" viewBox="0 0 24 24"><path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2"/><rect x="3.5" y="13" width="4" height="6" rx="1.6"/><rect x="16.5" y="13" width="4" height="6" rx="1.6"/><path d="M18.5 19c0 1.4-1.6 2.2-4 2.2H12.5"/></symbol><symbol id="ni-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol><symbol id="ni-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></symbol><symbol id="ni-send" viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.6l6.8 2.6 2.6 6.8z"/><path d="m20.5 3.5-10.2 9.7"/></symbol><symbol id="ni-return" viewBox="0 0 24 24"><path d="M9 13.5 4.5 9 9 4.5"/><path d="M4.5 9H15a5 5 0 0 1 0 10h-3.5"/></symbol></defs></svg>
 <script src="sb-loader.js?v=1"></script><!-- Sellybot's loader: first in <body>, not deferred (sb-loader.js) -->
 <script src="sb-dialog.js?v=1" defer></script><!-- Sellybot's own confirm / prompt boxes (sb-dialog.js) -->
 
@@ -5387,141 +5393,170 @@
   <section data-panel="customers" data-feat="crm" hidden>
     <div class="page-title cr-title"><div><h2>👥 زبايني</h2><p>كل زبون في ملف واحد: أوردراته وكلامه<span data-feat="crmgroups">، ومين تبيعله تاني</span><span data-feat="returns">، ومين تاخد بالك منه قبل ما تشحن</span>.</p></div>
       <div class="cr-tools">
-        <button class="btn sm" id="crAdd" type="button">➕ ضيف زبون</button>
-        <button class="btn ghost sm" id="crUp" type="button">⬆️ ارفع أوردرات قديمة</button>
         <a class="btn ghost sm" id="crXls" href="api/customers.ashx?export=1">📥 نزّل Excel</a>
       </div>
     </div>
 
-    <!-- new orders from people who return (or «ماتشحنلوش») -->
+    <!-- new orders from people who return (or «ماتشحنلوش»): above the tabs, on every tab, since it can't wait for the shipping -->
     <div class="cr-watch" id="crWatch" data-feat="returns" hidden>
       <div class="cr-w-h"><b id="crWatchT"></b><small>كلّمهم وأكّد قبل ما تشحن، أو اطلب مصاريف الشحن مقدم.</small></div>
       <div id="crWatchL"></div>
     </div>
 
-    <!-- the guide: what the owner gets out of the page, in a minute, with their own numbers (crGuideDraw). Open on the first visit, one line after it -->
-    <details class="card eo-cmp cr-guide" id="crGuide">
-      <summary><span class="eo-cmp-ic" aria-hidden="true">💡</span><span class="tx"><b>إزاي تستفيد من «زبايني»؟</b><small>شرح بسيط في دقيقة، بأرقام متجرك</small></span><i class="eo-chev" aria-hidden="true"></i></summary>
-      <div class="cr-gd">
-        <p class="cr-gd-lead">زباينك اللي عندك جرّبوك وعارفينك، ومش محتاج إعلان عشان توصلهم. الصفحة دي بتقولك <b>مين تكلّمه<span data-feat="returns">، ومين تاخد بالك منه</span></b>.</p>
-        <ol class="cr-gd-g" id="crGdG">
-          <li data-feat="crmgroups" style="--gc:#5b6bd6"><i aria-hidden="true">💰</i><div><b>بيع تاني لحد اشترى منك</b><p>دوس «اشتروا واختفوا»، وبعدين «ابعتلهم عرض»، وكمّل الرسالة الجاهزة وابعت.</p><div class="cr-gd-f"><span data-crg="lost"></span><button class="btn sm" type="button" data-crgo="lost">ابدأ بيهم</button></div></div></li>
-          <li data-feat="crmgroups" style="--gc:#e8774a"><i aria-hidden="true">🛒</i><div><b>كمّل بيعة كانت هتضيع</b><p>ناس سابت السلة، أو سألت وماشترتش. اسألهم إيه اللي وقّفهم، يمكن سؤال صغير عن المقاس أو الشحن.</p><div class="cr-gd-f"><span data-crg="cart"></span><button class="btn sm" type="button" data-crgo="cart">شوفهم</button></div></div></li>
-          <li data-feat="returns" style="--gc:#e8394a"><i aria-hidden="true">↩️</i><div><b>وفّر شحنة هترجع</b><p>قبل ما تشحن، بص على المربع الأحمر اللي فوق (بيظهر بس لما يكون فيه أوردر محتاج تبص عليه). اللي بيرجّع كلّمه الأول، أو خد مصاريف الشحن مقدم. ومش عايز تشحنله تاني؟ علّم عليه «ماتشحنلوش».</p><div class="cr-gd-f"><span data-crg="back"></span><button class="btn ghost sm" type="button" data-crgo="back">شوف مين بيرجّع</button></div></div></li>
-          <li style="--gc:#1f9d55"><i aria-hidden="true">👤</i><div><b>اعرف زبونك قبل ما ترد عليه</b><p>دوّر برقمه، هتلاقي اشترى إيه ورجّع إيه وقال إيه. واكتب عنه ملاحظة تفتكرها: مقاسه، أو ميعاد التوصيل اللي يناسبه.</p><div class="cr-gd-f"><span data-crg="all"></span><button class="btn ghost sm" type="button" data-crgo="search">🔍 دوّر على زبون</button></div></div></li>
-          <li class="cr-nogroups" style="--gc:#d99a1c"><i aria-hidden="true">⭐</i><div><b>اعرف مين بيشتري منك أكتر</b><p>رتّبهم «الأعلى شراءً»، ودلّعهم: مكالمة شكر، أو هدية صغيرة مع الأوردر الجاي.</p><div class="cr-gd-f"><span></span><button class="btn ghost sm" type="button" data-crgo="spent">رتّبهم</button></div></div></li>
-        </ol>
-        <div class="cr-gd-ex" id="crGdEx" data-feat="crmgroups" hidden></div>
-        <div class="cr-gd-2">
-          <div><h4>⏱️ وقتك قليل؟ ده كفاية</h4>
-            <ul class="cr-gd-l">
-              <li data-feat="returns"><b>كل يوم قبل الشحن:</b> بص على المربع الأحمر.</li>
-              <li data-feat="crmgroups"><b>كل أسبوع:</b> مجموعة واحدة، وعرض واحد ليها.</li>
-              <li class="cr-nogroups"><b>كل أسبوع:</b> كلّم 5 من «الأقدم» واسأل عليهم.</li>
-              <li><b>لما أوردر يرجع:</b> لو حالته ماتغيّرتش لوحدها، غيّرها من ملف الزبون لـ «رجع».</li>
-            </ul></div>
-          <div><h4>🚫 بلاش</h4>
-            <ul class="cr-gd-l no">
-              <li><b>عروض كتير لنفس الناس:</b> هيبعتوا «وقف»، أو يبلّغوا عن رقمك.</li>
-              <li><b>ترفض زبون رجّع مرة:</b> يمكن المقاس كان غلط. كلّمه الأول.</li>
-              <li data-feat="returns"><b>تسيب الأوردرات من غير حالة:</b> التنبيه بيعرف من «اتسلم» و«رجع».</li>
-            </ul></div>
-        </div>
-        <div class="cr-gd-st"><b>خلّي الصفحة تتملي:</b><span id="crGdSt"></span></div>
-      </div>
-    </details>
+    <!-- the page in tabs (the user, 2026-12-28: «اعمل تقسيم للصفحه دي تابس»); #customers/<tab>, and a customer's file stays
+         #customers/2010… over any of them. «معلومات» opens by itself on the first visit (sb-cr-guide). The app's crm_screen.dart has
+         the same four tabs (/m/crm?tab=). -->
+    <div class="ptabs pf-tabs" id="crTabs" role="tablist" aria-label="أقسام «زبايني»">
+      <button type="button" role="tab" data-pf="list" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-users"/></svg></span>زباينك<span class="bc-tn" id="crTnList" hidden></span></button>
+      <button type="button" role="tab" data-pf="add" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-plus"/></svg></span>ضيف زباين</button>
+      <button type="button" role="tab" data-pf="back" aria-selected="false" id="crTabBack" hidden><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-return"/></svg></span>المرتجعات</button>
+      <button type="button" role="tab" data-pf="guide" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-info"/></svg></span>معلومات</button>
+    </div>
 
-    <!-- the old customers: Shopify's whole history by itself (read_all_orders, Crm.PullShopify), or its orders file (crOldDraw) -->
-    <details class="card eo-cmp cr-guide" id="crOld">
-      <summary><span class="eo-cmp-ic" aria-hidden="true">📥</span><span class="tx"><b>هات زباينك القدام كلهم</b><small>اللي اشتروا منك قبل ما تربط، بأرقامهم وأوردراتهم</small></span><i class="eo-chev" aria-hidden="true"></i></summary>
-      <div class="cr-gd">
-        <p class="cr-gd-lead" id="crOldNow"></p>
-        <div class="cr-gd-2">
-          <div><h4>🎁 هتستفيد إيه؟</h4>
-            <ul class="cr-gd-l">
-              <li><b>كل زبون اشترى منك قبل كده</b> يبقاله ملف برقمه وأوردراته، حتى لو من سنين.</li>
-              <li data-feat="crmgroups"><b>«اشتروا واختفوا» تتملي:</b> تبعتلهم عرض من «ابعت عرض» ويرجعوا يشتروا من غير إعلان.</li>
-              <li data-feat="returns"><b>تنبيه المرتجعات</b> يعرف مين رجّع قبل كده من أول يوم.</li>
-              <li><b>«الأعلى شراءً»</b> يبقى من تاريخ متجرك كله، مش آخر شهرين بس.</li>
-            </ul></div>
-          <div><h4>📄 من ملف Shopify (دقيقتين)</h4>
-            <ol class="cr-old-steps">
-              <li>في Shopify افتح <b>Orders</b> ودوس <b>Export</b>.</li>
-              <li>اختار <b>All orders</b> والصيغة <b>CSV for Excel</b>، ودوس <b>Export orders</b>.</li>
-              <li>الملف بيوصلك على الإيميل (أو بينزل على طول).</li>
-              <li>ارجع هنا ودوس «⬆️ ارفع ملف الأوردرات» واختاره.</li>
-            </ol>
-            <p class="hint" style="margin:6px 0 0">ارفع ملف <b>الأوردرات</b> مش ملف الزباين (Customers)، لإن فيه تاريخ كل أوردر. الأوردر اللي موجود مش هيتكرر. وبيشتغل كمان مع ملف أي شركة شحن أو سيستم تاني فيه رقم الموبايل والتاريخ.</p>
+    <!-- «زباينك»: today's follow-ups, the groups (each is a filter, and but the last an offer one tap away), the search, the list or the board -->
+    <div data-pfp="list" role="tabpanel">
+      <div class="cr-today" id="crToday" hidden></div>
+      <div class="cr-groups" id="crGroups" role="group" aria-label="مجموعات زباينك"></div>
+      <div class="cr-do" id="crDo" hidden></div>
+
+      <div class="cr-bar">
+        <label class="cr-search"><span aria-hidden="true">🔍</span><input type="search" id="crQ" autocomplete="off" placeholder="اسم أو رقم موبايل أو رقم أوردر" aria-label="دوّر في زباينك"></label>
+        <select id="crMark" aria-label="العلامة"></select>
+        <select id="crCh" aria-label="القناة" hidden><option value="">كل الزباين</option><option value="wa">اللي ليهم رقم</option><option value="fb">📘 زباين الماسنجر</option></select>
+        <select id="crSort" aria-label="الترتيب"><option value="recent">الأحدث</option><option value="spent">الأعلى شراءً</option><option value="orders">الأكتر أوردرات</option><option value="returns" data-feat="returns">الأكتر مرتجع</option><option value="old">الأقدم</option></select>
+      </div>
+      <div class="cr-pipe" id="crPipe" role="group" aria-label="مراحل زباينك" hidden></div>
+      <div class="cr-count" id="crCount" aria-live="polite"></div>
+      <!-- «تحديد الكل»: this page, or everyone the filters show (every page) -->
+      <div class="cr-selall" id="crSelAll" hidden><label><input type="checkbox" id="crSelPage"><span>حدد الصفحة دي</span></label><button type="button" id="crSelEvery"></button></div>
+      <div class="cr-card" id="crCard">
+        <div class="cr-list" id="crList"></div>
+        <nav class="cr-pager" id="crPager" aria-label="صفحات الزباين" hidden></nav>
+      </div>
+      <div class="cr-board" id="crBoard" hidden></div>
+      <div class="cr-selbar" id="crSelBar" hidden><div><b id="crSelN"></b><small id="crSelHint"></small></div>
+        <div class="row"><button class="btn sm" type="button" id="crSelSend">📣 ابعتلهم رسالة</button><button class="btn ghost sm" type="button" id="crSelClear">إلغاء التحديد</button></div></div>
+      <div class="msg" id="crMsg" role="alert"></div>
+    </div>
+
+    <!-- «ضيف زباين»: one by hand | a file of old orders (side by side on a big screen); the old customers of Shopify under them -->
+    <div class="cr-pane" data-pfp="add" role="tabpanel" hidden>
+      <form class="card cr-box" id="crAddBox">
+        <h3>➕ ضيف زبون</h3>
+        <p class="sub">زبون كلّمك تليفون أو اشترى منك في المحل؟ ضيفه هنا ويبقاله ملف برقمه.</p>
+        <div class="cr-form">
+          <label>رقم الموبايل<input type="tel" id="crAddP" class="ltr" maxlength="25" placeholder="01001234567" required></label>
+          <label>الاسم<input type="text" id="crAddN" maxlength="80" placeholder="اختياري"></label>
+          <label class="wide">ملاحظة<input type="text" id="crAddT" maxlength="300" placeholder="اختياري، مثلًا: عميل جملة من المنصورة"></label>
+        </div>
+        <div class="row"><button class="btn" type="submit" id="crAddGo">ضيف وافتح ملفه</button></div>
+        <div class="msg" id="crAddMsg" role="alert"></div>
+      </form>
+      <div class="card cr-box" id="crUpBox">
+        <h3>⬆️ ارفع أوردراتك القديمة</h3>
+        <p class="sub">ملف Excel أو CSV نزّلته من متجرك أو من شركة الشحن. بيه «زبايني» تعرف تاريخ كل زبون من أول يوم، ومين بيرجّع.</p>
+        <ul class="cr-cols"><li class="must">رقم الموبايل</li><li class="must">التاريخ</li><li>الاسم</li><li>رقم الطلب</li><li>الإجمالي</li><li>الحالة (اتسلم / مرتجع / ملغي)</li><li>المنتج</li><li>المدينة</li></ul>
+        <p class="hint" style="margin-top:0">البرتقاني لازم يكون موجود، والباقي لو عندك. ترتيب الأعمدة مش مهم، المهم إن أول صف فيه أساميها. ولو رفعت نفس الملف تاني مش هيتكرر.</p>
+        <label class="bc-drop" for="crFileIn"><b id="crFileN">📄 اختار ملف Excel (.xlsx) أو CSV</b><small>لحد 5 ميجا و 20 ألف أوردر</small></label>
+        <input type="file" id="crFileIn" accept=".xlsx,.csv,.txt" hidden>
+        <label class="bc-consent"><input type="checkbox" id="crUpOk"><span>دي أوردرات متجري أنا.</span></label>
+        <div class="row"><button class="btn" type="button" id="crUpGo">ارفع الملف</button></div>
+        <div class="msg" id="crUpMsg" role="alert"></div>
+      </div>
+
+      <!-- the old customers: Shopify's whole history by itself (read_all_orders, Crm.PullShopify), or its orders file (crOldDraw) -->
+      <section class="card eo-cmp cr-guide" id="crOld">
+        <div class="cr-gh"><span class="eo-cmp-ic" aria-hidden="true">📥</span><span class="tx"><b>هات زباينك القدام كلهم</b><small>اللي اشتروا منك قبل ما تربط، بأرقامهم وأوردراتهم</small></span></div>
+        <div class="cr-gd">
+          <p class="cr-gd-lead" id="crOldNow"></p>
+          <div class="cr-gd-2">
+            <div><h4>🎁 هتستفيد إيه؟</h4>
+              <ul class="cr-gd-l">
+                <li><b>كل زبون اشترى منك قبل كده</b> يبقاله ملف برقمه وأوردراته، حتى لو من سنين.</li>
+                <li data-feat="crmgroups"><b>«اشتروا واختفوا» تتملي:</b> تبعتلهم عرض من «ابعت عرض» ويرجعوا يشتروا من غير إعلان.</li>
+                <li data-feat="returns"><b>تنبيه المرتجعات</b> يعرف مين رجّع قبل كده من أول يوم.</li>
+                <li><b>«الأعلى شراءً»</b> يبقى من تاريخ متجرك كله، مش آخر شهرين بس.</li>
+              </ul></div>
+            <div><h4>📄 من ملف Shopify (دقيقتين)</h4>
+              <ol class="cr-old-steps">
+                <li>في Shopify افتح <b>Orders</b> ودوس <b>Export</b>.</li>
+                <li>اختار <b>All orders</b> والصيغة <b>CSV for Excel</b>، ودوس <b>Export orders</b>.</li>
+                <li>الملف بيوصلك على الإيميل (أو بينزل على طول).</li>
+                <li>ارجع هنا وارفعه من «⬆️ ارفع أوردراتك القديمة».</li>
+              </ol>
+              <p class="hint" style="margin:6px 0 0">ارفع ملف <b>الأوردرات</b> مش ملف الزباين (Customers)، لإن فيه تاريخ كل أوردر. الأوردر اللي موجود مش هيتكرر. وبيشتغل كمان مع ملف أي شركة شحن أو سيستم تاني فيه رقم الموبايل والتاريخ.</p>
+            </div>
           </div>
+          <div class="row" style="margin-top:12px"><button class="btn ghost" type="button" id="crOldUp">⬆️ ارفع ملف الأوردرات</button></div>
         </div>
-        <div class="row" style="margin-top:12px"><button class="btn" type="button" id="crOldUp">⬆️ ارفع ملف الأوردرات</button></div>
+      </section>
+    </div>
+
+    <!-- «المرتجعات» (gate "returns"): the alert before shipping | how much comes back and who (crRtDraw) -->
+    <div class="cr-pane" data-pfp="back" data-feat="returns" role="tabpanel" hidden>
+      <div class="card cr-set">
+        <h3>⚠️ التنبيه قبل الشحن</h3>
+        <label class="toggle"><input type="checkbox" id="crAlert"><span class="tg" aria-hidden="true"></span>
+          <span><b>نبّهني لما زبون بيرجّع يطلب تاني</b><small id="crAlertT"></small></span></label>
+        <div class="oc-warn" id="crAlertW" hidden></div>
       </div>
-    </details>
-
-    <!-- add a customer / upload old orders: one of them open at a time -->
-    <form class="card cr-box" id="crAddBox" hidden>
-      <h3>➕ ضيف زبون</h3>
-      <div class="cr-form">
-        <label>رقم الموبايل<input type="tel" id="crAddP" class="ltr" maxlength="25" placeholder="01001234567" required></label>
-        <label>الاسم<input type="text" id="crAddN" maxlength="80" placeholder="اختياري"></label>
-        <label class="wide">ملاحظة<input type="text" id="crAddT" maxlength="300" placeholder="اختياري، مثلًا: عميل جملة من المنصورة"></label>
+      <div class="card cr-rt" id="crRt">
+        <h3>↩️ المرتجع عندك</h3>
+        <div class="cr-rt-n" id="crRtN"></div>
+        <div class="cr-rt-who"><span id="crRtWho"></span><button class="btn ghost sm" type="button" id="crRtGo">شوف مين بيرجّع</button></div>
+        <ul class="cr-gd-l">
+          <li><b>مين «بيرجّع»؟</b> اللي رجّع نص أوردراته اللي اتشحنت أو أكتر، أو رجّع مرتين وأكتر وده تلتها على الأقل، أو اللي علّمت عليه «ماتشحنلوش».</li>
+          <li><b>دول مش بيتبعتلهم عروض</b> من المجموعات، عشان رسالتك ماتروحش لحد هيرجّع الأوردر.</li>
+          <li><b>لما أوردر يرجع:</b> لو حالته ماتغيّرتش لوحدها، غيّرها من ملف الزبون لـ «رجع».</li>
+          <li><b>مش عايز تشحنله تاني؟</b> افتح ملفه وعلّم عليه «ماتشحنلوش».</li>
+        </ul>
       </div>
-      <div class="row"><button class="btn" type="submit" id="crAddGo">ضيف وافتح ملفه</button><button class="btn ghost" type="button" data-cr-close>إلغاء</button></div>
-      <div class="msg" id="crAddMsg" role="alert"></div>
-    </form>
-    <div class="card cr-box" id="crUpBox" hidden>
-      <h3>⬆️ ارفع أوردراتك القديمة</h3>
-      <p class="sub">ملف Excel أو CSV نزّلته من متجرك أو من شركة الشحن. بيه «زبايني» تعرف تاريخ كل زبون من أول يوم، ومين بيرجّع.</p>
-      <ul class="cr-cols"><li class="must">رقم الموبايل</li><li class="must">التاريخ</li><li>الاسم</li><li>رقم الطلب</li><li>الإجمالي</li><li>الحالة (اتسلم / مرتجع / ملغي)</li><li>المنتج</li><li>المدينة</li></ul>
-      <p class="hint" style="margin-top:0">البرتقاني لازم يكون موجود، والباقي لو عندك. ترتيب الأعمدة مش مهم، المهم إن أول صف فيه أساميها. ولو رفعت نفس الملف تاني مش هيتكرر.</p>
-      <label class="bc-drop" for="crFileIn"><b id="crFileN">📄 اختار ملف Excel (.xlsx) أو CSV</b><small>لحد 5 ميجا و 20 ألف أوردر</small></label>
-      <input type="file" id="crFileIn" accept=".xlsx,.csv,.txt" hidden>
-      <label class="bc-consent"><input type="checkbox" id="crUpOk"><span>دي أوردرات متجري أنا.</span></label>
-      <div class="row"><button class="btn" type="button" id="crUpGo">ارفع الملف</button><button class="btn ghost" type="button" data-cr-close>إلغاء</button></div>
-      <div class="msg" id="crUpMsg" role="alert"></div>
     </div>
 
-    <!-- the groups: each is a filter, and (but the last) an offer one tap away -->
-    <div class="cr-today" id="crToday" hidden></div>
-    <div class="cr-groups" id="crGroups" role="group" aria-label="مجموعات زباينك"></div>
-    <div class="cr-do" id="crDo" hidden></div>
-
-    <div class="cr-bar">
-      <label class="cr-search"><span aria-hidden="true">🔍</span><input type="search" id="crQ" autocomplete="off" placeholder="اسم أو رقم موبايل أو رقم أوردر" aria-label="دوّر في زباينك"></label>
-      <select id="crMark" aria-label="العلامة"></select>
-      <select id="crCh" aria-label="القناة" hidden><option value="">كل الزباين</option><option value="wa">اللي ليهم رقم</option><option value="fb">📘 زباين الماسنجر</option></select>
-      <select id="crSort" aria-label="الترتيب"><option value="recent">الأحدث</option><option value="spent">الأعلى شراءً</option><option value="orders">الأكتر أوردرات</option><option value="returns" data-feat="returns">الأكتر مرتجع</option><option value="old">الأقدم</option></select>
+    <!-- «معلومات»: what the owner gets out of the page, in a minute, with their own numbers (crGuideDraw); where the data comes from -->
+    <div class="cr-pane" data-pfp="guide" role="tabpanel" hidden>
+      <section class="card eo-cmp cr-guide" id="crGuide">
+        <div class="cr-gh"><span class="eo-cmp-ic" aria-hidden="true">💡</span><span class="tx"><b>إزاي تستفيد من «زبايني»؟</b><small>شرح بسيط في دقيقة، بأرقام متجرك</small></span></div>
+        <div class="cr-gd">
+          <p class="cr-gd-lead">زباينك اللي عندك جرّبوك وعارفينك، ومش محتاج إعلان عشان توصلهم. الصفحة دي بتقولك <b>مين تكلّمه<span data-feat="returns">، ومين تاخد بالك منه</span></b>.</p>
+          <ol class="cr-gd-g" id="crGdG">
+            <li data-feat="crmgroups" style="--gc:#5b6bd6"><i aria-hidden="true">💰</i><div><b>بيع تاني لحد اشترى منك</b><p>دوس «اشتروا واختفوا»، وبعدين «ابعتلهم عرض»، وكمّل الرسالة الجاهزة وابعت.</p><div class="cr-gd-f"><span data-crg="lost"></span><button class="btn sm" type="button" data-crgo="lost">ابدأ بيهم</button></div></div></li>
+            <li data-feat="crmgroups" style="--gc:#e8774a"><i aria-hidden="true">🛒</i><div><b>كمّل بيعة كانت هتضيع</b><p>ناس سابت السلة، أو سألت وماشترتش. اسألهم إيه اللي وقّفهم، يمكن سؤال صغير عن المقاس أو الشحن.</p><div class="cr-gd-f"><span data-crg="cart"></span><button class="btn sm" type="button" data-crgo="cart">شوفهم</button></div></div></li>
+            <li data-feat="returns" style="--gc:#e8394a"><i aria-hidden="true">↩️</i><div><b>وفّر شحنة هترجع</b><p>قبل ما تشحن، بص على المربع الأحمر اللي فوق التابات (بيظهر بس لما يكون فيه أوردر محتاج تبص عليه). اللي بيرجّع كلّمه الأول، أو خد مصاريف الشحن مقدم. ومش عايز تشحنله تاني؟ علّم عليه «ماتشحنلوش».</p><div class="cr-gd-f"><span data-crg="back"></span><button class="btn ghost sm" type="button" data-crgo="back">شوف مين بيرجّع</button></div></div></li>
+            <li style="--gc:#1f9d55"><i aria-hidden="true">👤</i><div><b>اعرف زبونك قبل ما ترد عليه</b><p>دوّر برقمه، هتلاقي اشترى إيه ورجّع إيه وقال إيه. واكتب عنه ملاحظة تفتكرها: مقاسه، أو ميعاد التوصيل اللي يناسبه.</p><div class="cr-gd-f"><span data-crg="all"></span><button class="btn ghost sm" type="button" data-crgo="search">🔍 دوّر على زبون</button></div></div></li>
+            <li class="cr-nogroups" style="--gc:#d99a1c"><i aria-hidden="true">⭐</i><div><b>اعرف مين بيشتري منك أكتر</b><p>رتّبهم «الأعلى شراءً»، ودلّعهم: مكالمة شكر، أو هدية صغيرة مع الأوردر الجاي.</p><div class="cr-gd-f"><span></span><button class="btn ghost sm" type="button" data-crgo="spent">رتّبهم</button></div></div></li>
+          </ol>
+          <div class="cr-gd-ex" id="crGdEx" data-feat="crmgroups" hidden></div>
+          <div class="cr-gd-2">
+            <div><h4>⏱️ وقتك قليل؟ ده كفاية</h4>
+              <ul class="cr-gd-l">
+                <li data-feat="returns"><b>كل يوم قبل الشحن:</b> بص على المربع الأحمر.</li>
+                <li data-feat="crmgroups"><b>كل أسبوع:</b> مجموعة واحدة، وعرض واحد ليها.</li>
+                <li class="cr-nogroups"><b>كل أسبوع:</b> كلّم 5 من «الأقدم» واسأل عليهم.</li>
+                <li><b>لما أوردر يرجع:</b> لو حالته ماتغيّرتش لوحدها، غيّرها من ملف الزبون لـ «رجع».</li>
+              </ul></div>
+            <div><h4>🚫 بلاش</h4>
+              <ul class="cr-gd-l no">
+                <li><b>عروض كتير لنفس الناس:</b> هيبعتوا «وقف»، أو يبلّغوا عن رقمك.</li>
+                <li><b>ترفض زبون رجّع مرة:</b> يمكن المقاس كان غلط. كلّمه الأول.</li>
+                <li data-feat="returns"><b>تسيب الأوردرات من غير حالة:</b> التنبيه بيعرف من «اتسلم» و«رجع».</li>
+              </ul></div>
+          </div>
+          <div class="cr-gd-st"><b>خلّي الصفحة تتملي:</b><span id="crGdSt"></span></div>
+        </div>
+      </section>
+      <section class="card cr-how">
+        <h3>💡 البيانات دي بتيجي منين؟</h3>
+        <ul>
+          <li><b>الأوردرات:</b> من Shopify (آخر 60 يوم، وبعدها كل جديد) ومن EasyOrders (من يوم الربط)، ومن أي ملف ترفعه أو أوردر تسجّله بإيدك.</li>
+          <li><b>اتسلم ولا رجع:</b> زي ما متجرك أو شركة الشحن بتبلّغ. ولو مابلّغوش، غيّر الحالة إنت من ملف الزبون، وهتفضل زي ما كتبتها.</li>
+          <li><b>باقي الملف:</b> كلامه على الواتساب (آخر 60 يوم)، والسلات اللي سابها، و«بلّغني لما يرجع»، والعروض اللي بعتهاله.</li>
+          <li><b>المسنجر:</b> أول ما تربط صفحتك، كل اللي كلّموها قبل كده بيظهروا هنا بعلامة 📘، وكل جديد بيكلّمها. وتقدر تبعتلهم عرض لو كتبولك في آخر 24 ساعة (شرط فيسبوك).</li>
+          <li><b>اللي كلّمك على الإنستجرام أو تيليجرام أو شات موقعك</b> بيظهر هنا لما يسيب رقمه.</li>
+          <li><b>زباينك ليك إنت بس:</b> محدش من التجار التانيين بيشوفهم، وتقدر تمسح بيانات أي زبون من ملفه.</li>
+        </ul>
+      </section>
     </div>
-    <div class="cr-pipe" id="crPipe" role="group" aria-label="مراحل زباينك" hidden></div>
-    <div class="cr-count" id="crCount" aria-live="polite"></div>
-    <!-- «تحديد الكل»: this page, or everyone the filters show (every page) -->
-    <div class="cr-selall" id="crSelAll" hidden><label><input type="checkbox" id="crSelPage"><span>حدد الصفحة دي</span></label><button type="button" id="crSelEvery"></button></div>
-    <div class="cr-card" id="crCard">
-      <div class="cr-list" id="crList"></div>
-      <nav class="cr-pager" id="crPager" aria-label="صفحات الزباين" hidden></nav>
-    </div>
-    <div class="cr-board" id="crBoard" hidden></div>
-    <div class="cr-selbar" id="crSelBar" hidden><div><b id="crSelN"></b><small id="crSelHint"></small></div>
-      <div class="row"><button class="btn sm" type="button" id="crSelSend">📣 ابعتلهم رسالة</button><button class="btn ghost sm" type="button" id="crSelClear">إلغاء التحديد</button></div></div>
-    <div class="msg" id="crMsg" role="alert"></div>
-
-    <!-- the returns alert -->
-    <div class="card cr-set" data-feat="returns">
-      <label class="toggle"><input type="checkbox" id="crAlert"><span class="tg" aria-hidden="true"></span>
-        <span><b>⚠️ نبّهني لما زبون بيرجّع يطلب تاني</b><small id="crAlertT"></small></span></label>
-      <div class="oc-warn" id="crAlertW" hidden></div>
-    </div>
-    <details class="card cr-how">
-      <summary>💡 البيانات دي بتيجي منين؟</summary>
-      <ul>
-        <li><b>الأوردرات:</b> من Shopify (آخر 60 يوم، وبعدها كل جديد) ومن EasyOrders (من يوم الربط)، ومن أي ملف ترفعه أو أوردر تسجّله بإيدك.</li>
-        <li><b>اتسلم ولا رجع:</b> زي ما متجرك أو شركة الشحن بتبلّغ. ولو مابلّغوش، غيّر الحالة إنت من ملف الزبون، وهتفضل زي ما كتبتها.</li>
-        <li><b>باقي الملف:</b> كلامه على الواتساب (آخر 60 يوم)، والسلات اللي سابها، و«بلّغني لما يرجع»، والعروض اللي بعتهاله.</li>
-        <li><b>المسنجر:</b> أول ما تربط صفحتك، كل اللي كلّموها قبل كده بيظهروا هنا بعلامة 📘، وكل جديد بيكلّمها. وتقدر تبعتلهم عرض لو كتبولك في آخر 24 ساعة (شرط فيسبوك).</li>
-        <li><b>اللي كلّمك على الإنستجرام أو تيليجرام أو شات موقعك</b> بيظهر هنا لما يسيب رقمه.</li>
-        <li><b>زباينك ليك إنت بس:</b> محدش من التجار التانيين بيشوفهم، وتقدر تمسح بيانات أي زبون من ملفه.</li>
-      </ul>
-    </details>
   </section>
 
   <!-- «📣 ابعت عرض» (Offers.cs, api/offers.ashx): an offer from the store's WhatsApp number to its customers, one number at a time -->
@@ -7169,7 +7204,7 @@
     if (tab === "stats" && me) { var stTo = me.shopify && me.shopify.domain && hasF("shopify") ? "shopify/stats" : hasF("easyorders") && eoState().connected ? "easyorders/stats" : hasF("woocommerce") && wooState().connected ? "woocommerce/stats" : ""; if (stTo) tab = stTo; }
     var shopTo = /^shop\/([a-z]+)$/.exec(tab); if (shopTo) { tab = "shop"; shopTo = shopTo[1]; }
     var needsTo = /^needs\/(\d{1,12})$/.exec(tab); if (needsTo) { tab = "needs"; needsTo = +needsTo[1]; }   // «زباين محتاجينك» on that customer (the 🔔, the WhatsApp alert)   // shop/menu = that tab of «متجري» (a button in «الجديد»)
-    var sub = /^(shopify|easyorders|woocommerce|salla|zid|install|data|settings|offers)\/([a-z]+)$/.exec(tab); if (sub) { tab = sub[1]; sub = sub[2]; }   // #shopify/chat = that tab
+    var sub = /^(shopify|easyorders|woocommerce|salla|zid|install|data|settings|offers|customers)\/([a-z]+)$/.exec(tab); if (sub) { tab = sub[1]; sub = sub[2]; }   // #shopify/chat = that tab
     var dnAddNow = tab === "data" && sub === "add"; if (dnAddNow) sub = "items";   // the old «ضيف داتا» tab (#data/add) = the table with its add window open
     // «عندك تعديلات ماتحفظتش» (the CRO review): leaving «المساعد» or «شكل الشات» with changes not saved asks first
     if (!o.force && tab !== current && LEAVE && LEAVE[current] && LEAVE[current]()) { leaveAsk(sub ? tab + "/" + sub : tab, o.pop); return; }
@@ -7207,7 +7242,7 @@
     if (tab === "team") loadTeam();
     if (tab === "data" || tab === "look" || tab === "install" || tab === "shopify" || tab === "easyorders" || tab === "woocommerce") loadLocks();
     if (tab === "salla" || (tab === "zid" && (me.zid || {}).connected)) loadGrowth();   // the abandoned-cart box
-    if (PF_TABS[tab]) { if (tab !== "data" && tab !== "settings" && tab !== "offers" && !APPS[tab]) kitTo(tab); pfShow(tab, sub || pfCur[tab]); }   // the page's tabs; the chat's code + steps + domains come with it
+    if (PF_TABS[tab]) { if (tab !== "data" && tab !== "settings" && tab !== "offers" && tab !== "customers" && !APPS[tab]) kitTo(tab); pfShow(tab, sub || pfCur[tab]); }   // the page's tabs; the chat's code + steps + domains come with it
     if (APPS[tab]) loadShip(tab);
     if (tab === "shopify" || tab === "easyorders" || tab === "woocommerce") loadShip(tab === "shopify" ? "shopify" : tab === "woocommerce" ? "wc" : "eo");   // «🚚 شركات الشحن» (ship-out.js)   // which features this store's plan doesn't include
     if (tab === "data") { loadGaps(); loadCfs(); }
@@ -7234,7 +7269,7 @@
     if (!me || $("appView").hidden) return;
     var hh = location.hash.replace(/^#/, ""), t = hh.split("/")[0] || "home";
     var nd = /^needs\/(\d{1,12})$/.exec(hh); if (nd && tabOk("needs")) { if (current === "needs") loadNeeds(+nd[1]); else go(hh, { pop: true }); return; }   // «زباين محتاجينك» on that customer
-    if (t === current) { var ps = /^(shopify|easyorders|woocommerce|salla|zid|install|data|settings|offers)\/([a-z]+)$/.exec(hh); if (ps && PF_TABS[t]) pfShow(t, ps[2]); return; }
+    if (t === current) { var ps = /^(shopify|easyorders|woocommerce|salla|zid|install|data|settings|offers|customers)\/([a-z]+)$/.exec(hh); if (ps && PF_TABS[t]) pfShow(t, ps[2]); return; }
     if (!tabOk(t)) { go("home", { pop: true }); return; }
     go(PF_TABS[t] && /^[a-z]+\/[a-z]+$/.test(hh) ? hh : t, { pop: true });
   });
@@ -7295,7 +7330,7 @@
     var xp = /[?&]xpay=(cs_[A-Za-z0-9_]{5,90})(?=&|#|$)/.exec(location.search);
     if (xp) { if (history.replaceState) history.replaceState(null, "", location.pathname + "#plan"); cardBack(xp[1], 0); }
     // a link from a message (the welcome, «رسالة للتجار»'s step-by-step ones) still opens its page after signing in
-    var want = fresh && !/^#(customers\/(?:\d{8,15}|fb:\d{5,25})|order\/\d{1,12}|shop(\/[a-z]+)?|ads|calc|claude|data(\/item\/\d{1,9}|\/(add|items|ask|guide))?|wa|social|telegram|sellychat|team|salesinfo|customers|council|support|(shopify|easyorders|woocommerce|salla|install)(\/[a-z]+)?|look|settings|offers|plan|zid|needs(\/\d{1,12})?)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15}|fb:\d{5,25})$/.exec(want);   // #customers/2010… (or fb:<psid>, Messenger) = that customer's file
+    var want = fresh && !/^#(customers\/(?:\d{8,15}|fb:\d{5,25})|order\/\d{1,12}|shop(\/[a-z]+)?|ads|calc|claude|data(\/item\/\d{1,9}|\/(add|items|ask|guide))?|wa|social|telegram|sellychat|team|salesinfo|customers(\/[a-z]+)?|council|support|(shopify|easyorders|woocommerce|salla|install)(\/[a-z]+)?|look|settings|offers|plan|zid|needs(\/\d{1,12})?)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15}|fb:\d{5,25})$/.exec(want);   // #customers/2010… (or fb:<psid>, Messenger) = that customer's file
     var ordH = /^order\/(\d{1,12})$/.exec(want);   // #order/12 = that «متجري» order (the order chips of «💬 محادثاتي»)
     var itemH = /^data\/item\/(\d{1,9})$/.exec(want);   // #data/item/12 = that text of «علّم مساعدك» open (DataConflicts.cs's WhatsApp links)
     if (itemH) want = "data/items";
@@ -7305,7 +7340,7 @@
     // #shop/nopic = the products with no picture (the answer to a products sheet sent on Sellybot's WhatsApp, OwnerFiles.cs)
     if (shopV && shopV[1] === "ads") want = "ads";   // an old link (#shop/ads: the reels, Claude's connector)
     else if (shopV) { want = "shop"; try { sessionStorage.setItem("sm-view", shopV[1] === "nopic" ? "products" : shopV[1]); if (shopV[1] === "nopic") sessionStorage.setItem("sm-arg", "nopic"); } catch (e) { } }
-    var pfW = /^(shopify|easyorders|woocommerce|salla|zid|install|data|settings)\/([a-z]+)$/.exec(want);   // #shopify/chat = that tab of the page
+    var pfW = /^(shopify|easyorders|woocommerce|salla|zid|install|data|settings|offers|customers)\/([a-z]+)$/.exec(want);   // #shopify/chat = that tab of the page
     if (pfW) want = pfW[1];
     goReady = false; go(tabOk(want.replace(/^needs\/\d{1,12}$/, "needs")) ? want : "home");   // #needs/<id>: «زباين محتاجينك» on that customer
     if (file && current === "customers") crOpen(file[1]);
@@ -9201,7 +9236,8 @@
     }
   }
   // ---------------- the tabs of the Shopify / EasyOrders / «موقع تاني» pages ----------------
-  var PF_TABS = { shopify: "shopTabs", easyorders: "eoTabs", woocommerce: "wooTabs", salla: "saTabs", zid: "zidTabs", install: "siteTabs", data: "dataTabs", settings: "setTabs", offers: "bcTabs" }, pfCur = {};
+  var PF_TABS = { shopify: "shopTabs", easyorders: "eoTabs", woocommerce: "wooTabs", salla: "saTabs", zid: "zidTabs", install: "siteTabs", data: "dataTabs", settings: "setTabs", offers: "bcTabs", customers: "crTabs" }, pfCur = {};
+  if (lsGet("sb-cr-guide") === null) pfCur.customers = "guide";   // «زبايني» opens on «معلومات» the first visit (the guide used to open by itself)
   function pfFirst(page) { return $(PF_TABS[page]).querySelector("[data-pf]").dataset.pf; }
   function pfHash(page) { return PF_TABS[page] && pfCur[page] && pfCur[page] !== pfFirst(page) ? "/" + pfCur[page] : ""; }
   function pfShow(page, sub) {
@@ -9209,6 +9245,7 @@
     var btn = bar.querySelector('[data-pf="' + sub + '"]');
     if (!btn || btn.hidden) btn = bar.querySelector("[data-pf]");
     pfCur[page] = sub = btn.dataset.pf;
+    if (page === "customers" && sub === "guide" && current === page) lsSet("sb-cr-guide", "1");
     bar.querySelectorAll("[data-pf]").forEach(function (b) { var on = b === btn; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
     document.querySelectorAll('[data-panel="' + page + '"] [data-pfp]').forEach(function (p) { p.hidden = p.dataset.pfp !== sub; });
     document.querySelectorAll('#navLinks [data-tab="' + page + '"][data-sub]').forEach(function (b) { b.classList.toggle("on", current === page && b.dataset.sub === sub); });   // «علّم مساعدك»'s parts in the sidebar
@@ -11006,7 +11043,7 @@
     if (L.chatUrl) { var a = mtEl("a", "btn ghost sm", F.try_); a.href = L.chatUrl; a.target = "_blank"; a.rel = "noopener"; row.appendChild(a); }
     if (!L.subscribed) { var rs = mtEl("button", "btn ghost sm", "🔄 جدّد الربط"); rs.type = "button"; rs.onclick = function () { mtPost(ch, "resubscribe", {}, "✅ اتجدد"); }; row.appendChild(rs); }
     if (ch === "fb" && P && !P.pulling) { var pb = mtEl("button", "btn ghost sm", "🔄 اسحب زباين الصفحة تاني"); pb.type = "button"; pb.onclick = function () { mtPost(ch, "pull", {}, "بنسحبهم دلوقتي، وهيظهروا في «زبايني» ✅"); }; row.appendChild(pb); }
-    if (ch === "fb" && P && P.count) { var cb = mtEl("button", "btn ghost sm", "👥 شوفهم في «زبايني»"); cb.type = "button"; cb.onclick = function () { crF.ch = "fb"; go("customers"); }; row.appendChild(cb); }
+    if (ch === "fb" && P && P.count) { var cb = mtEl("button", "btn ghost sm", "👥 شوفهم في «زبايني»"); cb.type = "button"; cb.onclick = function () { crF.ch = "fb"; go("customers/list"); }; row.appendChild(cb); }
     row.appendChild(mtEl("span", "space"));
     var un = mtEl("button", "btn danger sm", "إلغاء الربط"); un.type = "button";
     un.onclick = function () { sbConfirm("المساعد هيبطّل يرد على " + F.name + ". تقدر تربط تاني في أي وقت.", { title: "تلغي الربط؟", ok: "الغي الربط", no: "سيبه", danger: true }).then(function (y) { if (y) mtPost(ch, "unlink", {}, "الربط اتلغى"); }); };
@@ -11768,7 +11805,7 @@
     var cats = lk.cats || [];
     $("lkCats").hidden = !cats.length;
     $("lkCats").innerHTML = "<b>📂 على حسب القسم</b>" + cats.map(function (k) { return '<div><span>' + esc(k.name) + '</span><span><a href="#" data-lk-cat="' + esc(k.name) + '">' + fmt(k.n) + ' زبون ←</a></span></div>'; }).join("");
-    $("lkCats").querySelectorAll("[data-lk-cat]").forEach(function (a) { a.onclick = function (e) { e.preventDefault(); crF.g = "look:" + a.dataset.lkCat; go("customers"); }; });
+    $("lkCats").querySelectorAll("[data-lk-cat]").forEach(function (a) { a.onclick = function (e) { e.preventDefault(); crF.g = "look:" + a.dataset.lkCat; go("customers/list"); }; });
     var w = []; if (lk.on) grBase(w);
     if (!lk.shop && !lk.shopify) w.push("ℹ️ الميزة دي بتشتغل مع «متجري»، أو مع Shopify لما أبلكيشن Sellybot يكون متسطّب على متجرك.");
     else if (lk.shopify && !lk.shop && !lk.pixel) w.push(lk.pixelScopes ? "⏳ بنشغّل متابعة الزيارات على متجرك في Shopify، خلال ساعة." : "ℹ️ عشان نعرف مين اتفرج على إيه في Shopify، الأبلكيشن محتاج صلاحية «متابعة الزيارات». هنبعتلك لينك توافق عليها منه أول ما نحدّث الأبلكيشن.");
@@ -12211,6 +12248,7 @@
 
   async function loadCust() {
     if (!hasF("crm")) return;
+    $("crTabBack").hidden = !hasF("returns");   // «المرتجعات»: with the returns alert only
     if (!cr) $("crList").innerHTML = '<div class="cr-skel"></div><div class="cr-skel"></div><div class="cr-skel"></div>';
     await crLoad();
   }
@@ -12231,7 +12269,9 @@
   function crDraw() {
     crGroupsDraw(); crDoDraw(); crWatchDraw(); crListDraw(); crAlertDraw(); crGuideDraw(); crOldDraw(); crPipeDraw(); crTodayDraw();
     $("crXls").href = "api/customers.ashx?" + crQS({ export: 1 });
-    $("crXls").hidden = !cr.all; $("crUp").hidden = false;
+    $("crXls").hidden = !cr.all;
+    $("crTnList").hidden = !cr.all; $("crTnList").textContent = fmt(cr.all || 0);   // «زباينك» and how many
+    crRtDraw();
     // Shopify's first pull: its orders come in while the page is open
     clearTimeout(crPollT);
     if (cr.pulling && current === "customers" && crPolls < 60) { crPolls++; crPollT = setTimeout(function () { if (current === "customers" && $("crFile").hidden && !document.hidden) crLoad(crPage); }, 6000); }
@@ -12312,17 +12352,15 @@
   // ---- the guide: what to get out of the page, with the store's own numbers. Open on the first visit, one line after it ----
   // «📥 هات زباينك القدام كلهم»: where Shopify's old orders stand (cr.history from Crm.State), open while the list is small
   function crOldDraw() {
-    var h = cr.history || {}, el = $("crOld"), t;
+    var h = cr.history || {}, t;
     if (cr.shopify && h.all && h.state === 2) t = "✅ جبنا كل أوردراتك من Shopify" + (h.oldest ? "، من أول أوردر يوم " + dateAr(h.oldest) : "") + "، والجديد بيوصل لوحده. مش محتاج تعمل حاجة.";
     else if (cr.shopify && h.all) t = "🔄 بنجيب كل أوردراتك القديمة من Shopify لوحدنا، شوية كل كام دقيقة. لحد دلوقتي " + fmt(h.orders || 0) + " أوردر" + (h.oldest ? "، أقدمهم يوم " + dateAr(h.oldest) : "") + ". زباينك القدام بيظهروا هنا أول بأول.";
     else if (cr.shopify && cr.shopifyScope) t = "Shopify بيدّينا آخر 60 يوم بس. عشان نجيب أوردراتك القديمة كلها لوحدنا: في تطبيق Sellybot على Dev Dashboard ضيف <span class=\"ltr\">read_all_orders</span> في خانة Scopes، واعمل Release ووافق عليها في متجرك، وفي خلال يوم هنبدأ نجيبها. أو ارفع ملف الأوردرات دلوقتي بالخطوات دي.";
     else t = "ارفع ملف أوردراتك القديمة بالخطوات دي، وكل زبون اشترى منك هيبقاله ملف هنا برقمه.";
     $("crOldNow").innerHTML = t;
-    if (!el.dataset.set) { el.dataset.set = "1"; el.open = !(cr.shopify && h.all && h.state === 2) && (cr.all || 0) < 30; }
   }
   function crGuideDraw() {
     var el = $("crGuide"), n = function (k) { return ((cr.groups || {})[k] || {}).n || 0; }, send = function (k) { return ((cr.groups || {})[k] || {}).send || 0; };
-    if (!el.dataset.set) { el.dataset.set = "1"; el.open = lsGet("sb-cr-guide") === null; lsSet("sb-cr-guide", "1"); }
     function put(k, t) { el.querySelector('[data-crg="' + k + '"]').textContent = t; }
     function can(k, on) { el.querySelector('[data-crgo="' + k + '"]').disabled = !on; }
     var rt = cr.returns || {}, all = (rt.returned || 0) + (rt.delivered || 0);
@@ -12346,11 +12384,12 @@
     st.push(cr.whatsapp ? "<em>✓ الواتساب مربوط</em>" : '<button type="button" data-crst="wa">💬 اربط الواتساب</button>');
     st.push('<button type="button" data-crst="up">⬆️ ارفع أوردراتك القديمة</button>');
     $("crGdSt").innerHTML = st.join("");
-    $("crGdSt").querySelectorAll("[data-crst]").forEach(function (b) { b.onclick = function () { if (b.dataset.crst !== "up") { go(b.dataset.crst); return; } if ($("crUpBox").hidden) $("crUp").click(); $("crUpBox").scrollIntoView({ behavior: "smooth", block: "center" }); }; });
+    $("crGdSt").querySelectorAll("[data-crst]").forEach(function (b) { b.onclick = function () { if (b.dataset.crst !== "up") { go(b.dataset.crst); return; } crBox("crUpBox"); }; });
   }
   document.querySelectorAll("#crGuide [data-crgo]").forEach(function (b) {
     b.onclick = function () {
       var k = b.dataset.crgo, n = function (x) { return ((cr.groups || {})[x] || {}).n || 0; };
+      pfShow("customers", "list");   // from «معلومات» to the list it talks about
       var bar = document.querySelector('[data-panel="customers"] .cr-bar');
       if (k === "search") { bar.scrollIntoView({ behavior: "smooth", block: "start" }); $("crQ").focus({ preventScroll: true }); return; }
       if (k === "spent") { $("crSort").value = "spent"; crF.sort = "spent"; crLoad().then(function () { bar.scrollIntoView({ behavior: "smooth", block: "start" }); }); return; }
@@ -12401,9 +12440,9 @@
       el.innerHTML = cr.pulling ? '<div class="cr-empty"><div class="e">🔄</div><b>بنسحب أوردراتك من Shopify</b><p>أول مرة بتاخد دقيقة أو اتنين. زباينك هيظهروا هنا لوحدهم.</p></div>'
         : '<div class="cr-empty"><div class="e">👥</div><b>زباينك هيظهروا هنا لوحدهم</b><p>أول ما زبون يكلّمك على الواتساب أو يعمل أوردر، هتلاقيله ملف هنا. ابدأ بأي واحدة من دول:</p><div class="row">' +
           (cr.shopify || cr.eo || cr.wc || cr.zid || cr.own || !hasF("shopify") ? "" : '<button class="btn" type="button" data-go="data">🛍️ اربط متجرك</button>') + (cr.whatsapp ? "" : '<button class="btn ghost" type="button" data-go="wa">💬 اربط الواتساب</button>') +
-          '<button class="btn ghost" type="button" data-do="crUp">⬆️ ارفع أوردرات قديمة</button><button class="btn ghost" type="button" data-do="crAdd">➕ ضيف زبون</button></div></div>';
+          '<button class="btn ghost" type="button" data-do="crUpBox">⬆️ ارفع أوردرات قديمة</button><button class="btn ghost" type="button" data-do="crAddBox">➕ ضيف زبون</button></div></div>';
       el.querySelectorAll("[data-go]").forEach(function (b) { b.onclick = function () { go(b.dataset.go); }; });
-      el.querySelectorAll("[data-do]").forEach(function (b) { b.onclick = function () { $(b.dataset.do).click(); }; });
+      el.querySelectorAll("[data-do]").forEach(function (b) { b.onclick = function () { crBox(b.dataset.do); }; });
     } else if (!crRows.length) {
       el.innerHTML = '<div class="cr-empty"><div class="e">🔍</div><b>' + (crF.q ? "مفيش زبون بالبحث ده" : "مفيش حد هنا دلوقتي") + "</b><p>" + (crF.q ? "جرّب جزء من الاسم، أو آخر كام رقم من الموبايل." : "أول ما حد يبقى مناسب للمجموعة دي هيظهر لوحده.") + '</p><div class="row"><button class="btn ghost" type="button" id="crClear">اعرض كل زباينك</button></div></div>';
       $("crClear").onclick = function () { crF = { g: "", m: "", q: "", st: "", sort: crF.sort }; $("crQ").value = ""; crLoad(); };
@@ -12466,16 +12505,28 @@
       };
     });
   }
-  // the two boxes at the top: one at a time
-  function crBox(id) { ["crAddBox", "crUpBox"].forEach(function (k) { $(k).hidden = k !== id || !$(k).hidden; }); var el = id && $(id); if (el && !el.hidden) { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); var i = el.querySelector("input:not([type=file]):not([type=checkbox])"); if (i) i.focus({ preventScroll: true }); } }
-  $("crAdd").onclick = function () { crBox("crAddBox"); }; $("crUp").onclick = function () { crBox("crUpBox"); }; $("crOldUp").onclick = function () { crBox("crUpBox"); };
-  document.querySelectorAll("[data-cr-close]").forEach(function (b) { b.onclick = function () { crBox(null); }; });
+  // «ضيف زباين»: that tab, with one of its two boxes in view and its first field ready
+  function crBox(id) {
+    pfShow("customers", "add");
+    var el = $(id); el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    var i = el.querySelector("input:not([type=file]):not([type=checkbox])"); if (i) i.focus({ preventScroll: true });
+  }
+  $("crOldUp").onclick = function () { crBox("crUpBox"); };
+  // «المرتجعات»: how much came back the last 60 days, and who returns (the group "back", a tap from the list)
+  function crRtDraw() {
+    var rt = cr.returns || {}, back = rt.returned || 0, all = back + (rt.delivered || 0), n = ((cr.groups || {}).back || {}).n || 0;
+    $("crRtN").innerHTML = all ? "آخر 60 يوم رجع <b>" + fmt(back) + "</b> من " + fmt(all) + " أوردر وصلوا لنهايتهم (" + fmt(Math.round(back * 100 / all)) + "%)."
+      : "لسه مفيش أوردرات حالتها معروفة آخر 60 يوم. أول ما أوردراتك تتسلم أو ترجع، هتلاقي الأرقام هنا.";
+    $("crRtWho").textContent = n ? "بيرجّعوا أوردرات: " + crCustN(n) : "مفيش زبون بيرجّع دلوقتي.";
+    $("crRtGo").disabled = !n;
+  }
+  $("crRtGo").onclick = function () { crF = { g: "back", m: "", q: "", ch: "", st: "", sort: crF.sort }; $("crQ").value = ""; pfShow("customers", "list"); crLoad(); };
   $("crAddBox").onsubmit = async function (e) {
     e.preventDefault(); var b = $("crAddGo"); b.disabled = true; setMsg("crAddMsg", "");
     try {
       var d = { phone: $("crAddP").value.trim() }, n = $("crAddN").value.trim(), t = $("crAddT").value.trim(); if (n) d.name = n; if (t) d.note = t;
       var r = await api("api/customers.ashx?action=add", { method: "POST", json: d });
-      this.reset(); crBox(null); crLoad(); crShow(r);
+      this.reset(); crLoad(); crShow(r);
     } catch (err) { setMsg("crAddMsg", err.message); }
     b.disabled = false;
   };
@@ -12514,7 +12565,7 @@
   $("crSelSend").onclick = function () { if (!crSel.size) return; bcKeys = Array.from(crSel); bcPreset = { aud: "sel", text: "" }; go("offers"); };
   async function crOpen(phone, noPush) {
     try { crShow(await api("api/customers.ashx?phone=" + encodeURIComponent(phone)), noPush); }
-    catch (e) { toast(e.message); if (noPush && history.replaceState) history.replaceState(null, "", "#customers"); }
+    catch (e) { toast(e.message); if (noPush && history.replaceState) history.replaceState(null, "", "#customers" + pfHash("customers")); }
   }
   function crShow(d, noPush) {
     var first = $("crFile").hidden, other = !crCur || crCur.phone !== d.phone; crCur = d; crTab = first ? 0 : crTab;
@@ -12529,7 +12580,7 @@
   function crClose(fromBack) {
     if ($("crFile").hidden) return;
     $("crFile").hidden = true; document.body.style.overflow = ""; showLiveChat(true); crCur = null;
-    if (!fromBack && history.state && history.state.cr) history.back(); else if (!fromBack && history.replaceState) history.replaceState(null, "", "#" + current);
+    if (!fromBack && history.state && history.state.cr) history.back(); else if (!fromBack && history.replaceState) history.replaceState(null, "", "#" + current + pfHash(current));
     if (crFrom && document.contains(crFrom)) crFrom.focus({ preventScroll: true });
     if (current === "customers") crLoad(crPage);
   }
@@ -12686,7 +12737,7 @@
     ["lost", "cart", "ask", "fresh", "vip"].forEach(function (k) { if ((g[k] || {}).n) out.push('<button type="button" data-cg="' + k + '">' + CR_G[k].i + " " + fmt(g[k].n) + " " + CR_G[k].n + "</button>"); });
     var el = $("hmCust"); el.hidden = !out.length;
     el.innerHTML = "<b>👥 زباينك</b>" + out.slice(0, 5).join("");
-    el.querySelectorAll("[data-cg]").forEach(function (b) { b.onclick = function () { crF = { g: b.dataset.cg, m: "", q: "", sort: "recent" }; $("crQ").value = ""; go("customers"); }; });
+    el.querySelectorAll("[data-cg]").forEach(function (b) { b.onclick = function () { crF = { g: b.dataset.cg, m: "", q: "", sort: "recent" }; $("crQ").value = ""; go("customers/list"); }; });
   }
 
   // ---------------- «متجري» (SellyStore): its own files, loaded once when the tab opens ----------------
