@@ -375,6 +375,11 @@
         var meG = await whoAmI(h), gift = meG && meG.appGift;
         if (gift && gift.code) { cpWant = gift.code; await h.say("🎁 عندك **كود هدية الأبلكيشن**، وده الخصم الوحيد اللي بيتطبق على باقة " + chosen.name + ". هنطبّقه:"); }
       }
+      // «عرض الشهرين» (chosen.noAppGift): no coupon is asked, and an owner with the app code hears it waits for another plan (2026-12-28)
+      if (!cpWant && chosen.noAppGift) {
+        var meN = await whoAmI(h), giftN = meN && meN.appGift;
+        if (giftN && giftN.code) await h.say("📲 كود هدية الأبلكيشن بتاعك مابيتطبقش على **" + chosen.name + "**، ولا أي كوبون تاني، لأنه سعر عرض ثابت. الكود هيفضل معاك تستخدمه على أي باقة تانية.");
+      }
       if (!cpWant && !chosen.noDiscounts) {
         await h.say("🎟️ عندك **كوبون خصم**؟");
         var cq = await h.choose([{ label: "مفيش", v: "" }], { typed: true, placeholder: "اكتب كود الكوبون أو دوس «مفيش»" });

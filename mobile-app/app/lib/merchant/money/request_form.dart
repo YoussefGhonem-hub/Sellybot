@@ -454,7 +454,8 @@ class _RequestScreenState extends State<RequestScreen> {
           final used = months < o.left ? months : o.left;
           return '🔒 بسعرك القديم: ${nf(o.price)} ج.م بدل ${nf(o.regular)}. فاضلك بعد الطلب ده ${monthsAr((o.left - used) < 0 ? 0 : o.left - used)} بالسعر ده.';
         }
-        if (plan!.b('once')) return '🔁 عرض لمرة واحدة: ${_perName(plan!, 1)} ومابيتجددش، وبعدها تكمّل على أي باقة تانية';
+        // «عرض الشهرين» (noAppGift): no coupon, and not the app's gift code either (the user, 2026-12-28; the server refuses it: coupon_plan)
+        if (plan!.b('once')) return '🔁 عرض لمرة واحدة: ${_perName(plan!, 1)} ومابيتجددش، وبعدها تكمّل على أي باقة تانية${plan!.b('noAppGift') ? '. ومن غير أي كوبون ولا كود هدية الأبلكيشن' : ''}';
         if (offer != null && !plan!.b('noDiscounts') && !(lk != null && lk.i('planId') == plan!.i('id') && lk.i('left') <= 0)) {
           return '🔒 هتجدد ${off > 0 ? 'بسعر الباقة ده (${nf((tot + off) / months)} ج.م في الشهر)' : 'بنفس السعر ده'} أول ${monthsAr(offer.i('months'))} في الباقة، حتى بعد ما العرض يخلص.';
         }

@@ -6,7 +6,7 @@
                           [data-abroad-tr] while cards are off: a transfer from abroad)
    - SBMoney.cu()         «ج.م» / «دولار»
    - SBMoney.amt(n)       a price still in pounds (the dashboard's plans), in the account's currency: dashboard.html sets SBMoney.rate
-   - SBMoney.text(s)      the same for a price inside a sentence («شهرين بـ 700 ج.م») */
+   - SBMoney.text(s)      the same for a price inside a sentence («شهرين بـ 800 ج.م») */
 (function () {
   "use strict";
   var cc = /[?&]cc=([A-Za-z]{2})(&|$)/.exec(location.search), D = document;

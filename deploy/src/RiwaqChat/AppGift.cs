@@ -99,6 +99,7 @@ namespace RiwaqChat
         static void Tell(SqlConnection c, StoreInfo s, string code, decimal amount, DateTime? until)
         {
             var fixedPlans = Billing.Plans(c, false).Where(p => p.NoDiscounts && !p.NoAppGift).Select(p => "«" + p.Name + "»").ToList();
+            var noPlans = Billing.Plans(c, false).Where(p => p.NoAppGift).Select(p => "«" + p.Name + "»").ToList();   // «عرض الشهرين» (the user, 2026-12-28)
             var t = new StringBuilder();
             t.Append("🎁 *هدية الأبلكيشن يا ").Append(s.Name).Append("!*\n");
             t.Append("شكرًا إنك بتستخدم أبلكيشن Sellybot على موبايلك 🙏\n\n");
@@ -131,7 +132,8 @@ namespace RiwaqChat
             t.Append("• بيتستخدم مرة واحدة بس.\n");
             t.Append(until.HasValue ? "• شغال لحد يوم " + PlanTell.Day(until) + ".\n" : "• مالوش ميعاد انتهاء.\n");
             // every plan takes it, the fixed-price ones too (the user, 2026-12-05)
-            t.Append("• بيتطبق على أي باقة").Append(fixedPlans.Count > 0 ? "، حتى " + string.Join(" و", fixedPlans) : "").Append(".\n");
+            t.Append("• بيتطبق على أي باقة").Append(fixedPlans.Count > 0 ? "، حتى " + string.Join(" و", fixedPlans) : "")
+             .Append(noPlans.Count > 0 ? "، ماعدا " + string.Join(" و", noPlans) : "").Append(".\n");
             t.Append("\n• «باقتي»:\n").Append(Site).Append("dashboard.html#plan");
             int sid = s.Id; string text = t.ToString(), idem = "sb-appgift-" + sid.ToString(CultureInfo.InvariantCulture);
             try

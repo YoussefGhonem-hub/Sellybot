@@ -67,7 +67,7 @@ namespace RiwaqChat
             Put(d["waAddon"] as Dictionary<string, object>, rate, "price", "multi");
             Put(d, rate, "shopRent", "appGift");
         }
-        // a price inside a sentence: «شهرين بـ 700 ج.م» → «شهرين بـ 14 دولار»
+        // a price inside a sentence: «شهرين بـ 800 ج.م» → «شهرين بـ 16 دولار»
         public static string Text(string s, decimal rate)
         {
             return s == null ? null : System.Text.RegularExpressions.Regex.Replace(s, @"(\d[\d,]*)\s*ج\.م", m => Usd(decimal.Parse(m.Groups[1].Value.Replace(",", "")), rate).ToString("0") + " دولار");
