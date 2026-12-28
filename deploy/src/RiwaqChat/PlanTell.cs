@@ -108,16 +108,17 @@ namespace RiwaqChat
         {
             try
             {
-                int storeId; string what, plan, kind; decimal amount;
-                using (var cmd = Db.Cmd(c, "SELECT StoreId, What, PlanName, Kind, AmountEgp FROM dbo.PlanRequests WHERE Id=@id AND Status='pending'", "@id", requestId))
+                int storeId; string what, plan, kind, shopIds; decimal amount;
+                using (var cmd = Db.Cmd(c, "SELECT StoreId, What, PlanName, Kind, AmountEgp, ShopIds FROM dbo.PlanRequests WHERE Id=@id AND Status='pending'", "@id", requestId))
                 using (var r = cmd.ExecuteReader())
                 {
                     if (!r.Read()) return null;
-                    storeId = (int)r[0]; what = r[1] as string ?? "new"; plan = r[2] as string; kind = r[3] as string ?? "plan"; amount = r[4] == DBNull.Value ? 0 : Convert.ToDecimal(r[4]);
+                    storeId = (int)r[0]; what = r[1] as string ?? "new"; plan = r[2] as string; kind = r[3] as string ?? "plan"; amount = r[4] == DBNull.Value ? 0 : Convert.ToDecimal(r[4]); shopIds = r[5] as string;
                 }
                 var s = Db.StoreById(c, storeId); if (s == null) return null;
                 string w; if (!What.TryGetValue(what, out w)) w = "الاشتراك";
-                string about = w + (string.IsNullOrWhiteSpace(plan) || kind == "wa" || kind == "shop" || kind == "topup" ? "" : " في باقة «" + plan.Trim() + "»");
+                string about = w + (string.IsNullOrWhiteSpace(plan) || kind == "wa" || kind == "shop" || kind == "topup" ? "" : " في باقة «" + plan.Trim() + "»")
+                    + (kind == "shop" && shopIds != null ? " لـ " + ShopBrands.Names(c, ShopBrands.RentIds(shopIds, storeId)) : "");   // more than one store (ShopBrands.cs)
                 var t = "📩 *وصلنا طلب " + about + " يا " + (s.Name ?? "").Trim() + "*\n" +
                         (amount > 0 ? "المبلغ: " + (Money.Foreign(c, s) ? Money.Usd(amount, Money.Rate(c)).ToString("#,0", CultureInfo.InvariantCulture) + " دولار (" + amount.ToString("#,0", CultureInfo.InvariantCulture) + " ج.م)" : amount.ToString("#,0", CultureInfo.InvariantCulture) + " ج.م") + ".\nهنراجع التحويل ونفعّل طلبك في أسرع وقت، " : "هنراجعه ونفعّله في أسرع وقت، ") +
                         "وأول ما يتفعّل هيوصلك رسالة هنا." +
@@ -345,14 +346,14 @@ SELECT Id, K + CONVERT(char(6), PlanEndsAt, 12) FROM (
 
         static Tuple<StoreInfo, Msg> ForRequest(SqlConnection c, int id)
         {
-            int storeId = 0, planId = 0, months = 0, waCount = 1, msgs = 0, subId = 0; string status = null, kind = null, what = null, plan = null, note = null; bool waAddon = false;
-            using (var cmd = Db.Cmd(c, "SELECT StoreId, PlanId, Months, WaCount, Msgs, SubscriptionId, Status, Kind, What, PlanName, AdminNote, WaAddon FROM dbo.PlanRequests WHERE Id=@id", "@id", id))
+            int storeId = 0, planId = 0, months = 0, waCount = 1, msgs = 0, subId = 0; string status = null, kind = null, what = null, plan = null, note = null, shopIds = null; bool waAddon = false;
+            using (var cmd = Db.Cmd(c, "SELECT StoreId, PlanId, Months, WaCount, Msgs, SubscriptionId, Status, Kind, What, PlanName, AdminNote, WaAddon, ShopIds FROM dbo.PlanRequests WHERE Id=@id", "@id", id))
             using (var r = cmd.ExecuteReader())
             {
                 if (!r.Read()) return null;
                 storeId = (int)r[0]; planId = (int)r[1]; months = (int)r[2]; waCount = r[3] is int ? Math.Max(1, (int)r[3]) : 1; msgs = r[4] is int ? (int)r[4] : 0;
                 subId = r[5] is int ? (int)r[5] : 0; status = r[6] as string; kind = r[7] as string ?? "plan"; what = r[8] as string; plan = r[9] as string; note = r[10] as string;
-                waAddon = r[11] is bool && (bool)r[11];
+                waAddon = r[11] is bool && (bool)r[11]; shopIds = r[12] as string;
             }
             if (status != "approved" && status != "rejected") return null;
             var s = Db.StoreById(c, storeId); if (s == null) return null;
@@ -365,13 +366,13 @@ SELECT Id, K + CONVERT(char(6), PlanEndsAt, 12) FROM (
                 if (subId > 0)
                     using (var cmd = Db.Cmd(c, "SELECT StartsAt, EndsAt FROM dbo.Subscriptions WHERE Id=@id", "@id", subId))
                     using (var r = cmd.ExecuteReader()) if (r.Read()) { start = r[0] as DateTime?; end = r[1] as DateTime?; }
-                m = Approved(c, s, what, Billing.Plan(c, planId), plan, start, end, note, waAddon, waCount, msgs);
+                m = Approved(c, s, what, Billing.Plan(c, planId), plan, start, end, note, waAddon, waCount, msgs, shopIds);
             }
             m.Key = "req-" + id + "-" + status;   // the phone app's key since 2026-11-29 (the same decision is never told twice)
             return Tuple.Create(s, m);
         }
 
-        static Msg Approved(SqlConnection c, StoreInfo s, string what, PlanInfo p, string planName, DateTime? start, DateTime? end, string note, bool waAddon, int waCount, int msgs)
+        static Msg Approved(SqlConnection c, StoreInfo s, string what, PlanInfo p, string planName, DateTime? start, DateTime? end, string note, bool waAddon, int waCount, int msgs, string shopIds = null)
         {
             s = Db.StoreById(c, s.Id) ?? s;   // fresh: the plan, the WhatsApp service and the gift just changed
             string name = (planName ?? (p == null ? "" : p.Name) ?? "").Trim(), store = (s.Name ?? "").Trim();
@@ -412,6 +413,22 @@ SELECT Id, K + CONVERT(char(6), PlanEndsAt, 12) FROM (
                     m.Title = "📱 اتضافلك " + Count(waCount, "رقم واتساب", "رقمين واتساب", "أرقام واتساب"); m.Body = "اربطهم من «واتساب»، كل رقم بيمسح الكود من موبايله."; m.Route = "/m/wa-lines";
                     break;
                 case "shop-new": case "shop-renew":
+                if (shopIds != null)
+                {
+                    // more than one of the merchant's stores in one rent (ShopBrands.cs): each store's new end, and its link when it's open
+                    var ids = ShopBrands.RentIds(shopIds, s.Id);
+                    t.Append("🛍️ *اتدفع إيجار " + Count(ids.Count, "متجر", "متجرين", "متاجر") + " على «متجري»* ✅");
+                    foreach (var x in ids)
+                    {
+                        var h = Shops.ByStore(c, x); if (h == null) continue;
+                        t.Append("\n• «" + h.Name + "»: " + (h.Status == "live" ? "مفتوح لزباينك" : "إيجاره شغال") + (h.RentUntil.HasValue ? " لحد " + Day(h.RentUntil) : "") + (h.Status == "live" ? "\n" + h.Url : ""));
+                    }
+                    t.Append("\nتتنقل بينهم من قايمة حسابك في اللوحة.");
+                    links.Add(new[] { "«متجري»: أوردراتك ومنتجاتك", Site + "dashboard.html#shop/home" });
+                    m.Title = "🛍️ اتدفع إيجار " + Count(ids.Count, "متجر", "متجرين", "متاجر"); m.Body = ShopBrands.Names(c, ids) + "."; m.Route = "/m/shop-home";
+                    break;
+                }
+                else
                 {
                     var sh = Shops.ByStore(c, s.Id);
                     t.Append("🛍️ *" + (what == "shop-renew" ? "جدّدنا إيجار" : "اتدفع إيجار") + " «متجري»* ✅\n").Append((sh != null && sh.Status == "live" ? "متجرك مفتوح لزباينك" : "إيجار متجرك شغال") + " لحد " + Day(end) + ".");

@@ -30,12 +30,13 @@ namespace RiwaqChat
                 // free = when the free days end ("" = not used yet) · inFree = they're running now · hoursLeft = until they end
                 { "freeDays", Shops.FreeDays }, { "free", sh != null && sh.FreeUntil.HasValue ? sh.FreeUntil.Value.ToString("o") : "" }, { "inFree", Shops.InFree(sh) },
                 { "hoursLeft", Shops.InFree(sh) ? (int)Math.Ceiling((sh.FreeUntil.Value - DateTime.UtcNow).TotalHours) : 0 },
-                { "gift", RentGift.Json(c, s) } };   // a plan's free month: waiting / given / offer (RentGift.cs)
+                { "gift", RentGift.Json(c, s) },   // a plan's free month: waiting / given / offer (RentGift.cs)
+                { "stores", ShopBrands.RentList(c, s) } };   // my other stores with «متجري»: tick which ones this rent pays for (ShopBrands.cs)
         }
-        // a rent request the admin hasn't answered yet
-        static bool Pending(SqlConnection c, int storeId)
+        // a rent request the admin hasn't answered yet: the store's own, or another of the merchant's stores' that pays for it too (ShopIds)
+        public static bool Pending(SqlConnection c, int storeId)
         {
-            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.PlanRequests WHERE StoreId=@s AND Kind='shop' AND Status='pending'", "@s", storeId)) return (int)cmd.ExecuteScalar() > 0;
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.PlanRequests WHERE Kind='shop' AND Status='pending' AND (StoreId=@s OR ShopIds LIKE @k)", "@s", storeId, "@k", "%," + storeId + ",%")) return (int)cmd.ExecuteScalar() > 0;
         }
 
         // where a new paid month (or the admin's days) starts: after the rent still running, or after the free days still running

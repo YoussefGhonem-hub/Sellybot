@@ -993,6 +993,8 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                 { "waCount", r["WaCount"] is int ? (int)r["WaCount"] : 0 },
                 // its type when it was sent (new / renew / upgrade / downgrade / wa-new / wa-renew / topup); extra messages: how many, and how we worked them out
                 { "what", r["What"] as string ?? "" }, { "msgs", r["Msgs"] == DBNull.Value ? 0 : (int)r["Msgs"] }, { "calc", r["Calc"] as string ?? "" },
+                // a rent for more than one of the merchant's stores (ShopBrands.cs): ",12,15,", and how many
+                { "shopIds", ShopBrands.Col(r, "ShopIds") ?? "" }, { "shopCount", (ShopBrands.Col(r, "ShopIds") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Length },
                 // «دعوة تاجر»: how many invites it took (RefMonths, the name from when each was a month), and how much it took off (Referral.cs)
                 // «كوبون خصم» (PlanCoupons.cs): its code and how much it took off
                 { "couponCode", r["CouponCode"] as string ?? "" }, { "couponAmount", r["CouponEgp"] == DBNull.Value ? 0m : (decimal)r["CouponEgp"] },
@@ -2040,6 +2042,14 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                 // the store's rent (SellyStore): 30 days from today, or after the end of the month still running
                 var sr = Shops.ByStore(c, st.Id); var ss = sr != null && sr.RentUntil.HasValue && sr.RentUntil.Value > now ? sr.RentUntil.Value : now;
                 o["shopStarts"] = ss.ToString("o"); o["shopEnds"] = ss.AddDays(Shops.RentDays * Math.Max(1, months)).ToString("o");
+                // more than one store in the request: each one's month
+                var key = d.ContainsKey("shopIds") ? d["shopIds"] as string : null;
+                if (!string.IsNullOrEmpty(key))
+                    o["shops"] = ShopBrands.RentIds(key, st.Id).Select(x =>
+                    {
+                        var h = Shops.ByStore(c, x); var a = h != null && h.RentUntil.HasValue && h.RentUntil.Value > now ? h.RentUntil.Value : now;
+                        return new Dictionary<string, object> { { "name", h != null ? h.Name : "#" + x }, { "starts", a.ToString("o") }, { "ends", a.AddDays(Shops.RentDays * Math.Max(1, months)).ToString("o") } };
+                    }).ToList();
             }
             if (kind == "topup") o["topupUntil"] = st.PoolFrom.HasValue && st.PlanEndsAt.HasValue ? st.PlanEndsAt.Value.ToString("o") : new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(1).AddSeconds(-1).ToString("o");
             return o;
@@ -2072,6 +2082,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             int reqMsgs = 0;                           // extra messages: how many were asked for (0 = an older +% request)
             Billing.OldInfo old = null;                 // «السعر القديم»: what the request got at the store's old price
             string payRef = null;                       // the payment's reference number (الرقم المرجعي), kept with the payment record
+            string shopIds = null;                      // a rent for more than one of the merchant's stores (ShopBrands.cs)
             using (var cmd = Db.Cmd(c, "SELECT * FROM dbo.PlanRequests WHERE Id = @id", "@id", id.Value))
             using (var r = cmd.ExecuteReader())
                 if (r.Read())
@@ -2081,7 +2092,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                     kind = r["Kind"] as string ?? "plan"; units = r["Units"] == DBNull.Value ? 0 : Convert.ToInt64(r["Units"]);
                     waAddon = r["WaAddon"] is bool && (bool)r["WaAddon"]; waEgp = r["WaEgp"] == DBNull.Value ? 0 : (decimal)r["WaEgp"];
                     waCount = r["WaCount"] is int ? Math.Max(1, (int)r["WaCount"]) : 1; reqWhat = r["What"] as string;
-                    reqMsgs = r["Msgs"] == DBNull.Value ? 0 : (int)r["Msgs"];
+                    reqMsgs = r["Msgs"] == DBNull.Value ? 0 : (int)r["Msgs"]; shopIds = ShopBrands.Col(r, "ShopIds");
                     if (r["OldPrice"] != DBNull.Value) old = new Billing.OldInfo { Price = (decimal)r["OldPrice"], LeftAfter = r["OldLeft"] == DBNull.Value ? 0 : (int)r["OldLeft"] };
                 }
             if (status == null) return No(404, "not_found", "الطلب مش موجود.");
@@ -2126,6 +2137,24 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                     UPDATE dbo.PlanRequests SET Status='approved', AdminNote=@n, SubscriptionId=@sub, DecidedAt=SYSUTCDATETIME() WHERE Id=@id",
                     "@k", waCount, "@s", s.Id, "@n", (object)adminNote ?? DBNull.Value, "@sub", subId, "@id", id.Value)) cmd.ExecuteNonQuery();
                 return Decided(c, id.Value, new Dictionary<string, object> { { "ok", true }, { "kind", "wa" }, { "endsAt", waEnd.ToString("o") } });
+            }
+            if (kind == "shop" && shopIds != null)
+            {
+                // the rent of more than one of the merchant's stores in one transfer: a month for each, every store its own payment row,
+                // the amount split evenly (the request's own store takes what's left of the pounds). A store deleted meanwhile is skipped.
+                var ids = ShopBrands.RentIds(shopIds, s.Id); var shops = new List<Dictionary<string, object>>();
+                decimal each = Math.Round(price / ids.Count, 2), eachPaid = Math.Round(paid / ids.Count, 2);
+                int firstSub = 0; DateTime firstEnd = DateTime.UtcNow;
+                for (int i = ids.Count - 1; i >= 0; i--)
+                {
+                    var x = ids[i] == s.Id ? s : Db.StoreById(c, ids[i]); if (x == null) continue;
+                    bool own = i == 0; int sid;
+                    var xEnd = ShopRent.Add(c, x, Math.Max(1, months), own ? price - each * (ids.Count - 1) : each, own ? paid - eachPaid * (ids.Count - 1) : eachPaid, method, notes, out sid);
+                    if (own) { firstSub = sid; firstEnd = xEnd; }
+                    shops.Insert(0, new Dictionary<string, object> { { "id", x.Id }, { "endsAt", xEnd.ToString("o") } });
+                }
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.PlanRequests SET Status='approved', AdminNote=@n, SubscriptionId=@sub, DecidedAt=SYSUTCDATETIME() WHERE Id=@id", "@n", (object)adminNote ?? DBNull.Value, "@sub", firstSub > 0 ? (object)firstSub : DBNull.Value, "@id", id.Value)) cmd.ExecuteNonQuery();
+                return Decided(c, id.Value, new Dictionary<string, object> { { "ok", true }, { "kind", "shop" }, { "endsAt", firstEnd.ToString("o") }, { "shops", shops } });
             }
             if (kind == "shop")
             {
@@ -2611,7 +2640,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             PlanInfo p; int months; Billing.Quote q; long units = 0; string kind = topup ? "topup" : "plan";
             bool waOnly = (Web.Str(b, "kind", 10) ?? "") == "wa";
             bool shopOnly = (Web.Str(b, "kind", 10) ?? "") == "shop";   // the store's rent (SellyStore, ShopRent.cs): a month at a time, on its own
-            Shop shopRow = null;
+            Shop shopRow = null; string shopIds = null;   // ShopIds: more than one of the merchant's stores in one rent request (ShopBrands.cs)
             // the WhatsApp service for how many numbers (WaLines.cs): count, and "add" = more numbers on the running service (paid for the days left)
             bool waAdd = waOnly && (Web.Str(b, "mode", 10) ?? "") == "add";
             // a renewal that doesn't say how many: all the numbers the store has now (a lower number would cut the others off)
@@ -2641,11 +2670,20 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                 if (!Shops.Visible(c, s)) { Web.Error(res, 404, "not_open", "المتاجر لسه مافتحتش."); return; }
                 var rent = ShopRent.Price(c);
                 if (rent <= 0) { Web.Error(res, 400, "no_price", "سعر المتجر لسه ماتحددش. كلّمنا."); return; }
-                if (Shops.InPlan(c, s)) { Web.Error(res, 400, "in_plan", "المتجر جوه باقتك، مش محتاج إيجار لوحده."); return; }
+                // the stores it pays for (the ones ticked, ShopBrands.RentStores; none = this one). The request goes on the first of
+                // them, the signed-in store when it's ticked: its «باقتي» shows it and its owner hears about it (the same merchant)
+                List<StoreInfo> rentFor;
+                try { rentFor = ShopBrands.RentStores(c, s, b); }
+                catch (ShopException ex) { Web.Error(res, 400, ex.Code, ex.Message); return; }
+                if (rentFor.Count == 1 && Shops.InPlan(c, rentFor[0])) { Web.Error(res, 400, "in_plan", "المتجر جوه باقتك، مش محتاج إيجار لوحده."); return; }
+                s = rentFor[0]; shopIds = ShopBrands.RentKey(rentFor);
                 shopRow = Shops.ByStore(c, s.Id);
                 p = s.PlanId.HasValue ? (Billing.Plan(c, s.PlanId.Value) ?? new PlanInfo { Id = s.PlanId.Value, Name = s.PlanName ?? "" }) : new PlanInfo { Id = 0, Name = "" };
                 kind = "shop"; months = 1;
-                q = new Billing.Quote { Months = 1, Price = rent, Discount = 0, Total = rent, Pct = 0 };   // no discounts on it (old price, invites, periods)
+                var all = rent * rentFor.Count;
+                q = new Billing.Quote { Months = 1, Price = all, Discount = 0, Total = all, Pct = 0 };   // no discounts on it (old price, invites, periods)
+                // for the admin's card and the store's history: which stores, and how the amount was worked out
+                if (shopIds != null) topupCalc = ShopBrands.Names(c, rentFor.Select(x => x.Id).ToList()) + ": " + rentFor.Count + " × " + rent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " ج.م";
             }
             else if (topup)
             {
@@ -2788,9 +2826,9 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             int newId;
             try
             {
-                using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.PlanRequests(StoreId, PlanId, PlanName, Months, PriceEgp, DiscountEgp, AmountEgp, PaymentMethod, PaymentRef, Note, Kind, Units, WaAddon, WaEgp, WaPhone, RefNo, What, Msgs, Calc, OldPrice, OldLeft, RefMonths, RefEgp, WaCount, CouponId, CouponCode, CouponEgp, CouponApp, CouponAppAt, Status)
-                                             OUTPUT INSERTED.Id VALUES (@s, @p, @n, @m, @price, @disc, @amt, @method, @ref, @note, @kind, @units, @wa, @waEgp, @waPhone, @refNo, @what, @msgs, @calc, @oldP, @oldL, @refM, @refE, @waN, @cpId, @cpCode, @cpEgp, @cpApp, @cpAppAt, @status)",
-                    "@status", card ? "paying" : "pending",
+                using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.PlanRequests(StoreId, PlanId, PlanName, Months, PriceEgp, DiscountEgp, AmountEgp, PaymentMethod, PaymentRef, Note, Kind, Units, WaAddon, WaEgp, WaPhone, RefNo, What, Msgs, Calc, OldPrice, OldLeft, RefMonths, RefEgp, WaCount, CouponId, CouponCode, CouponEgp, CouponApp, CouponAppAt, ShopIds, Status)
+                                             OUTPUT INSERTED.Id VALUES (@s, @p, @n, @m, @price, @disc, @amt, @method, @ref, @note, @kind, @units, @wa, @waEgp, @waPhone, @refNo, @what, @msgs, @calc, @oldP, @oldL, @refM, @refE, @waN, @cpId, @cpCode, @cpEgp, @cpApp, @cpAppAt, @shopIds, @status)",
+                    "@status", card ? "paying" : "pending", "@shopIds", (object)shopIds ?? DBNull.Value,
                     "@cpId", cp != null ? (object)cp.Id : DBNull.Value, "@cpCode", cp != null ? (object)cp.Code : DBNull.Value, "@cpEgp", cp != null ? (object)cpEgp : DBNull.Value,
                     // «🎁 هدية الأبلكيشن» (AppGift.cs): the card says it's the app's gift, from which phone and since when
                     "@cpApp", cp != null && cp.Source == AppGift.Source ? (object)(cp.SourceInfo ?? "app") : DBNull.Value, "@cpAppAt", cp != null && cp.Source == AppGift.Source ? (object)cp.CreatedAt : DBNull.Value,
@@ -2808,7 +2846,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             if (refK > 0) Referral.Hold(c, s.Id, newId, refK);
             if (card)
             {
-                string why, title = kind == "topup" ? topupMsgs + " رسالة زيادة" : kind == "wa" ? "أرقام الواتساب" : kind == "shop" ? "إيجار المتجر، شهر"
+                string why, title = kind == "topup" ? topupMsgs + " رسالة زيادة" : kind == "wa" ? "أرقام الواتساب" : kind == "shop" ? (shopIds != null ? "إيجار " + ShopBrands.RentIds(shopIds, s.Id).Count + " متاجر، شهر" : "إيجار المتجر، شهر")
                     : kind == "upgrade" ? "ترقية لباقة " + p.Name : "باقة " + p.Name + (months > 1 ? "، " + months + " شهور" : p.DurationDays == 60 ? "، شهرين" : "، شهر");
                 var url = XPay.Start(c, req, s, newId, title + " من Sellybot", q.Total, out why);
                 if (url == null) { Web.Error(res, 502, "pay_failed", why); return; }

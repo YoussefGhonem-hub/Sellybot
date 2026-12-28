@@ -2,7 +2,8 @@
 // (Billing.Locked), the store owner can't change anything on their account but what gets them a plan again:
 //   - open: «باقتي» (plans.ashx: plan requests, coupons, the WhatsApp service, the store's rent), support, the account
 //     (auth.ashx, app.ashx: password, devices, delete), switching stores (brands.ashx), and reading (GET) anything;
-//   - «متجري» (shop.ashx, team.ashx) stays open while its own rent runs (or its free days, or the grace after the rent);
+//   - «متجري» (shop.ashx, team.ashx) stays open while its own rent runs (or its free days, or the grace after the rent), and a merchant's
+//     second store's while the main store's trial or plan runs (ShopBrands.MainOpen);
 //   - every other owner endpoint answers a write with 403 account_locked.
 // The assistant itself already stopped (Billing.LimitReached), and the gated features with it (PlanGate.Allows); «محادثاتي» checks its own
 // plan (Inbox.On). The dashboard and the phone app show the lock before anything gets here (me.lock, Me.Describe).
@@ -49,6 +50,7 @@ namespace RiwaqChat
                     {
                         var sh = Shops.ByStore(c, s.Id);
                         if (sh != null && (Shops.HasService(c, s, sh) || Shops.InGrace(c, s, sh) || Shops.InFree(sh))) return;
+                        if (ShopBrands.MainOpen(c, s)) return;   // a second store is built while the main store's trial or plan runs (ShopBrands.cs)
                     }
                     var res = ctx.Response;
                     res.Cache.SetCacheability(HttpCacheability.NoCache);

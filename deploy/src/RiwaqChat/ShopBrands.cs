@@ -4,7 +4,8 @@
 // address that can't receive mail and a password nobody can type, so the only way in is the switcher: a new rc_auth for the other store,
 // given only after the server checked from both ends (the target's ParentId is my main store, and mine is that same main store or I am it).
 // Abuse: a linked store has no free trial (Billing.TrialEnds: it ends the day it's made), so it starts with nothing until the owner
-// subscribes through the usual plan request; at most Max stores in a group, main included. The admin sees the groups (admin.html and the
+// subscribes through the usual plan request; at most Max stores in a group, main included. Its «متجري» follows the main store
+// (MainOpen, 2026-12-28), and one rent request can pay for any of the group's stores (RentList / RentStores). The admin sees the groups (admin.html and the
 // SellyStore page) and turns «متجر جديد» on (AppSettings BrandsOn, off by default). Off = nobody can open a new one; groups already made
 // keep switching.
 using System;
@@ -87,9 +88,90 @@ namespace RiwaqChat
             return id;
         }
 
+        // «متجري» of a second store that never had a plan of its own follows the main store (the user, 2026-12-28: «ضيف متجر خاص بالخرده
+        // لنفس الحساب»): while the main store's trial or plan runs, the owner builds it and sends it for review like the first one. Its
+        // assistant still needs its own plan (Billing.Locked stays true for it), and customers see it once the admin opens it (its free
+        // days, then its rent).
+        public static bool MainOpen(SqlConnection c, StoreInfo s)
+        {
+            if (s == null || !s.ParentId.HasValue || s.PlanId.HasValue) return false;
+            var m = Main(c, s); return m != null && m.Id != s.Id && !Billing.Locked(c, m);
+        }
+
+        // ---------- «إيجار المتجر» for more than one of my stores ----------
+        // (the user, 2026-12-28: «الايجار للمتجرين يبقى 460ج، وممكن يعمل ايجار لمتجر واحد ومايدفعش للمتجر التاني، فيختار المتجر اللي
+        // هيدفع فيه»). One request, one transfer: PlanRequests.ShopIds lists the stores (",12,15,") when it's more than the request's own
+        // store, and the approval adds a month to each, every store its own payment row (ShopRent.Add). The amount = the rent × the stores.
+
+        // every store in my group that has «متجري», and whether its rent can go in a request now; empty when I have one store only
+        public static List<Dictionary<string, object>> RentList(SqlConnection c, StoreInfo me)
+        {
+            var l = new List<Dictionary<string, object>>(); var main = Main(c, me); if (main == null) return l;
+            var ids = new List<int>();
+            using (var cmd = Db.Cmd(c, "SELECT s.Id FROM dbo.Stores s JOIN dbo.Shops h ON h.StoreId = s.Id WHERE s.Id=@m OR s.ParentId=@m ORDER BY CASE WHEN s.Id=@m THEN 0 ELSE 1 END, s.Id", "@m", main.Id))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) ids.Add((int)r[0]);
+            if (ids.Count < 2) return l;
+            foreach (var id in ids)
+            {
+                var s = id == me.Id ? me : Db.StoreById(c, id); var sh = s == null ? null : Shops.ByStore(c, id);
+                if (s == null || sh == null || s.IsAdmin) continue;
+                bool inPlan = Shops.InPlan(c, s), pending = ShopRent.Pending(c, id); var until = Shops.Until(c, s, sh);
+                l.Add(new Dictionary<string, object> { { "id", id }, { "name", sh.Name ?? s.Name ?? "" }, { "current", id == me.Id }, { "inPlan", inPlan }, { "pending", pending },
+                    { "on", Shops.HasService(c, s, sh) }, { "until", until.HasValue ? until.Value.ToString("o") : "" }, { "status", sh.Status ?? "" },
+                    { "can", !inPlan && !pending && Shops.Visible(c, s) } });
+            }
+            return l;
+        }
+
+        // the stores a rent request pays for: the ones ticked (b.stores), each once, only mine and only ones that can pay now. No list = my
+        // store alone, as before. Throws the reason it can't.
+        public static List<StoreInfo> RentStores(SqlConnection c, StoreInfo me, Dictionary<string, object> b)
+        {
+            object raw; var want = new List<int>();
+            if (b != null && b.TryGetValue("stores", out raw) && raw is System.Collections.IEnumerable && !(raw is string))
+                foreach (var v in (System.Collections.IEnumerable)raw)
+                {
+                    int id; if (v == null || !int.TryParse(Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture), out id)) throw new ShopException("bad_stores", "اختار المتاجر تاني.");
+                    if (!want.Contains(id)) want.Add(id);
+                }
+            if (want.Count == 0) return new List<StoreInfo> { me };
+            if (want.Count > Max) throw new ShopException("bad_stores", "اختار " + Max + " متاجر بالكتير.");
+            var l = new List<StoreInfo>();
+            foreach (var id in want)
+            {
+                var s = id == me.Id ? me : Db.StoreById(c, id);
+                if (s == null || (s.Id != me.Id && !Linked(c, me, s))) throw new ShopException("not_linked", "المتجر ده مش من متاجرك.");
+                var sh = Shops.ByStore(c, s.Id); string n = "«" + (sh != null ? sh.Name : s.Name) + "»";
+                if (s.IsAdmin || !Shops.Visible(c, s)) throw new ShopException("not_open", "«متجري» مش مفتوح لـ " + n + ".");
+                if (sh == null && s.Id != me.Id) throw new ShopException("no_shop", n + " لسه مالوش متجر على «متجري».");
+                if (Shops.InPlan(c, s)) throw new ShopException("in_plan", n + " جوه باقته، مش محتاج إيجار لوحده.");
+                if (ShopRent.Pending(c, s.Id)) throw new ShopException("has_pending", "إيجار " + n + " في طلب لسه بيتراجع. استنى الرد عليه.");
+                l.Add(s);
+            }
+            // the request's own store first: the one signed in when it's ticked
+            return l.OrderBy(x => x.Id == me.Id ? 0 : 1).ToList();
+        }
+        public static string RentKey(List<StoreInfo> l) { return l.Count < 2 ? null : "," + string.Join(",", l.Select(x => x.Id)) + ","; }
+        public static List<int> RentIds(string key, int storeId)
+        {
+            var l = new List<int>(); int id;
+            foreach (var p in (key ?? "").Split(',')) if (int.TryParse(p, out id) && !l.Contains(id)) l.Add(id);
+            if (!l.Contains(storeId)) l.Insert(0, storeId);
+            return l.OrderBy(x => x == storeId ? 0 : 1).ToList();
+        }
+        // a column added later, read as null on a row from before it (SELECT *)
+        public static string Col(IDataRecord r, string name) { try { return r[name] as string; } catch (IndexOutOfRangeException) { return null; } }
+        // the stores' names, «أ» و«ب»
+        public static string Names(SqlConnection c, List<int> ids)
+        {
+            var n = ids.Select(id => { var sh = Shops.ByStore(c, id); var s = sh == null ? Db.StoreById(c, id) : null; return "«" + (sh != null ? sh.Name : s != null ? s.Name : "#" + id) + "»"; }).ToList();
+            return n.Count < 2 ? string.Join("", n) : string.Join("، ", n.Take(n.Count - 1)) + " و" + n[n.Count - 1];
+        }
+
         public const string Schema = @"
 IF COL_LENGTH('dbo.Stores', 'ParentId') IS NULL ALTER TABLE dbo.Stores ADD ParentId INT NULL;
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Stores_Parent') EXEC sp_executesql N'CREATE INDEX IX_Stores_Parent ON dbo.Stores(ParentId) WHERE ParentId IS NOT NULL';";
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Stores_Parent') EXEC sp_executesql N'CREATE INDEX IX_Stores_Parent ON dbo.Stores(ParentId) WHERE ParentId IS NOT NULL';
+IF COL_LENGTH('dbo.PlanRequests', 'ShopIds') IS NULL ALTER TABLE dbo.PlanRequests ADD ShopIds NVARCHAR(200) NULL;";
     }
 
     // api/brands.ashx  owner: GET = my group; POST {a:"new", name, slug} | {a:"switch", id}

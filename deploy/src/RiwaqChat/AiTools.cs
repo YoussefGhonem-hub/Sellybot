@@ -64,7 +64,7 @@ namespace RiwaqChat
         {
             if (!Shops.Visible(x.C, x.S)) throw new AiToolError("«متجري» مش مفتوح للحساب ده لسه.");
             var sh = Shops.Create(x.C, x.S, true); if (sh == null) throw new AiToolError("مقدرناش نجهّز «متجري» دلوقتي. جرّب تاني كمان شوية.");
-            if (write && Billing.Locked(x.C, x.S) && !(Shops.HasService(x.C, x.S, sh) || Shops.InGrace(x.C, x.S, sh) || Shops.InFree(sh))) throw new AiToolError(PlanLockModule.Message);
+            if (write && Billing.Locked(x.C, x.S) && !(Shops.HasService(x.C, x.S, sh) || Shops.InGrace(x.C, x.S, sh) || Shops.InFree(sh) || ShopBrands.MainOpen(x.C, x.S))) throw new AiToolError(PlanLockModule.Message);
             return sh;
         }
         static Dictionary<string, object> Act(Ctx x, Shop sh, params object[] kv)

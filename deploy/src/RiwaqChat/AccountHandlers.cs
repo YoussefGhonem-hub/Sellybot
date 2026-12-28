@@ -106,7 +106,7 @@ namespace RiwaqChat
                 { "why", trial ? (s.TrialAt.HasValue || s.ParentId.HasValue ? "trial" : "start") : "plan" },
                 { "at", trial ? Billing.TrialEnds(c, s).ToString("o") : s.PlanEndsAt.HasValue ? s.PlanEndsAt.Value.ToString("o") : null },
                 { "plan", trial ? "" : s.PlanName ?? "" },
-                { "shop", sh != null && (Shops.HasService(c, s, sh) || Shops.InGrace(c, s, sh) || Shops.InFree(sh)) }, { "message", PlanLockModule.Message } };
+                { "shop", (sh != null && (Shops.HasService(c, s, sh) || Shops.InGrace(c, s, sh) || Shops.InFree(sh))) || ShopBrands.MainOpen(c, s) }, { "message", PlanLockModule.Message } };
         }
 
         // any channel a customer can write on: WhatsApp, Messenger / Instagram, Telegram («محادثاتي» says when there's none: the CRO review)

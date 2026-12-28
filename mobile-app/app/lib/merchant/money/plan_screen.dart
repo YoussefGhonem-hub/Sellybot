@@ -193,11 +193,13 @@ class _PlanScreenState extends State<PlanScreen> {
       toast(context, 'المتاجر لسه مافتحتش.');
       return;
     }
-    if (s.b('inPlan') || s.b('admin')) {
+    // more than one store on the account: the form ticks the ones that can pay, so this one being in its plan or waiting doesn't stop it
+    final many = s.ls('stores').length > 1 && s.ls('stores').any((x) => x.b('can'));
+    if (!many && (s.b('inPlan') || s.b('admin'))) {
       toast(context, 'المتجر جوه باقتك.');
       return;
     }
-    if (s.b('pending')) {
+    if (!many && s.b('pending')) {
       toast(context, 'طلبك مستني موافقة الإدارة.');
       return;
     }
@@ -205,7 +207,7 @@ class _PlanScreenState extends State<PlanScreen> {
       toast(context, 'سعر المتجر لسه ماتحددش. كلّمنا.', error: true);
       return;
     }
-    if (_hasPending(c)) return;
+    if (!many && _hasPending(c)) return;
     _push(RequestScreen(c: c, kind: 'shop', again: again));
   }
 

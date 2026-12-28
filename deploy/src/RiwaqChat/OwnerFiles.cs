@@ -270,7 +270,7 @@ namespace RiwaqChat
             return await ToShop(siteId, key, chat, line, st.Id, name, ext, caption, data, b, ct);
         }
 
-        static bool ShopUsable(SqlConnection c, StoreInfo st, Shop sh) { return Shops.HasService(c, st, sh) || Shops.InGrace(c, st, sh) || Shops.InFree(sh); }
+        static bool ShopUsable(SqlConnection c, StoreInfo st, Shop sh) { return Shops.HasService(c, st, sh) || Shops.InGrace(c, st, sh) || Shops.InFree(sh) || ShopBrands.MainOpen(c, st); }
         // where a long PDF's end is told (PdfReads → Later): "site|line|key|chat", and "|shop" when its products go to «متجري» after
         static string Reply(int siteId, int line, string key, string chat, bool shop) { return siteId + "|" + line + "|" + key + "|" + chat + (shop ? "|shop" : ""); }
 

@@ -2889,8 +2889,9 @@
       case "upgrade": return s + "عايز يرقّي " + (r.currentPlan ? "من " + esc(r.currentPlan) + " " : "") + "لباقة " + pl + " من دلوقتي، ويدفع فرق السعر للأيام الباقية" + wa + ".";
       case "downgrade": return s + "عايز ينزل لباقة " + pl + " بعد ما باقته الحالية تخلص" + wa + ".";
       case "wa-new": return s + (r.plan ? "عنده باقة " + pl + " و" : "") + "عايز <b>أرقام واتساب زيادة</b>" + waN(r) + ".";
-      case "shop-new": return s + "عايز يفعّل <b>إيجار متجره</b> على SellyStore لمدة شهر.";
-      case "shop-renew": return s + "عايز يجدد <b>إيجار متجره</b> شهر كمان.";
+      case "shop-new": case "shop-renew":   /* more than one of his stores in one transfer (ShopBrands.cs): calc names them */
+        if (r.shopCount > 1) return s + "عايز يدفع <b>إيجار " + (r.shopCount === 2 ? "متجرين" : fmt(r.shopCount) + " متاجر") + "</b> على SellyStore شهر: " + esc(r.calc || "") + ".";
+        return s + (r.what === "shop-renew" ? "عايز يجدد <b>إيجار متجره</b> شهر كمان." : "عايز يفعّل <b>إيجار متجره</b> على SellyStore لمدة شهر.");
       case "wa-renew": return s + "عايز يجدد <b>أرقام الواتساب الزيادة</b> شهر كمان" + waN(r) + ".";
       case "wa-add": return s + "عايز يضيف <b>" + fmt(r.waCount || 1) + " رقم واتساب</b> على أرقامه الشغالة، لحد ميعاد تجديدها (" + esc(r.calc || "") + ").";
       case "topup": return s + (n.pool ? "رسايل الباقة " : "رسايل الشهر ") + (n.usagePct >= 100 ? "خلصت عنده" : "قربت تخلص عنده") + "، وعايز " + (r.msgs ? "<b>" + fmt(r.msgs) + " رسالة</b>" : "رصيد") + " زيادة يكمّل بيهم " + (n.pool ? "باقته." : "الشهر.");
@@ -2948,7 +2949,8 @@
     if (n.planEnds && !n.planExpired && (r.kind === "plan" || r.kind === "upgrade")) add("cur", "", "الحالية", null, n.planEnds);
     if (o.planStarts) add("", rqType(r).c, "💎 " + r.plan, o.planStarts, o.planEnds);
     if (o.waStarts) add("", "#1fae55", o.waInPlan ? "📱 واتساب (جوه الباقة)" : "📱 واتساب", o.waStarts, o.waEnds);
-    if (o.shopStarts) add("", "#7a4e2f", "🛍️ المتجر", o.shopStarts, o.shopEnds);
+    if (o.shops) o.shops.forEach(function (x) { add("", "#7a4e2f", "🛍️ " + x.name, x.starts, x.ends); });
+    else if (o.shopStarts) add("", "#7a4e2f", "🛍️ المتجر", o.shopStarts, o.shopEnds);
     if (o.topupUntil) add("", "#c0392b", "➕ " + (r.msgs ? fmt(r.msgs) + " رسالة" : "رصيد"), null, o.topupUntil);
     if (!bars.length) return "";
     var span = Math.max.apply(null, ends) - now;
@@ -2959,7 +2961,8 @@
     var soon = function (iso) { return new Date(iso).getTime() > now + 6e4; }, lines = [];
     if (o.planStarts) lines.push("💎 " + (soon(o.planStarts) ? "بتبدأ " + date(o.planStarts) : "من النهارده") + " لحد " + date(o.planEnds));
     if (o.waStarts) lines.push("📱 الواتساب " + (o.waInPlan ? "مع الباقة " : "") + (soon(o.waStarts) ? "من " + date(o.waStarts) : "من النهارده") + " لحد " + date(o.waEnds));
-    if (o.shopStarts) lines.push("🛍️ المتجر " + (soon(o.shopStarts) ? "من " + date(o.shopStarts) : "من النهارده") + " لحد " + date(o.shopEnds));
+    if (o.shops) o.shops.forEach(function (x) { lines.push("🛍️ «" + esc(x.name) + "» " + (soon(x.starts) ? "من " + date(x.starts) : "من النهارده") + " لحد " + date(x.ends)); });
+    else if (o.shopStarts) lines.push("🛍️ المتجر " + (soon(o.shopStarts) ? "من " + date(o.shopStarts) : "من النهارده") + " لحد " + date(o.shopEnds));
     if (o.waKeptUntil) lines.push("📱 الواتساب اللي كان جوه باقته الحالية بيكمّل لحد " + date(o.waKeptUntil) + "، وبعدها مع باقته الجديدة");
     if (o.topupUntil) lines.push("➕ الرسايل للشهر ده بس، لحد " + date(o.topupUntil));
     return '<div class="rq-box rq-tlbox"><h5>📅 لو وافقت</h5><div class="rq-tl">' + rows +

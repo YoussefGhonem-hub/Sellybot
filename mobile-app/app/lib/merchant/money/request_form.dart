@@ -3,7 +3,7 @@
 //   upgrade  {planId}                    a higher plan now: the price difference for the days left
 //   topup    {kind:"topup", msgs}        extra messages for this month, from the store's own pace (topupNeed)
 //   wa       {kind:"wa", count, mode}    more WhatsApp numbers on a running plan ("add" = while some are paid for)
-//   shop     {kind:"shop"}               «متجري»'s rent, a month at a time
+//   shop     {kind:"shop", stores?}      «متجري»'s rent, a month at a time; stores = which of the merchant's stores it pays for
 // + the WhatsApp service with a plan {wa:true, waPhone}, and {method, ref, refNo, note}. The amount is worked out here like the web
 // (with the owner's own numbers in the explanations) and checked with the server on every change: the same body + dry:true.
 // The server's errors (has_pending, ref_used, need_refno, …) are shown as it says them. No screenshots of this screen (Android).
@@ -75,6 +75,10 @@ class _RequestScreenState extends State<RequestScreen> {
 
   Json get sv => c.waSvc();
   Json get shopSvc => c.shopSvc ?? {};
+  // more than one store on the account (ShopBrands.RentList): the ones this rent pays for, the rent × how many (the user, 2026-12-28)
+  List<Json> get _shops => shopSvc.ls('stores');
+  bool get _many => _shops.length > 1 && _shops.any((x) => x.b('can'));
+  final Set<int> shopPick = {};
 
   @override
   void initState() {
@@ -96,6 +100,7 @@ class _RequestScreenState extends State<RequestScreen> {
       waCount = widget.waCount > 0 ? widget.waCount : 1;
     } else if (kind == 'shop') {
       method = 'InstaPay';
+      if (_many) shopPick.addAll(_shops.where((x) => x.b('can') && x.b('current')).map((x) => x.i('id')));
     }
     _waSetup();
     final a = widget.again;
@@ -171,7 +176,7 @@ class _RequestScreenState extends State<RequestScreen> {
         'plan' => _planTotal - _refOff,
         'upgrade' => ch?.n('amount') ?? 0,
         'topup' => tpPrice(nd, msgs),
-        'shop' => shopSvc.n('price'),
+        'shop' => shopSvc.n('price') * (_many ? shopPick.length : 1),
         _ => 0,
       };
 
@@ -196,7 +201,7 @@ class _RequestScreenState extends State<RequestScreen> {
         : kind == 'topup'
             ? {'kind': 'topup', 'msgs': msgs}
             : kind == 'shop'
-                ? {'kind': 'shop'}
+                ? {'kind': 'shop', if (_many) 'stores': shopPick.toList()}
                 : {'planId': plan!.i('id'), 'months': months};
     b['method'] = method;
     b['ref'] = fromC.text.trim();
@@ -348,7 +353,9 @@ class _RequestScreenState extends State<RequestScreen> {
     final refNo = normRef(refNoC.text);
     final refPh = _nothingToPay && kind != 'shop' ? null : refPhoneWhy(refNo, c.pd.s('payNumber'));   // a mobile number isn't the reference
     if (kind == 'shop') {
-      if (refNo.length < 6) {
+      if (_many && shopPick.isEmpty) {
+        bad = 'علّم على متجر واحد على الأقل.';
+      } else if (refNo.length < 6) {
         bad = 'اكتب الرقم المرجعي (من 6 لـ 30 حرف أو رقم).';
       } else if (refPh != null) {
         bad = refPh;
@@ -381,7 +388,7 @@ class _RequestScreenState extends State<RequestScreen> {
       toast(
           context,
           kind == 'shop'
-              ? 'اتبعت ✅ هنفعّل متجرك أول ما نتأكد من الدفع.'
+              ? (shopPick.length > 1 ? 'اتبعت ✅ هنفعّل المتاجر أول ما نتأكد من الدفع.' : 'اتبعت ✅ هنفعّل متجرك أول ما نتأكد من الدفع.')
               : kind == 'wa'
                   ? 'اتبعت الطلب ✅ هنفعّل الأرقام الزيادة أول ما نتأكد من الدفع'
                   : kind == 'topup'
@@ -462,9 +469,46 @@ class _RequestScreenState extends State<RequestScreen> {
         if (q.n('save') > 0) return 'وفّرت ${nf(q.n('save'))} ج.م';
         return plan!.b('noDiscounts') ? '💰 سعر ثابت، من غير عروض ولا خصومات' : '';
       case 'shop':
-        return 'في الشهر';
+        return _many ? '${fmt(shopPick.length)} × ${nf(shopSvc.n('price'))} ج.م في الشهر' : 'في الشهر';
     }
     return '';
+  }
+
+  // «ادفع إيجار أنهي متجر؟»: every store on the account with «متجري»; one that's in its plan or already waiting can't be ticked
+  String _shopLine(Json x) => x.b('inPlan')
+      ? 'جوه باقته'
+      : x.b('pending')
+          ? 'إيجاره في طلب مستني موافقة الإدارة'
+          : x.b('on') && x.s('until').isNotEmpty
+              ? 'شغال لحد ${dayAr(x.s('until'))}'
+              : x.s('status') == 'live'
+                  ? 'مقفول قدام الزباين لحد ما تدفع'
+                  : 'لسه مااتفتحش للزباين';
+
+  Widget _shopsBox(BuildContext context) {
+    final s = Sb.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('ادفع إيجار أنهي متجر؟', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 6),
+        for (final x in _shops)
+          CheckboxListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            controlAffinity: ListTileControlAffinity.leading,
+            value: shopPick.contains(x.i('id')),
+            onChanged: x.b('can')
+                ? (v) {
+                    setState(() => v == true ? shopPick.add(x.i('id')) : shopPick.remove(x.i('id')));
+                    _askDry();
+                  }
+                : null,
+            title: Text('${x.s('name')}${x.b('current') ? ' (المتجر ده)' : ''}', style: const TextStyle(fontWeight: FontWeight.w600)),
+            subtitle: Text(_shopLine(x), style: TextStyle(color: s.muted, fontSize: 12.5)),
+            secondary: Text('${nf(shopSvc.n('price'))} ج.م', style: const TextStyle(fontWeight: FontWeight.w600)),
+          ),
+      ]),
+    );
   }
 
   String get _refLine {
@@ -496,6 +540,7 @@ class _RequestScreenState extends State<RequestScreen> {
           if (kind == 'topup') _explainTopup(context),
           if (_waShown) _waBox(context),
           if (_cpShown) _cpBox(context),
+          if (kind == 'shop' && _many) _shopsBox(context),
           const SizedBox(height: 4),
           PayBox(
             amount: kind == 'topup' && (msgs < nd.i('min') || msgs > nd.i('max')) ? '—' : egp(_amount),

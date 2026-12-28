@@ -8216,7 +8216,7 @@
   function monthsAr(m) { return m === 1 ? "شهر" : m === 12 ? "سنة" : fmt(m) + " شهور"; }
   function planPer(name, months) { return esc(name) + (months === 1 && /شهر/.test(name || "") ? "" : " · " + monthsAr(months)); }   // «عرض الشهرين» says its own period
   function reqTitle(r) {
-    return (r.kind === "shop" ? "🏪 إيجار المتجر · " + monthsAr(r.months) : r.kind === "wa" ? "📱 أرقام واتساب زيادة · " + monthsAr(r.months) : r.kind === "topup" ? (r.msgs ? fmt(r.msgs) + " رسالة إضافية" : "رصيد إضافي لباقة " + esc(r.plan)) : r.kind === "upgrade" ? "ترقية لباقة " + esc(r.plan) : "باقة " + planPer(r.plan, r.months)) +
+    return (r.kind === "shop" ? (r.shopCount > 1 ? "🏪 إيجار " + (r.shopCount === 2 ? "متجرين" : fmt(r.shopCount) + " متاجر") : "🏪 إيجار المتجر") + " · " + monthsAr(r.months) : r.kind === "wa" ? "📱 أرقام واتساب زيادة · " + monthsAr(r.months) : r.kind === "topup" ? (r.msgs ? fmt(r.msgs) + " رسالة إضافية" : "رصيد إضافي لباقة " + esc(r.plan)) : r.kind === "upgrade" ? "ترقية لباقة " + esc(r.plan) : "باقة " + planPer(r.plan, r.months)) +
       (r.wa && r.kind !== "wa" ? " + 📱 الواتساب" : "");
   }
   async function loadMine() {
@@ -8324,7 +8324,7 @@
           '<span class="st-pill ' + st[0] + '">' + (r.kind === "topup" && r.status === "approved" ? "✅ اتضاف" : st[1]) + '</span></div>' +
         '<div class="meta">' + dateAr(r.at) + ' · ' + egp(r.amount) + ' ' + CU() + '' + (r.refAmount > 0 ? ' · 🎁 خصم دعوة تاجر ' + egp(r.refAmount) + ' ' + CU() + '' : '') + (r.couponAmount > 0 ? ' · 🎟️ كوبون ' + esc(r.couponCode) + ' −' + egp(r.couponAmount) + ' ' + CU() + '' : '') + (r.method ? ' · ' + esc(r.method) : '') +
           (r.refNo ? ' · الرقم المرجعي: <span class="ltr">' + esc(r.refNo) + '</span>' : '') + (r.waPhone ? ' · 📱 <span class="ltr">' + esc(r.waPhone) + '</span>' : '') +
-          (r.kind === "wa" && r.waCount > 1 ? ' · ' + fmt(r.waCount) + ' رقم واتساب' : '') + (r.calc && r.what === "wa-add" ? ' · ' + esc(r.calc) : '') + '</div>' +
+          (r.kind === "wa" && r.waCount > 1 ? ' · ' + fmt(r.waCount) + ' رقم واتساب' : '') + (r.calc && (r.what === "wa-add" || r.shopCount > 1) ? ' · ' + esc(r.calc) : '') + '</div>' +
         (r.note ? '<div class="meta">📝 ملاحظتك: ' + esc(r.note) + '</div>' : '') +
         (r.status === "pending" ? '<div class="meta">⏳ الإدارة بتراجع التحويل، والرد هيظهرلك هنا.</div>' : '') +
         (r.status === "approved" ? '<div class="meta ok-line">' + resultLine(r) + '</div>' : '') +
@@ -12767,7 +12767,7 @@
   // They download all together and run in this order (async=false): one after the other took ~0.7 s each on the live site.
   // Browsers and Cloudflare keep shop-admin/ a week (web.template.config), so a change needs a new SHOP_V. The deploy
   // (ci-deploy.ps1) also adds the files' own fingerprint to SHOP_V, so a forgotten bump can't leave anyone on old files.
-  var shopFiles = null, SHOP_V = "20261221c", shopCss = false, shopGot = 0, shopDone = [];
+  var shopFiles = null, SHOP_V = "20261228a", shopCss = false, shopGot = 0, shopDone = [];
   var SHOP_JS = ["app", "qr", "catalog", "sell", "desk", "look", "ship", "deliver", "team", "rew", "aff", "ship2", "card", "cat", "seasons", "abtest", "domain", "api", "clinic", "menu"];
   function shopUrl(f) { return "shop-admin/" + f + "?v=" + SHOP_V; }
   function shopLoad() {
