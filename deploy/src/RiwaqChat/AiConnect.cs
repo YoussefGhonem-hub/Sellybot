@@ -310,7 +310,7 @@ IF OBJECT_ID('dbo.AiKeyPages') IS NULL
                 "<li class=\"no\">✗ مش هيقدر يمسح حاجة إنت عملتها، ولا يشوف الأوردرات، ولا يغيّر الباقة أو الدفع أو الباسورد</li></ul>" +
                 (err != null ? "<p class=\"err\">" + Enc(err) + "</p>" : "") +
                 "<form method=\"post\" autocomplete=\"on\">" + hidden +
-                "<label>الإيميل أو معرّف المتجر<input name=\"email\" type=\"text\" dir=\"ltr\" required value=\"" + Enc(email) + "\" autocomplete=\"username\"></label>" +
+                "<label>الإيميل أو رقم الواتساب أو معرّف المتجر<input name=\"email\" type=\"text\" dir=\"ltr\" required value=\"" + Enc(email) + "\" autocomplete=\"username\"></label>" +
                 "<label>الباسورد<input name=\"password\" type=\"password\" dir=\"ltr\" required autocomplete=\"current-password\"></label>" +
                 "<button type=\"submit\" name=\"allow\" value=\"1\">ادخل واسمح</button><button type=\"submit\" name=\"deny\" value=\"1\" formnovalidate class=\"ghost\">لأ، مش عايز</button></form>" +
                 "<p class=\"small\">نسيت الباسورد؟ <a href=\"" + origin + "/dashboard.html\" target=\"_blank\" rel=\"noopener\">غيّره من هنا</a>. تقدر تلغي الربط في أي وقت من «ربط Claude» في لوحتك.</p>");
@@ -319,14 +319,10 @@ IF OBJECT_ID('dbo.AiKeyPages') IS NULL
         static StoreInfo CheckLogin(SqlConnection c, HttpRequest req, string email, string password, out string why)
         {
             why = null; email = (email ?? "").Trim().ToLowerInvariant();
-            if (email.Length == 0 || password.Length == 0) { why = "اكتب الإيميل والباسورد."; return null; }
+            if (email.Length == 0 || password.Length == 0) { why = "اكتب الإيميل أو رقم الواتساب، والباسورد."; return null; }
             if (!Web.Allow("login:" + Web.Ip(req), 10, TimeSpan.FromMinutes(15))) { why = "محاولات كتير، استنى شوية وجرّب تاني."; return null; }
-            string acct = Web.AccountKey(email);
-            if (Web.Over(acct, Web.AccountTries, Web.AccountWindow)) { why = Web.AccountBusy; return null; }
-            var s = email.Contains("@") ? Db.StoreByEmail(c, email) : Db.StoreBySlug(c, email);
-            string mine = s == null ? null : "acct-fail:store:" + s.Id;
-            if (mine != null && Web.Over(mine, Web.AccountTries, Web.AccountWindow)) { why = Web.AccountBusy; return null; }
-            if (s == null || !Web.CheckPassword(password, s.PasswordHash)) { Web.Miss(acct, Web.AccountWindow); if (mine != null) Web.Miss(mine, Web.AccountWindow); why = "الإيميل أو الباسورد غلط."; return null; }
+            bool busy; var s = StoreApp.SignIn(c, email, password, out busy);
+            if (s == null) { why = busy ? Web.AccountBusy : "بيانات الدخول أو الباسورد غلط."; return null; }
             if (s.IsAdmin) { why = "الحساب ده من حسابات Sellybot نفسها، ومش بيتربط من هنا."; return null; }
             if (!string.Equals(s.Status, "active", StringComparison.OrdinalIgnoreCase)) { why = "الحساب ده موقوف. كلّم Sellybot."; return null; }
             return s;

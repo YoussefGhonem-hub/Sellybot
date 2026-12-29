@@ -66,7 +66,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
 
   Future<void> go() async {
     if (user.text.trim().isEmpty || pass.text.isEmpty) {
-      _wrong('اكتب الإيميل والباسورد.');
+      _wrong('اكتب الإيميل أو رقم الواتساب، والباسورد.');
       return;
     }
     FocusScope.of(context).unfocus();
@@ -155,7 +155,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
           textDirection: TextDirection.ltr,
           textInputAction: TextInputAction.next,
           onSubmitted: (_) => passFocus.requestFocus(),
-          decoration: const InputDecoration(labelText: 'الإيميل أو معرّف المتجر', prefixIcon: Icon(Icons.person_outline_rounded)),
+          decoration: const InputDecoration(labelText: 'الإيميل أو رقم الواتساب أو معرّف المتجر', prefixIcon: Icon(Icons.person_outline_rounded)),
         )),
         const SizedBox(height: 12),
         _rise(.6, .86, TextField(

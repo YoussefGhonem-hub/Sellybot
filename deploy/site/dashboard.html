@@ -3205,10 +3205,10 @@
       </div>
 
       <form id="loginForm">
-        <label for="lEmail">الإيميل أو معرّف المتجر</label>
+        <label for="lEmail">الإيميل أو رقم الواتساب أو معرّف المتجر</label>
         <div class="field">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
-          <input type="text" id="lEmail" class="ltr" required autocomplete="username" placeholder="you@store.com">
+          <input type="text" id="lEmail" class="ltr" required autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@store.com أو 01001234567">
         </div>
         <label for="lPass">الباسورد</label>
         <div class="field pw">
@@ -7073,7 +7073,7 @@
     $("authTitle").textContent = on ? "نسيت الباسورد؟ 🔑" : AUTH_TEXT.login[0];
     $("authSub").textContent = on ? "هنبعتلك كود على الواتساب وتعمل باسورد جديد" : AUTH_TEXT.login[1];
     setMsg("fMsg", ""); forgotStep(false);
-    if (on) { var v = $("lEmail").value.trim(); $("fEmail").value = v.indexOf("@") > 0 ? v : ""; $("fNote").textContent = "اكتب إيميل حسابك أو رقم الواتساب اللي سجّلت بيه، وهنبعتلك كود على الواتساب."; $("fEmail").focus(); }
+    if (on) { var v = $("lEmail").value.trim(); $("fEmail").value = v.indexOf("@") > 0 || /^\+?[\d٠-٩\s-]{10,}$/.test(v) ? v : ""; $("fNote").textContent = "اكتب إيميل حسابك أو رقم الواتساب اللي سجّلت بيه، وهنبعتلك كود على الواتساب."; $("fEmail").focus(); }
   }
   async function forgotSend() {
     var r = await api("api/app.ashx?action=forgot", { method: "POST", json: { email: $("fEmail").value } });

@@ -59,15 +59,15 @@ namespace RiwaqChat
         const int MaxResult = 12000, PhotoHours = 6;
 
         // who is writing: his stores (one, or several on one number) and where
-        class Who { public List<StoreInfo> Stores; public bool Wa; public int SiteId, Line; public string ChatKey, Origin; }
+        class Who { public List<StoreInfo> Stores; public bool Wa; public int SiteId, Line; public string ChatKey, Origin; public long UpTo; }   // UpTo: the message this run answers
 
         // the address links are given at: the production host (tests: sellybot.online too, nothing opens them)
         static string Site() { var h = (Web.Setting("CanonicalHost") ?? "").Trim(); return h.Length > 0 ? "https://" + h : "https://sellybot.online"; }
 
-        public static List<ChatHandler.ExtraTool> ForWhatsApp(List<StoreInfo> stores, int siteId, string chatKey, int line)
+        public static List<ChatHandler.ExtraTool> ForWhatsApp(List<StoreInfo> stores, int siteId, string chatKey, int line, long upTo)
         {
             var mine = Own(stores); if (mine.Count == 0) return new List<ChatHandler.ExtraTool>();
-            return Tools(new Who { Stores = mine, Wa = true, SiteId = siteId, ChatKey = chatKey, Line = line, Origin = Site() });
+            return Tools(new Who { Stores = mine, Wa = true, SiteId = siteId, ChatKey = chatKey, Line = line, Origin = Site(), UpTo = upTo });
         }
 
         public static List<ChatHandler.ExtraTool> ForWeb(StoreInfo me, string origin)
@@ -362,8 +362,9 @@ namespace RiwaqChat
             {
                 var site = Db.StoreById(c, w.SiteId); if (site == null) return "ماتعملش: جرّب تاني.";
                 token = WaAccount.Token(c, site);
-                using (var cmd = Db.Cmd(c, @"SELECT TOP 10 Media FROM dbo.WaMessages WHERE StoreId=@s AND ChatId=@c AND Line=@l AND FromCustomer=1 AND Media IS NOT NULL
-                    AND CreatedAt > DATEADD(HOUR, -@h, SYSUTCDATETIME()) ORDER BY Id DESC", "@s", w.SiteId, "@c", w.ChatKey, "@l", w.Line, "@h", PhotoHours))
+                // up to the message this run answers: a picture that comes meanwhile would move every number (which) by one
+                using (var cmd = Db.Cmd(c, @"SELECT TOP 10 Media FROM dbo.WaMessages WHERE StoreId=@s AND ChatId=@c AND Line=@l AND FromCustomer=1 AND Media IS NOT NULL AND Id<=@u
+                    AND CreatedAt > DATEADD(HOUR, -@h, SYSUTCDATETIME()) ORDER BY Id DESC", "@s", w.SiteId, "@c", w.ChatKey, "@l", w.Line, "@h", PhotoHours, "@u", w.UpTo))
                 using (var r = cmd.ExecuteReader()) while (r.Read()) { var m = r[0] as string; if (!string.IsNullOrEmpty(m) && !Voice.Is(m)) urls.Add(m); }
             }
             if (urls.Count == 0) return "ماتعملش: التاجر مابعتش صورة هنا في آخر " + PhotoHours + " ساعات. اطلب منه يبعتها هنا في الشات (صورة، مش ملف).";
@@ -374,7 +375,16 @@ namespace RiwaqChat
             try { pic = ShopFetch.Make(got.Bytes); } catch (ShopException ex) { return "ماتعملش: " + ex.Message; }
             if (pic == null) return "ماتعملش: دي مش صورة نقدر نستخدمها (JPG أو PNG أو WebP).";
             int pid = ShopJson.Int(ShopJson.At(a, "product_id")); string alt = ShopJson.Str(ShopJson.At(a, "alt"), 160);
-            return await Exec(w, a, use == "logo" ? "set_look" : "add_image_from_url", true, (x, b) => Task.FromResult(AiTools.ChatPhoto(x, pic, use, pid, alt)));
+            return await Exec(w, a, use == "logo" ? "set_look" : "add_image_from_url", true, (x, b) => Task.FromResult(AiTools.ChatPhoto(x, pic, use, pid, alt, urls[which - 1])));
+        }
+
+        // «which» of every picture he just sent (the assistant sees them numbered oldest first, the tool counts from the newest).
+        // sent = the turn's pictures newest first, seen = the ones the assistant got
+        public static string PhotoOrder(List<long> sent, ICollection<long> seen)
+        {
+            var l = new List<string>(); int n = 0;
+            for (int i = sent.Count - 1; i >= 0; i--) if (seen.Contains(sent[i])) l.Add("صورة " + (++n) + " = which " + (i + 1));
+            return l.Count < 2 ? "" : "\n- أرقام الصور دي في my_store_chat_photo: " + string.Join("، ", l) + ".";
         }
 
         // ---------- what سيلّي is told ----------
@@ -515,13 +525,23 @@ namespace RiwaqChat
         }
 
         // a picture the merchant sent in the chat: the logo, a product's, or kept for a section / the cover
-        internal static object ChatPhoto(Ctx x, ShopFetch.Pic pic, string use, int pid, string alt)
+        // a chat picture already kept in this store: its path (2026-12-29: two reply runs of one chat each saved the same 2 pictures)
+        static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> KeptPhotos = new System.Collections.Concurrent.ConcurrentDictionary<string, string>();
+
+        internal static object ChatPhoto(Ctx x, ShopFetch.Pic pic, string use, int pid, string alt, string from)
         {
-            var sh = ShopOf(x, true);
+            var sh = ShopOf(x, true); string key = x.S.Id + "|" + from, had; bool there = false; int? on = null;
+            if (KeptPhotos.TryGetValue(key, out had))
+                using (var cmd = Db.Cmd(x.C, "SELECT ProductId FROM dbo.ShopImages WHERE StoreId=@s AND Path=@p", "@s", x.S.Id, "@p", had))
+                using (var rd = cmd.ExecuteReader()) if (rd.Read()) { there = true; on = rd.IsDBNull(0) ? (int?)null : (int)rd[0]; }
+            if (there && use == "product" && on == pid) return D("ok", true, "image", had, "added_to_product", pid);
+            if (there && use == "keep") return D("ok", true, "image", had, "next", "Use this image path in my_store_product images, my_store_section image or my_store_look.");
             if (use == "product" && (pid <= 0 || ShopOwner.ProductFor(x.C, sh, pid) == null)) throw new AiToolError("المنتج ده مش موجود. دوّر عليه بـ my_store_find وابعت الـ id بتاعه، أو اعمله الأول بـ my_store_product.");
             if (!Web.Allow("ai-img:" + x.S.Id, 300, TimeSpan.FromHours(1))) throw new AiToolError("صور كتير في ساعة. استنى شوية.");
             Dictionary<string, object> r;
             try { r = ShopFetch.Keep(x.C, x.S.Id, use == "product" ? (int?)pid : null, pic, alt); } catch (ShopException ex) { throw new AiToolError(ex.Message); }
+            if (KeptPhotos.Count > 5000) KeptPhotos.Clear();
+            KeptPhotos[key] = (string)r["path"];
             if (use == "product") { Shops.Bump(x.C, x.S.Id); return D("ok", true, "image", r["path"], "added_to_product", pid); }
             if (use == "logo") return D("ok", true, "image", r["path"], "logo", SetLook(x, D("logo_image", r["path"])));
             return D("ok", true, "image", r["path"], "next", "Use this image path in my_store_product images, my_store_section image or my_store_look.");

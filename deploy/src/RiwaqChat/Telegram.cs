@@ -474,12 +474,8 @@ namespace RiwaqChat
                 }
                 try { await Tg.Call(link.Token, "sendChatAction", new { chat_id = chat, action = "typing" }); } catch (TgException) { }
 
-                var imgs = new Dictionary<long, ImageBlockParam>();
-                foreach (var x in rows.TakeWhile(x => x.Customer).Where(x => x.Media != null && x.Media.StartsWith("tg:")).Take(WaImages.MaxPerTurn))
-                {
-                    var img = WaImages.FromBytes(await Tg.Download(link.Token, x.Media.Substring(3)), null);
-                    if (img != null) imgs[x.Id] = img;
-                }
+                var shot = rows.TakeWhile(x => x.Customer).Where(x => x.Media != null && x.Media.StartsWith("tg:")).ToList();
+                var imgs = await WaImages.Turn(shot.Select(x => new KeyValuePair<long, string>(x.Id, x.Media)), async u => WaImages.FromBytes(await Tg.Download(link.Token, u.Substring(3)), null));
 
                 ChatHandler.LoopResult res; bool fixedText;
                 try
@@ -488,7 +484,7 @@ namespace RiwaqChat
                     var ready = s.Slug == SiteBot.Slug && Details.First(rows.Select(x => new KeyValuePair<bool, string>(x.Customer, x.Body)).Where(x => !(x.Key && (x.Value ?? "").StartsWith("/start")))) ? Details.Overview() : null;   // Details.cs
                     fixedText = ready != null;
                     if (ready == null) using (var c = Db.Open())
-                        prep = ChatHandler.Prepare(c, s, MetaBot.History(rows, imgs, s.Id + ":" + Tg.Ch + ":" + chat), Tg.Ch + ":" + chat, ChannelNote + ChatHandler.CareNote(s, extra) + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : ""), extra);
+                        prep = ChatHandler.Prepare(c, s, MetaBot.History(rows, imgs, s.Id + ":" + Tg.Ch + ":" + chat), Tg.Ch + ":" + chat, ChannelNote + ChatHandler.CareNote(s, extra) + WaImages.NoteFor(imgs.Count, shot.Count) + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : ""), extra);
                     res = ready ?? await ChatHandler.Run(prep);
                 }
                 catch (Exception ex)
@@ -505,6 +501,7 @@ namespace RiwaqChat
                     using (var c = Db.Open()) { Db.AddUsage(c, s.Id, 0, res.In, res.CacheRead, res.CacheWrite, res.Out); }
                     return;
                 }
+                Turns.Said(turn, rowId);
                 // the very same reply was already sent in this chat lately (Turns.Repeat, 2026-12-26): not again (see WhatsAppBot.Reply)
                 if (!fixedText && !string.IsNullOrWhiteSpace(res.Text)
                     && Turns.Repeat(answer, rows.Where(x => !x.Customer && !x.Owner && x.At > DateTime.UtcNow.AddHours(-Turns.RepeatHours)).Select(x => x.Body)))

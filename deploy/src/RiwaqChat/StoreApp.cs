@@ -222,6 +222,41 @@ END";
             return raw.Length == 0 ? null : Offers.Norm(raw);
         }
 
+        // Signing in (the web, the app, «ربط Claude»): the email, the store id, or the owner's WhatsApp number (2026-12-29: «نسيت الباسورد»
+        // takes the number and the sign-in didn't, so a merchant who typed her number made a new password every time, and each one signed
+        // her other devices out). null = wrong, or busy (too many wrong tries on the account). One answer for an unknown number and a wrong
+        // password. A number may have more than one account: the one whose password it is; the store id is looked at too, it may be digits.
+        public static StoreInfo SignIn(SqlConnection c, string typed, string password, out bool busy)
+        {
+            busy = false; typed = (typed ?? "").Trim().ToLowerInvariant(); password = password ?? "";
+            string acct = Web.AccountKey(typed);
+            if (Web.Over(acct, Web.AccountTries, Web.AccountWindow)) { busy = true; return null; }
+            var all = new List<StoreInfo>();
+            if (typed.IndexOf('@') >= 0) all.Add(Db.StoreByEmail(c, typed));
+            else
+            {
+                all.Add(Db.StoreBySlug(c, typed));
+                // only what looks like a number: «riwaq-01001234567» is a store id
+                var phone = Regex.IsMatch(ShopJson.Digits(typed) ?? "", @"^\+?[\d\s\-()]{10,20}$") ? Offers.Norm(typed) : null;
+                if (phone != null)
+                {
+                    var ids = new List<int>();
+                    using (var cmd = Db.Cmd(c, @"SELECT TOP 5 Id FROM dbo.Stores WHERE OwnerPhone IN (@a, @b) AND IsAdmin=0 AND ParentId IS NULL AND Slug<>@site AND PasswordHash LIKE 'pbkdf2$%' ORDER BY CreatedAt DESC",
+                        "@a", phone, "@b", phone.StartsWith("20", StringComparison.Ordinal) ? "0" + phone.Substring(2) : phone, "@site", SiteBot.Slug))
+                    using (var r = cmd.ExecuteReader()) while (r.Read()) ids.Add((int)r[0]);
+                    all.AddRange(ids.Select(i => Db.StoreById(c, i)));
+                }
+            }
+            all = all.Where(x => x != null).GroupBy(x => x.Id).Select(g => g.First()).ToList();
+            // the store's own bucket too: its email, its store id and its number are one account
+            var open = all.Where(x => !Web.Over("acct-fail:store:" + x.Id, Web.AccountTries, Web.AccountWindow)).ToList();
+            if (all.Count > 0 && open.Count == 0) { busy = true; return null; }
+            var s = open.FirstOrDefault(x => Web.CheckPassword(password, x.PasswordHash));
+            if (s != null) return s;
+            Web.Miss(acct, Web.AccountWindow); foreach (var x in open) Web.Miss("acct-fail:store:" + x.Id, Web.AccountWindow);
+            return null;
+        }
+
         // the account of an email, or the newest main account whose owner's WhatsApp is the number (one with a real password first)
         static StoreInfo Account(SqlConnection c, string who)
         {

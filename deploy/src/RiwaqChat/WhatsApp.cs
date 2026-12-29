@@ -1048,7 +1048,7 @@ SELECT CASE WHEN (@here = 1 AND (@first = 1 OR @same >= 1)) OR @same >= 2 THEN 1
         internal static async Task Reply(int storeId, string chatKey, string chat, long rowId, int line, CancellationToken ct)
         {
             string turn = "wa:" + storeId + ":" + line + ":" + chatKey;
-            Turns.Mark(turn, rowId);
+            Turns.Mark(turn, rowId); ChatPhotos.Start(rowId);
             try
             {
                 await Task.Delay(Debounce, ct);
@@ -1175,19 +1175,16 @@ SELECT CASE WHEN (@here = 1 AND (@first = 1 OR @same >= 1)) OR @same >= 2 THEN 1
                             pending += WaSignup.KnownNote;
                         }
                     }
-                    extra.AddRange(ShopByChat.ForWhatsApp(his, s.Id, chatKey, line));
+                    extra.AddRange(ShopByChat.ForWhatsApp(his, s.Id, chatKey, line, rowId));
                 }
 
                 // "typing…" on the customer's phone while the assistant writes (our own server only)
                 if (WaBridge.Is(token)) { var tk = token; var fr = from; var ch = chat; var _ = Task.Run(async () => { try { await Wapilot.Typing(tk, fr, ch); } catch (WaException) { } }); }
 
-                // the pictures in the customer's newest turn (newest first, up to 3)
-                var imgs = new Dictionary<long, ImageBlockParam>();
-                foreach (var x in rows.TakeWhile(x => x.Customer).Where(x => x.Media != null && !Voice.Is(x.Media)).Take(WaImages.MaxPerTurn))
-                {
-                    var img = await WaImages.Load(x.Media, token);
-                    if (img != null) imgs[x.Id] = img;
-                }
+                // the pictures in the customer's newest turn (WaImages.Turn: up to 10)
+                var shot = rows.TakeWhile(x => x.Customer).Where(x => x.Media != null && !Voice.Is(x.Media)).ToList();
+                var imgs = await WaImages.Turn(shot.Select(x => new KeyValuePair<long, string>(x.Id, x.Media)), u => WaImages.Load(u, token));
+                if (s.Slug == SiteBot.Slug && imgs.Count > 0) pending += ShopByChat.PhotoOrder(shot.Select(x => x.Id).ToList(), imgs.Keys);
 
                 ChatHandler.LoopResult res;
                 try
@@ -1220,6 +1217,7 @@ SELECT CASE WHEN (@here = 1 AND (@first = 1 OR @same >= 1)) OR @same >= 2 THEN 1
                     using (var c = Db.Open()) { Db.AddUsage(c, s.Id, 0, res.In, res.CacheRead, res.CacheWrite, res.Out); WaTrace.Add(c, s.Id, line, chatKey, null, answer, "merged", "الزبون بعت رسالة تانية والمساعد بيكتب، فالرد ده اتلغى والمساعد بيرد على رسايله كلها مع بعض"); }
                     return;
                 }
+                Turns.Said(turn, rowId);
                 // the very same reply was already sent in this chat lately (Turns.Repeat, 2026-12-26): not again. The assistant's own words only
                 // (ready = a fixed text), and not when this reply carries product pictures
                 if (!empty && ready == null && !ChatPhotos.Has("wa:" + chatKey)
@@ -1273,7 +1271,7 @@ SELECT CASE WHEN (@here = 1 AND (@first = 1 OR @same >= 1)) OR @same >= 2 THEN 1
         {
             ChatHandler.Prepared prep;
             using (var c = Db.Open())
-                prep = ChatHandler.Prepare(c, s, History(rows, imgs, s.Id + ":wa:" + chatKey, s.Slug == SiteBot.Slug ? MaxPaste : 4000), "wa:" + chatKey, ChannelNote(c, s, chatKey, ownStore) + ChatHandler.CareNote(s, extra) + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : "") + pending, extra);
+                prep = ChatHandler.Prepare(c, s, History(rows, imgs, s.Id + ":wa:" + chatKey, s.Slug == SiteBot.Slug ? MaxPaste : 4000), "wa:" + chatKey, ChannelNote(c, s, chatKey, ownStore) + ChatHandler.CareNote(s, extra) + WaImages.NoteFor(imgs.Count, rows.TakeWhile(x => x.Customer).Count(x => x.Media != null && !Voice.Is(x.Media))) + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : "") + pending, extra);
             return await ChatHandler.Run(prep);
         }
 
@@ -1306,7 +1304,7 @@ SELECT CASE WHEN (@here = 1 AND (@first = 1 OR @same >= 1)) OR @same >= 2 THEN 1
                 else
                 {
                     var blocks = new List<ContentBlockParam>();
-                    foreach (var img in t.Images) blocks.Add(img);
+                    WaImages.Add(blocks, t.Images);
                     blocks.Add(new TextBlockParam { Text = body });
                     list.Add(new UserMessageParam { Content = blocks });
                 }

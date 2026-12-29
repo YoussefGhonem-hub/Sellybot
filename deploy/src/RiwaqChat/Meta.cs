@@ -774,7 +774,7 @@ ELSE
         internal static async Task Reply(int storeId, string ch, string chat, long rowId, CancellationToken ct)
         {
             string turn = "meta:" + storeId + ":" + ch + ":" + chat;
-            Turns.Mark(turn, rowId);
+            Turns.Mark(turn, rowId); ChatPhotos.Start(rowId);
             try
             {
                 await Task.Delay(Debounce, ct);
@@ -829,12 +829,8 @@ ELSE
                     if (bad != null) using (var c = Db.Open()) { if (said.HasValue) using (var cmd = Db.Cmd(c, "DELETE FROM dbo.MetaMessages WHERE Id=@id", "@id", said.Value)) cmd.ExecuteNonQuery(); MetaApp.SetStatus(c, s.Id, ch, bad); }
                     return;
                 }
-                var imgs = new Dictionary<long, ImageBlockParam>();
-                foreach (var x in rows.TakeWhile(x => x.Customer).Where(x => x.Media != null && !Voice.Is(x.Media)).Take(WaImages.MaxPerTurn))
-                {
-                    var img = await WaImages.Load(x.Media, null);
-                    if (img != null) imgs[x.Id] = img;
-                }
+                var shot = rows.TakeWhile(x => x.Customer).Where(x => x.Media != null && !Voice.Is(x.Media)).ToList();
+                var imgs = await WaImages.Turn(shot.Select(x => new KeyValuePair<long, string>(x.Id, x.Media)), u => WaImages.Load(u, null));
 
                 ChatHandler.LoopResult res; bool fixedText;
                 try
@@ -844,7 +840,7 @@ ELSE
                     var ready = s.Slug == SiteBot.Slug && Details.First(rows.Select(x => new KeyValuePair<bool, string>(x.Customer, x.Body))) ? Details.Overview() : null;
                     fixedText = ready != null;
                     if (ready == null) using (var c = Db.Open())
-                        prep = ChatHandler.Prepare(c, s, History(rows, imgs, s.Id + ":" + ch + ":" + chat), ch + ":" + chat, ChannelNote(ch, s) + ChatHandler.CareNote(s, extra) + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : ""), extra);
+                        prep = ChatHandler.Prepare(c, s, History(rows, imgs, s.Id + ":" + ch + ":" + chat), ch + ":" + chat, ChannelNote(ch, s) + ChatHandler.CareNote(s, extra) + WaImages.NoteFor(imgs.Count, shot.Count) + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : ""), extra);
                     res = ready ?? await ChatHandler.Run(prep);
                 }
                 catch (Exception ex)
@@ -862,6 +858,7 @@ ELSE
                     using (var c = Db.Open()) { Db.AddUsage(c, s.Id, 0, res.In, res.CacheRead, res.CacheWrite, res.Out); }
                     return;
                 }
+                Turns.Said(turn, rowId);
                 // the very same reply was already sent in this chat lately (Turns.Repeat, 2026-12-26): not again (see WhatsAppBot.Reply)
                 if (!fixedText && !string.IsNullOrWhiteSpace(res.Text) && !ChatPhotos.Has(ch + ":" + chat)
                     && Turns.Repeat(answer, rows.Where(x => !x.Customer && !x.Owner && x.At > DateTime.UtcNow.AddHours(-Turns.RepeatHours)).Select(x => x.Body)))
@@ -988,7 +985,7 @@ ELSE
                 else
                 {
                     var blocks = new List<ContentBlockParam>();
-                    foreach (var img in t.Images) blocks.Add(img);
+                    WaImages.Add(blocks, t.Images);
                     blocks.Add(new TextBlockParam { Text = body });
                     list.Add(new UserMessageParam { Content = blocks });
                 }

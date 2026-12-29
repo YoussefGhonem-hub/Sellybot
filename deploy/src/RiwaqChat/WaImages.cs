@@ -1,6 +1,7 @@
 // The assistant understands pictures customers send on WhatsApp (plan gate "waimages", on top of the WhatsApp service).
 // Wapilot's webhook carries the picture as payload.media { url, mimetype }. The picture is downloaded only when the assistant
-// answers, and only for the customer's newest turn (up to 3 pictures); older pictures stay in the history as words.
+// answers, and only for the customer's newest turn (up to 10 pictures, it was 3 until 2026-12-29: a merchant sent his product's 8 colours
+// and heard «وصلتني 3 صور»); older pictures stay in the history as words.
 // Voice notes, videos and files still get a short "please type" reply: voice notes need a speech-to-text service the owner
 // hasn't chosen yet (the user's call, 2026-11-17).
 using System;
@@ -18,7 +19,8 @@ namespace RiwaqChat
     {
         public const string Feature = "waimages";
         public const string Placeholder = "[الزبون بعت صورة]";
-        public const int MaxPerTurn = 3;
+        public const int MaxPerTurn = 10;
+        const int MaxTurn = 18 * 1024 * 1024;   // all of a turn's pictures together, as sent (base64): a request to Claude ends at 32 MB
         const int MaxBytes = 5 * 1024 * 1024;   // Claude's limit per image
         static readonly HttpClient Http = new HttpClient(new SafeMediaHandler()) { Timeout = TimeSpan.FromSeconds(20) };
         static readonly Dictionary<string, string> Types = new Dictionary<string, string> {
@@ -73,6 +75,32 @@ namespace RiwaqChat
                 if (b[0] == 10 || b[0] == 127 || b[0] == 0 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254)) return false;
             }
             return !u.Host.EndsWith(".local", StringComparison.OrdinalIgnoreCase) && !u.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase);
+        }
+
+        // The pictures of the customer's newest turn, by message id: the newest MaxPerTurn that load, together under MaxTurn. pics = newest first.
+        public static async Task<Dictionary<long, ImageBlockParam>> Turn(IEnumerable<KeyValuePair<long, string>> pics, Func<string, Task<ImageBlockParam>> load)
+        {
+            var l = pics.Take(MaxPerTurn).ToList();
+            var got = await Task.WhenAll(l.Select(async x => { try { return await load(x.Value); } catch (Exception ex) { Log.Error(ex); return null; } }));
+            var d = new Dictionary<long, ImageBlockParam>(); int room = MaxTurn;
+            for (int i = 0; i < l.Count; i++) { if (got[i] == null) continue; room -= Size(got[i]); if (room < 0) break; d[l[i].Key] = got[i]; }
+            return d;
+        }
+        static int Size(ImageBlockParam p) { Base64ImageSource b; return p.Source.TryPickBase64Image(out b) ? b.Data.Length : 0; }
+
+        // a turn's pictures into its message, oldest first; more than one: each under its number, so «الصورة التالتة» is the third
+        public static void Add(List<ContentBlockParam> blocks, List<ImageBlockParam> pics)
+        {
+            for (int i = 0; i < pics.Count; i++) { if (pics.Count > 1) blocks.Add(new TextBlockParam { Text = "صورة " + (i + 1) + " من " + pics.Count + ":" }); blocks.Add(pics[i]); }
+        }
+
+        // seen = the pictures the assistant gets, sent = the ones in the customer's newest turn
+        public static string NoteFor(int seen, int sent)
+        {
+            if (seen == 0) return "";
+            return Note + (sent <= 1 ? "" : seen >= sent
+                ? "\n- الزبون بعت " + sent + " صور ورا بعض، وكلها قدامك بالترتيب (صورة 1 هي الأقدم): بص عليها كلها قبل ما ترد، وماتقولش إن وصلك أقل من كده."
+                : "\n- الزبون بعت " + sent + " صورة، وقدامك منهم " + seen + " بس: قوله بصراحة إنك شفت " + seen + " من " + sent + "، ولو محتاج الباقي اطلب منه يبعتهم تاني على دفعات (لحد " + MaxPerTurn + " في المرة).");
         }
 
         // The picture as an image block for Claude, or null (gone, too big, not a picture). Wapilot's media links may want its token.

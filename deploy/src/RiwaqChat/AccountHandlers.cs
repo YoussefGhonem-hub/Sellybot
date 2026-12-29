@@ -241,12 +241,10 @@ namespace RiwaqChat
                                 return;
                             }
                         }
-                        // log in with the email or with the store id (e.g. "riwaq")
-                        var s = email.Contains("@") ? Db.StoreByEmail(c, email) : Db.StoreBySlug(c, email);
-                        // the store's own bucket too: its email and its store id are one account
-                        string mine = s == null ? null : "acct-fail:store:" + s.Id;
-                        if (mine != null && Web.Over(mine, Web.AccountTries, Web.AccountWindow)) { Web.Error(res, 429, "rate_limited", Web.AccountBusy); return; }
-                        if (s == null || !Web.CheckPassword(password, s.PasswordHash)) { Web.Miss(acct, Web.AccountWindow); if (mine != null) Web.Miss(mine, Web.AccountWindow); Web.Error(res, 401, "bad_login", "بيانات الدخول أو الباسورد غلط."); return; }
+                        // log in with the email, the store id (e.g. "riwaq") or the owner's WhatsApp number (StoreApp.SignIn)
+                        bool busy; var s = StoreApp.SignIn(c, email, password, out busy);
+                        if (busy) { Web.Error(res, 429, "rate_limited", Web.AccountBusy); return; }
+                        if (s == null) { Web.Error(res, 401, "bad_login", "بيانات الدخول أو الباسورد غلط."); return; }
                         Web.SignIn(ctx, s.Id);
                         MerchantReach.Login(ctx, c, s.Id);   // «📈 نشاط التجار»: the last sign-in, and from where
                         // the phone app shows no plans: a web sign-up that never picked «المجانية» gets its trial when it signs in there (FreeTrial.cs)

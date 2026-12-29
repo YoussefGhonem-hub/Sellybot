@@ -194,8 +194,8 @@
     if (cur) { await h.say("انت مسجّل دخول بالفعل بحساب **" + cur.name + "** 👋"); return afterAccount(h, stop, cur, false); }
     var id = a && a.email;
     if (!id) {
-      await h.say("تمام 🔑 اكتب **الإيميل أو معرّف المتجر** بتاعك:");
-      id = (await h.ask({ placeholder: "الإيميل أو معرّف المتجر", max: 200, autocomplete: "username", check: function (v) { return v.trim().length < 3 ? "اكتب الإيميل أو معرّف المتجر." : null; } })).trim();
+      await h.say("تمام 🔑 اكتب **الإيميل أو رقم الواتساب** اللي سجّلت بيه (أو معرّف المتجر):");
+      id = (await h.ask({ placeholder: "الإيميل أو رقم الواتساب", max: 200, autocomplete: "username", check: function (v) { return v.trim().length < 3 ? "اكتب الإيميل أو رقم الواتساب." : null; } })).trim();
     }
     for (var tries = 0; tries < 3 && !stop(); tries++) {
       await h.say(tries ? "اكتب الباسورد تاني:" : "اكتب **الباسورد** 🔒 (مش بيتبعت للمساعد):");
