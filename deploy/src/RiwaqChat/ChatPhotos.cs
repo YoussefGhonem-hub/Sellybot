@@ -144,12 +144,14 @@ namespace RiwaqChat
             return mine[0].Vals.FirstOrDefault(o => mine.All(v => v.Vals.Contains(o)) && linked.Any(v => !v.Vals.Contains(o)));
         }
 
-        static bool Same(string a, string b)
+        // the same colour, word by word: «نبيتي غامق» is a «نبيتي», but «لبني» isn't «بني» (its letters are inside it)
+        internal static bool Same(string a, string b)
         {
-            a = Norm(a); b = Norm(b);
-            return a.Length > 0 && b.Length > 0 && (a == b || a.Contains(b) || b.Contains(a));
+            var x = Norm(a).Split(Gaps, StringSplitOptions.RemoveEmptyEntries); var y = Norm(b).Split(Gaps, StringSplitOptions.RemoveEmptyEntries);
+            return x.Length > 0 && y.Length > 0 && (x.All(y.Contains) || y.All(x.Contains));
         }
-        static string Norm(string s) { return (s ?? "").Trim().ToLowerInvariant().Replace("أ", "ا").Replace("إ", "ا").Replace("ة", "ه").Replace("ى", "ي").Replace("ال", ""); }
+        static readonly char[] Gaps = { ' ', '-', '/', '،', ',', '\t', '\n' };
+        internal static string Norm(string s) { return (s ?? "").Trim().ToLowerInvariant().Replace("أ", "ا").Replace("إ", "ا").Replace("ة", "ه").Replace("ى", "ي").Replace("ال", ""); }
 
         // the pictures this reply picked (the channel sends them after the words); null when none
         public static List<string> Take(string ip)

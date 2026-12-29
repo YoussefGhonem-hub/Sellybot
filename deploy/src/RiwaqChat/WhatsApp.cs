@@ -1271,7 +1271,7 @@ SELECT CASE WHEN (@here = 1 AND (@first = 1 OR @same >= 1)) OR @same >= 2 THEN 1
         {
             ChatHandler.Prepared prep;
             using (var c = Db.Open())
-                prep = ChatHandler.Prepare(c, s, History(rows, imgs, s.Id + ":wa:" + chatKey, s.Slug == SiteBot.Slug ? MaxPaste : 4000), "wa:" + chatKey, ChannelNote(c, s, chatKey, ownStore) + ChatHandler.CareNote(s, extra) + WaImages.NoteFor(imgs.Count, rows.TakeWhile(x => x.Customer).Count(x => x.Media != null && !Voice.Is(x.Media))) + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : "") + pending, extra);
+                prep = ChatHandler.Prepare(c, s, History(rows, imgs, s.Id + ":wa:" + chatKey, s.Slug == SiteBot.Slug ? MaxPaste : 4000), "wa:" + chatKey, ChannelNote(c, s, chatKey, ownStore) + ChatHandler.CareNote(s, extra) + WaImages.NoteFor(imgs.Count, rows.TakeWhile(x => x.Customer).Count(x => x.Media != null && !Voice.Is(x.Media)), extra.Any(x => x.Def.Name == "my_store_chat_photo")) + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : "") + pending, extra);
             return await ChatHandler.Run(prep);
         }
 

@@ -143,7 +143,7 @@ namespace RiwaqChat
 
             Add("save_product", "Add or change a product", "A product with its price, sections, description, pictures and options. Without id it makes a new one; with id it changes only the fields given. options + variants for sizes/colours. template_fields = the template's own product fields (list_templates).",
                 Obj(D("id", I("Product id to change"), "name", S("Name"), "price", N("Price"), "old_price", N("Price before discount (only a real one)"), "description", S("Description"),
-                    "sections", A(D("type", "integer"), "Section ids"), "images", A(D("type", "string"), "Image paths, the first is the main one"), "featured", B("Featured"), "hidden", B("Hidden from customers"),
+                    "sections", A(D("type", "integer"), "Section ids"), "images", A(D("type", "string"), "Image paths, the first is the main one. On an existing product they are added to its pictures (8 at most)"), "only_these_images", B("With images on an existing product: every other picture comes off it. Only when the merchant asked for that"), "featured", B("Featured"), "hidden", B("Hidden from customers"),
                     "track_stock", B("Count stock (false for food made to order)"), "stock", I("Quantity, when tracking"), "unit", S("Unit, e.g. kilo"), "brand", S("Brand"), "link_name", S("English link name, optional"),
                     "options", A(Obj(D("name", S("e.g. المقاس"), "values", A(D("type", "string"), "e.g. S, M, L")), "name", "values"), "Up to 3 options"),
                     "variants", A(Obj(D("values", A(D("type", "string"), "One value per option, in order"), "price", N("Its own price"), "old_price", N("Its own old price"), "stock", I("Its stock")), "values"), "Prices/stock of some option mixes (others use the product's)"),
@@ -153,8 +153,8 @@ namespace RiwaqChat
             Add("list_products", "The store's products", "Every product: id, name, price, sections, shown or hidden, pictures count.",
                 Obj(D()), false, true, false, (x, a) => Done(ListProducts(x)));
 
-            Add("add_image_from_url", "A picture from a link", "Downloads a picture from a public link (JPG, PNG or WebP), resizes it and keeps it as the store's own. Returns its image path, for save_product images, save_section image or set_look. With product_id it is added to that product too.",
-                Obj(D("url", S("Picture link"), "alt", S("A few words about it"), "product_id", I("Add it to this product")), "url"),
+            Add("add_image_from_url", "A picture from a link", "Downloads a picture from a public link (JPG, PNG or WebP), resizes it and keeps it as the store's own. Returns its image path, for save_product images, save_section image or set_look. With product_id it is added to that product too; with product_id and colour it takes the place of that colour's picture.",
+                Obj(D("url", S("Picture link"), "alt", S("A few words about it"), "product_id", I("Add it to this product"), "colour", S("One of the product's colours, as written in its options: the picture becomes this colour's, instead of its old one")), "url"),
                 true, true, false, (x, a) => AddImage(x, a));
 
             Add("photo_upload_link", "A page to drop photos", "A link (valid 24 hours) the merchant opens on their phone or computer to drop all their photos at once, no sign-in. Give it to them; then list_uploaded_photos.",
@@ -388,7 +388,9 @@ namespace RiwaqChat
             if (id > 0)
             {
                 var cur = ShopOwner.ProductFor(x.C, sh, id); if (cur == null) throw new AiToolError("المنتج ده مش موجود.");
-                b = new Dictionary<string, object>(cur);
+                // through JSON: ShopJson.List reads lists as the site sends them, not a List<int>. Without it every edit here took the product out of
+                // its sections (2026-12-29)
+                b = ShopJson.Obj(ShopJson.Write(cur)); cur = b;
                 b["images"] = ShopJson.List(cur["images"]).Select(z => z is Dictionary<string, object> ? ShopJson.At((Dictionary<string, object>)z, "path") : z).ToArray();
             }
             else b = D("track", false, "out", "show", "status", "active", "stock", 0, "images", new object[0]);
@@ -400,6 +402,8 @@ namespace RiwaqChat
             if (Has(a, "track_stock")) b["track"] = ShopJson.Bool(a["track_stock"]); if (Has(a, "stock")) { b["stock"] = ShopJson.Int(a["stock"]); if (!Has(a, "track_stock")) b["track"] = true; }
             if (Has(a, "sections")) { var cs = ShopJson.List(a["sections"]).Select(z => (object)ShopJson.Int(z)).Where(z => (int)z > 0).ToArray(); b["cats"] = cs; b["main"] = cs.Length > 0 ? cs[0] : 0; }
             if (Has(a, "images")) b["images"] = ShopJson.List(a["images"]).Select(z => (object)ShopJson.Str(z, 160)).Where(z => ((string)z).Length > 0).Take(Shops.MaxImages).ToArray();
+            bool only = id > 0 && Has(a, "images") && ShopJson.Bool(ShopJson.At(a, "only_these_images"));
+            if (id > 0 && Has(a, "images")) PicturesFit(x, sh, id, ShopJson.List(b["images"]).Select(z => ShopJson.Str(z, 160)).Distinct().ToList(), only);
             if (Has(a, "template_fields")) { var ex = new Dictionary<string, object>(ShopJson.Sub(b, "extra")); foreach (var kv in ShopJson.Sub(a, "template_fields")) ex[kv.Key] = kv.Value; b["extra"] = ex; }
             if (Has(a, "options"))
             {
@@ -420,7 +424,10 @@ namespace RiwaqChat
             var r = Act(x, sh, b.SelectMany(kv => new object[] { kv.Key, kv.Value }).ToArray());
             int nid = ShopJson.Int(ShopJson.At(r, "id"));
             var p = ShopJson.Sub(r, "product");
-            return D("ok", true, "id", nid, "link", ShopJson.At(p, "url"), "pictures", ShopJson.List(ShopJson.At(p, "images")).Count);
+            if (only) TakeOff(x, sh, id, ShopJson.List(b["images"]).Select(z => ShopJson.Str(z, 160)).ToList());
+            var now = ShopCache.Get(x.C, Fresh(x)); ShopProd np; if (!now.ById.TryGetValue(nid, out np)) return D("ok", true, "id", nid, "link", ShopJson.At(p, "url"));
+            var res = D("ok", true, "id", nid, "link", ShopJson.At(p, "url"), "sections", np.Cats, "pictures", np.Pics.Count); Colours(np, res);
+            return res;
         }
 
         static object ListProducts(Ctx x)
@@ -430,16 +437,88 @@ namespace RiwaqChat
         }
 
         // ---------- pictures ----------
+        // ---------- a product's pictures ----------
+        // A list of pictures for a product it already has pictures on: they are added to them. More than the product takes = nothing is saved
+        // (8 + 2 = 10 was, 2026-12-29); a path that isn't this store's = nothing either, or «only these» would leave the product with none.
+        static void PicturesFit(Ctx x, Shop sh, int id, List<string> paths, bool only)
+        {
+            ShopProd p; if (!ShopCache.Get(x.C, sh).ById.TryGetValue(id, out p)) return;
+            foreach (var path in paths)
+                using (var cmd = Db.Cmd(x.C, "SELECT COUNT(*) FROM dbo.ShopImages WHERE StoreId=@s AND Path=@p AND (ProductId IS NULL OR ProductId=@i)", "@s", x.S.Id, "@p", path, "@i", id))
+                    if ((int)cmd.ExecuteScalar() == 0) throw new AiToolError("الصورة دي مش من صور المتجر، أو على منتج تاني: " + path + ". مفيش حاجة اتغيّرت.");
+            if (only) { if (paths.Count == 0) throw new AiToolError("only_these_images محتاجة الصور اللي هتفضل في images."); return; }
+            int all = p.Pics.Select(z => z.Path).Union(paths).Count();
+            if (all > Shops.MaxImages) throw new AiToolError("المنتج عليه " + p.Pics.Count + " صور، وأقصى عدد " + Shops.MaxImages + ". مفيش حاجة اتغيّرت. لو الصورة الجديدة بدل صورة لون: ابعتها مع colour وهي تاخد مكان صورة اللون ده بس. ولو التاجر عايز الصور دي بس وباقي الصور تتشال: only_these_images=true.");
+        }
+
+        // the product keeps only these pictures. The others stay in the store's pictures (an old order may show one), off the product
+        static void TakeOff(Ctx x, Shop sh, int id, List<string> keep)
+        {
+            var k = keep.Select((z, i) => new KeyValuePair<string, object>("@k" + i, z)).ToList(); string names = string.Join(",", k.Select(z => z.Key));
+            var args = new object[] { "@s", x.S.Id, "@i", id }.Concat(k.SelectMany(z => new[] { z.Key, z.Value })).ToArray();
+            using (var cmd = Db.Cmd(x.C, "UPDATE dbo.ShopVariants SET Image=NULL WHERE StoreId=@s AND ProductId=@i AND Image NOT IN (" + names + "); UPDATE dbo.ShopImages SET ProductId=NULL, Used=0 WHERE StoreId=@s AND ProductId=@i AND Path NOT IN (" + names + ")", args)) cmd.ExecuteNonQuery();
+            Shops.Bump(x.C, x.S.Id);
+        }
+
+        // the one colour (or shape...) of the product that he means
+        static string ColourIn(Ctx x, Shop sh, int id, string colour)
+        {
+            ShopProd p; if (!ShopCache.Get(x.C, sh).ById.TryGetValue(id, out p)) throw new AiToolError("المنتج ده مش موجود.");
+            var all = p.Vars.SelectMany(v => v.Vals).Distinct().ToList();
+            var hit = all.Where(v => ChatPhotos.Norm(v) == ChatPhotos.Norm(colour)).ToList(); if (hit.Count != 1) hit = all.Where(v => ChatPhotos.Same(v, colour)).ToList();
+            if (hit.Count == 1) return hit[0];
+            throw new AiToolError(all.Count == 0 ? "المنتج ده مالوش ألوان: ابعت الصورة من غير colour." : "«" + colour + "» مش لون واحد من ألوان المنتج ده. اختياراته: " + string.Join("، ", all.Take(40)) + ".");
+        }
+
+        // «استبدل» (2026-12-29): a picture takes the place of that colour's picture, and the other colours keep theirs. Before, new pictures could only
+        // be added, so a product with its 8 colours had to lose some of them first
+        static Dictionary<string, object> PutOn(Ctx x, int id, string colour, string path)
+        {
+            var p = ShopCache.Get(x.C, Fresh(x)).ById[id]; int s = x.S.Id;
+            var mine = p.Vars.Where(v => v.Vals.Contains(colour)).ToList();
+            var old = mine.Select(v => v.Image).Where(i => !string.IsNullOrEmpty(i) && i != path && !p.Vars.Any(v => v.Image == i && !v.Vals.Contains(colour))).Distinct().ToList();
+            if (p.Pics.All(i => i.Path != path) && p.Pics.Count(i => !old.Contains(i.Path)) >= Shops.MaxImages) throw new AiToolError("المنتج عليه " + p.Pics.Count + " صور (أقصى عدد " + Shops.MaxImages + ") واللون ده مالوش صورة قديمة تتشال مكانها. اسأل التاجر يشيل أنهي صورة. مفيش حاجة اتغيّرت.");
+            using (var tx = x.C.BeginTransaction())
+            {
+                int sort = -1;
+                foreach (var o in old)
+                    using (var cmd = Db.Cmd(x.C, "UPDATE dbo.ShopImages SET ProductId=NULL, Used=0 OUTPUT DELETED.Sort WHERE StoreId=@s AND ProductId=@i AND Path=@p", "@s", s, "@i", id, "@p", o)) { cmd.Transaction = tx; var v = cmd.ExecuteScalar(); if (v != null && (sort < 0 || (int)v < sort)) sort = (int)v; }
+                using (var cmd = Db.Cmd(x.C, @"UPDATE dbo.ShopImages SET Used=1, Sort=CASE WHEN @so>=0 THEN @so WHEN ProductId=@i THEN Sort ELSE (SELECT ISNULL(MAX(Sort),-1)+1 FROM dbo.ShopImages WHERE StoreId=@s AND ProductId=@i) END, ProductId=@i
+                    WHERE StoreId=@s AND Path=@p AND (ProductId IS NULL OR ProductId=@i)", "@s", s, "@i", id, "@p", path, "@so", sort)) { cmd.Transaction = tx; if (cmd.ExecuteNonQuery() == 0) throw new AiToolError("الصورة دي على منتج تاني. مفيش حاجة اتغيّرت."); }
+                foreach (var v in mine) using (var cmd = Db.Cmd(x.C, "UPDATE dbo.ShopVariants SET Image=@p WHERE StoreId=@s AND Id=@v", "@s", s, "@p", path, "@v", v.Id)) { cmd.Transaction = tx; cmd.ExecuteNonQuery(); }
+                tx.Commit();
+            }
+            Shops.Bump(x.C, s);
+            p = ShopCache.Get(x.C, Fresh(x)).ById[id];
+            var r = D("ok", true, "image", path, "product_id", id, "colour", colour, "replaced_old_picture", old.Count > 0, "pictures", p.Pics.Count); Colours(p, r);
+            return r;
+        }
+
+        // which colours have their own picture: what the store's assistant sends when a customer asks for pictures
+        static void Colours(ShopProd p, Dictionary<string, object> r)
+        {
+            for (int i = 0; i < p.Options.Count; i++)
+            {
+                var of = p.Vars.Where(v => v.Active && v.Vals.Length > i).ToList(); var have = of.Where(v => !string.IsNullOrEmpty(v.Image)).ToList();
+                if (!p.Options[i].Ar.Contains("لون") && !p.Options[i].Ar.Contains("ألوان") && (have.Count == 0 || have.Select(v => v.Vals[i]).Distinct().Count() < 2)) continue;
+                var yes = have.Select(v => v.Vals[i]).Distinct().ToList();
+                r["colours_with_picture"] = yes; r["colours_without_picture"] = of.Select(v => v.Vals[i]).Distinct().Where(v => !yes.Contains(v)).ToList();
+                return;
+            }
+        }
+
         static async Task<object> AddImage(Ctx x, Dictionary<string, object> a)
         {
             var sh = ShopOf(x, true); int pid = ShopJson.Int(ShopJson.At(a, "product_id"));
             if (pid > 0 && ShopOwner.ProductFor(x.C, sh, pid) == null) throw new AiToolError("المنتج ده مش موجود.");
+            string colour = pid > 0 && Str(a, "colour", 40).Length > 0 ? ColourIn(x, sh, pid, Str(a, "colour", 40)) : null;
             if (!Web.Allow("ai-img:" + x.S.Id, 300, TimeSpan.FromHours(1))) throw new AiToolError("صور كتير في ساعة. استنى شوية.");
             var got = await ShopFetch.Get(Str(a, "url", 2000));
             if (got.Bytes == null) throw new AiToolError("مقدرناش ننزّل الصورة: " + (got.Why ?? "اللينك مش شغال"));
             ShopFetch.Pic pic; try { pic = ShopFetch.Make(got.Bytes); } catch (ShopException ex) { throw new AiToolError(ex.Message); }
             if (pic == null) throw new AiToolError("ده مش ملف صورة (JPG أو PNG أو WebP).");
-            Dictionary<string, object> r; try { r = ShopFetch.Keep(x.C, x.S.Id, pid > 0 ? (int?)pid : null, pic, Str(a, "alt", 160)); } catch (ShopException ex) { throw new AiToolError(ex.Message); }
+            Dictionary<string, object> r; try { r = ShopFetch.Keep(x.C, x.S.Id, pid > 0 && colour == null ? (int?)pid : null, pic, Str(a, "alt", 160)); } catch (ShopException ex) { throw new AiToolError(ex.Message); }
+            if (colour != null) return PutOn(x, pid, colour, (string)r["path"]);
             if (pid > 0) Shops.Bump(x.C, x.S.Id);
             return D("ok", true, "image", r["path"], "url", r["url"], "width", r["w"], "height", r["h"]);
         }

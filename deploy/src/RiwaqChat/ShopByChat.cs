@@ -136,15 +136,15 @@ namespace RiwaqChat
             {
                 l.Add(Make("my_store_templates", "قوالب «متجري» المتاحة للتاجر: id واسمه ولمين ولينك متجر تجريبي يتفرج عليه، واختيارات قالبه الحالي وحقول منتجاته.",
                     Obj(), a => Exec(w, a, null, false, (x, b) => Task.FromResult(AiTools.ChatTemplates(x)))));
-                l.Add(Make("my_store_find", "يدوّر على منتجات المتجر بالاسم (لحد 20): id والاسم والسعر والأقسام وعدد الصور ومستخبي ولا لأ. من غير query = آخر المنتجات.",
+                l.Add(Make("my_store_find", "يدوّر على منتجات المتجر بالاسم (لحد 20): id والاسم والسعر والأقسام وعدد الصور وأنهي ألوان ليها صورة وأنهي لأ ومستخبي ولا لأ. من غير query = آخر المنتجات.",
                     Obj("query", Str("كلمة أو اتنين من اسم المنتج")), a => Exec(w, a, null, false, (x, b) => Task.FromResult(AiTools.ChatFind(x, b)))));
                 l.Add(Make("my_store_page", "صفحات المتجر: about، shipping، returns (الاستبدال والاسترجاع)، contact، faq، terms، privacy، أو custom بـ id. من غير body بترجّع المكتوب فيها دلوقتي. keep_as_is = التاجر قرا صفحة الاسترجاع وموافق عليها زي ما هي (خطوة «راجع صفحة الاستبدال والاسترجاع»). body = النص الجديد كله (فقرات قصيرة بينها سطر فاضي، و'## ' للعناوين).",
                     Obj("kind", new Dictionary<string, object> { { "type", "string" }, { "enum", new[] { "about", "shipping", "returns", "contact", "faq", "terms", "privacy", "custom" } } },
                         "id", Num("custom: id الصفحة"), "title", Str("العنوان (لازم لـ custom الجديدة)"), "body", Str("النص الجديد كله"), "keep_as_is", Bool("صفحة الاسترجاع تمام زي ما هي"), "!kind"),
                     a => Exec(w, a, "save_page", ShopJson.Str(ShopJson.At(a, "body"), 20).Trim().Length > 0 || ShopJson.Bool(ShopJson.At(a, "keep_as_is")), (x, b) => Task.FromResult(AiTools.ChatPage(x, b)))));
                 if (w.Wa)
-                    l.Add(Make("my_store_chat_photo", "صورة التاجر بعتها هنا في الشات (آخر " + PhotoHours + " ساعات) بتتحفظ في صور متجره. which: 1 = آخر صورة بعتها، 2 = اللي قبلها (لحد 10). use_as=logo = لوجو المتجر على طول، use_as=product مع product_id = تتضاف لصور المنتج ده، use_as=keep = بترجّع image path تستخدمه في my_store_product أو my_store_section أو my_store_look.",
-                        Obj("which", Num("1 = آخر صورة"), "use_as", new Dictionary<string, object> { { "type", "string" }, { "enum", new[] { "logo", "product", "keep" } } }, "product_id", Num("مع use_as=product"), "alt", Str("كلمتين عن الصورة"), "!use_as"),
+                    l.Add(Make("my_store_chat_photo", "صورة التاجر بعتها هنا في الشات (آخر " + PhotoHours + " ساعات) بتتحفظ في صور متجره. which: 1 = آخر صورة بعتها، 2 = اللي قبلها (لحد 10). use_as=logo = لوجو المتجر على طول، use_as=product مع product_id = تتضاف لصور المنتج ده، ومعاهم colour = تبقى صورة اللون ده وتاخد مكان صورته القديمة لوحدها (كده «استبدل صورة الأسود»)، use_as=keep = بترجّع image path تستخدمه في my_store_product أو my_store_section أو my_store_look.",
+                        Obj("which", Num("1 = آخر صورة"), "use_as", new Dictionary<string, object> { { "type", "string" }, { "enum", new[] { "logo", "product", "keep" } } }, "product_id", Num("مع use_as=product"), "colour", Str("مع product_id: لون من ألوان المنتج، والصورة تبقى صورته بدل القديمة"), "alt", Str("كلمتين عن الصورة"), "!use_as"),
                         a => Photo(w, a)));
             }
             l.Add(Make("my_account_pause", "إيقاف حساب التاجر مؤقتًا (on=true) أو رجوعه يشتغل (on=false). " + Pause.Effects + " ماتستخدمهاش غير لما التاجر يطلب الإيقاف أو الرجوع بنفسه بوضوح، وبعد ما تقوله إيه اللي هيحصل وتاخد موافقته.",
@@ -374,8 +374,8 @@ namespace RiwaqChat
             ShopFetch.Pic pic;
             try { pic = ShopFetch.Make(got.Bytes); } catch (ShopException ex) { return "ماتعملش: " + ex.Message; }
             if (pic == null) return "ماتعملش: دي مش صورة نقدر نستخدمها (JPG أو PNG أو WebP).";
-            int pid = ShopJson.Int(ShopJson.At(a, "product_id")); string alt = ShopJson.Str(ShopJson.At(a, "alt"), 160);
-            return await Exec(w, a, use == "logo" ? "set_look" : "add_image_from_url", true, (x, b) => Task.FromResult(AiTools.ChatPhoto(x, pic, use, pid, alt, urls[which - 1])));
+            int pid = ShopJson.Int(ShopJson.At(a, "product_id")); string alt = ShopJson.Str(ShopJson.At(a, "alt"), 160), colour = ShopJson.Str(ShopJson.At(a, "colour"), 40);
+            return await Exec(w, a, use == "logo" ? "set_look" : "add_image_from_url", true, (x, b) => Task.FromResult(AiTools.ChatPhoto(x, pic, use, pid, alt, urls[which - 1], colour)));
         }
 
         // «which» of every picture he just sent (the assistant sees them numbered oldest first, the tool counts from the newest).
@@ -440,8 +440,9 @@ namespace RiwaqChat
              .Append("، ربط رقم واتساب المتجر من «🔗 ربط بحساباتك» ← «واتساب» ").Append(dash).Append("#wa")
              .Append("، وربط صفحة الفيسبوك عشان المساعد يرد على ماسنجر ").Append(dash).Append("#social (ده غير لينك صفحته اللي بيظهر في المتجر: ده بيتحط بـ my_store_contact).");
             if (w.Wa)
-                t.Append("\n  • الصور: لو بعتلك صورة هنا وقال إنها اللوجو أو صورة منتج، استخدم my_store_chat_photo (which=1 آخر صورة بعتها، 2 اللي قبلها): use_as=logo للوجو، use_as=product مع product_id لصورة منتج (منتج جديد: اعمله الأول بـ my_store_product وبعدين حطله الصورة)، أو use_as=keep وخد الـ image path لقسم أو غلاف. ")
-                 .Append("لو بعت صورة من غير ما يقول هي لإيه، اسأله. صور كتير مرة واحدة: اديله my_store_photo_link يرمي فيه الصور كلها، وبعدين my_store_photos وحط كل صورة مع منتجها بالاسم.");
+                t.Append("\n  • الصور: لو بعتلك صورة هنا وقال إنها اللوجو أو صورة منتج، استخدم my_store_chat_photo (which=1 آخر صورة بعتها، 2 اللي قبلها): use_as=logo للوجو، use_as=product مع product_id لصورة منتج (منتج جديد: اعمله الأول بـ my_store_product وبعدين حطله الصورة)، ولو الصورة للون من ألوان المنتج ابعت colour كمان: بتاخد مكان صورة اللون ده لوحدها وباقي الألوان زي ما هي، فماتسألوش يشيل أنهي صورة وماتقترحش يشيل صور ألوان تانية، أو use_as=keep وخد الـ image path لقسم أو غلاف. ")
+                 .Append("لو بعت صورة من غير ما يقول هي لإيه، اسأله. صور كتير مرة واحدة: اديله my_store_photo_link يرمي فيه الصور كلها، وبعدين my_store_photos وحط كل صورة مع منتجها بالاسم. ")
+                 .Append("لو سأل صور منتج كاملة ولا لأ، أو المساعد هيعرف يبعتها للزبون: my_store_find بيقولك أنهي ألوان ليها صورة وأنهي لأ، والمساعد لما الزبون يطلب صور بيبعت صورة كل لون (لحد 8 في الرد) على واتساب وماسنجر وإنستجرام.");
             else
                 t.Append("\n  • الصور: الشات هنا مابياخدش صور. اديله لينك my_store_photo_link يرمي فيه الصور (اللوجو أو صور المنتجات)، ولما يقولك خلصت my_store_photos وحط كل صورة مكانها. أو يبعت الصورة لـ سيلّي على واتساب Sellybot.");
             if (w.Stores.Count > 1) t.Append("\n  • عنده أكتر من حساب: لو مش واضح يقصد أنهي متجر اسأله، وابعت اسمه في store.");
@@ -504,7 +505,7 @@ namespace RiwaqChat
             var words = ShopFileRead.Norm(Str(a, "query", 80)).Split(' ').Where(z => z.Length > 0).ToArray();
             var hits = words.Length == 0 ? d.Products.OrderByDescending(p => p.Id).ToList() : d.Products.Where(p => { var n = ShopFileRead.Norm(p.Name); return words.All(z => n.Contains(z)); }).ToList();
             return D("store_products", d.Products.Count, "found", hits.Count,
-                "products", hits.Take(20).Select(p => (object)D("id", p.Id, "name", p.Name, "price", p.Price, "old_price", p.OldPrice, "sections", p.Cats, "hidden", p.Status != "active", "pictures", p.Pics.Count, "link", sh.Url + "/p/" + p.Slug)).ToList());
+                "products", hits.Take(20).Select(p => (object)D("id", p.Id, "name", p.Name, "price", p.Price, "old_price", p.OldPrice, "sections", p.Cats, "hidden", p.Status != "active", "pictures", p.Pics.Count, "link", sh.Url + "/p/" + p.Slug)).Select(o => { ShopProd p; var r = (Dictionary<string, object>)o; if (d.ById.TryGetValue((int)r["id"], out p)) Colours(p, r); return o; }).ToList());
         }
 
         // a page: read it (no body), «it's fine as it is» (the returns step), or write it
@@ -528,20 +529,23 @@ namespace RiwaqChat
         // a chat picture already kept in this store: its path (2026-12-29: two reply runs of one chat each saved the same 2 pictures)
         static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> KeptPhotos = new System.Collections.Concurrent.ConcurrentDictionary<string, string>();
 
-        internal static object ChatPhoto(Ctx x, ShopFetch.Pic pic, string use, int pid, string alt, string from)
+        internal static object ChatPhoto(Ctx x, ShopFetch.Pic pic, string use, int pid, string alt, string from, string colour)
         {
             var sh = ShopOf(x, true); string key = x.S.Id + "|" + from, had; bool there = false; int? on = null;
             if (KeptPhotos.TryGetValue(key, out had))
                 using (var cmd = Db.Cmd(x.C, "SELECT ProductId FROM dbo.ShopImages WHERE StoreId=@s AND Path=@p", "@s", x.S.Id, "@p", had))
                 using (var rd = cmd.ExecuteReader()) if (rd.Read()) { there = true; on = rd.IsDBNull(0) ? (int?)null : (int)rd[0]; }
+            if (use == "product" && colour.Length > 0 && pid > 0) colour = ColourIn(x, sh, pid, colour); else colour = "";
+            if (there && colour.Length > 0 && (on == null || on == pid)) return PutOn(x, pid, colour, had);
             if (there && use == "product" && on == pid) return D("ok", true, "image", had, "added_to_product", pid);
             if (there && use == "keep") return D("ok", true, "image", had, "next", "Use this image path in my_store_product images, my_store_section image or my_store_look.");
             if (use == "product" && (pid <= 0 || ShopOwner.ProductFor(x.C, sh, pid) == null)) throw new AiToolError("المنتج ده مش موجود. دوّر عليه بـ my_store_find وابعت الـ id بتاعه، أو اعمله الأول بـ my_store_product.");
             if (!Web.Allow("ai-img:" + x.S.Id, 300, TimeSpan.FromHours(1))) throw new AiToolError("صور كتير في ساعة. استنى شوية.");
             Dictionary<string, object> r;
-            try { r = ShopFetch.Keep(x.C, x.S.Id, use == "product" ? (int?)pid : null, pic, alt); } catch (ShopException ex) { throw new AiToolError(ex.Message); }
+            try { r = ShopFetch.Keep(x.C, x.S.Id, use == "product" && colour.Length == 0 ? (int?)pid : null, pic, alt); } catch (ShopException ex) { throw new AiToolError(ex.Message); }
             if (KeptPhotos.Count > 5000) KeptPhotos.Clear();
             KeptPhotos[key] = (string)r["path"];
+            if (colour.Length > 0) return PutOn(x, pid, colour, (string)r["path"]);
             if (use == "product") { Shops.Bump(x.C, x.S.Id); return D("ok", true, "image", r["path"], "added_to_product", pid); }
             if (use == "logo") return D("ok", true, "image", r["path"], "logo", SetLook(x, D("logo_image", r["path"])));
             return D("ok", true, "image", r["path"], "next", "Use this image path in my_store_product images, my_store_section image or my_store_look.");

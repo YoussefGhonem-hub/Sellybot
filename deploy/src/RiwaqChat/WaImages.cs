@@ -95,12 +95,12 @@ namespace RiwaqChat
         }
 
         // seen = the pictures the assistant gets, sent = the ones in the customer's newest turn
-        public static string NoteFor(int seen, int sent)
+        public static string NoteFor(int seen, int sent, bool owner = false)
         {
             if (seen == 0) return "";
-            return Note + (sent <= 1 ? "" : seen >= sent
-                ? "\n- الزبون بعت " + sent + " صور ورا بعض، وكلها قدامك بالترتيب (صورة 1 هي الأقدم): بص عليها كلها قبل ما ترد، وماتقولش إن وصلك أقل من كده."
-                : "\n- الزبون بعت " + sent + " صورة، وقدامك منهم " + seen + " بس: قوله بصراحة إنك شفت " + seen + " من " + sent + "، ولو محتاج الباقي اطلب منه يبعتهم تاني على دفعات (لحد " + MaxPerTurn + " في المرة).");
+            return (owner ? OwnerNote : Note) + (sent <= 1 ? "" : seen >= sent
+                ? "\n- " + (owner ? "التاجر" : "الزبون") + " بعت " + sent + " صور ورا بعض، وكلها قدامك بالترتيب (صورة 1 هي الأقدم): بص عليها كلها قبل ما ترد، وماتقولش إن وصلك أقل من كده."
+                : "\n- " + (owner ? "التاجر" : "الزبون") + " بعت " + sent + " صورة، وقدامك منهم " + seen + " بس: قوله بصراحة إنك شفت " + seen + " من " + sent + "، ولو محتاج الباقي اطلب منه يبعتهم تاني على دفعات (لحد " + MaxPerTurn + " في المرة).");
         }
 
         // The picture as an image block for Claude, or null (gone, too big, not a picture). Wapilot's media links may want its token.
@@ -158,6 +158,12 @@ namespace RiwaqChat
         }
 
         // For the assistant, when the customer's newest turn has pictures in it
+        // سيلّي with a merchant who has a store (2026-12-29: he sent «صوره النبيتي والاسود القطيفه» and was offered his own suit with its price)
+        const string OwnerNote = "\n- صاحب المتجر بعتلك صورة لمتجره هو (موجودة في رسالته)، وهو مش زبون بيسأل عن منتج: ماترشّحلوش منتجاته ولا أسعارها. " +
+            "لو قال المنتج أو اللون (زي «صورة النبيتي والأسود القطيفه»): بص على الصور واعرف كل صورة لأنهي لون بنفسك، هات المنتج بـ my_store_find، وحط كل صورة على لونها على طول بـ my_store_chat_photo (use_as=product ومعاه product_id و colour)، وبعدها قوله عملت إيه. " +
+            "ماتسألوش أنهي صورة لأنهي لون لو اللون باين، واسأله سؤال واحد بس لو مش عارف الصورة لإيه أو لونين شبه بعض. " +
+            "لو إيصال أو تحويل أو فاتورة أو أي ورقة: قوله إنها وصلت، من غير ما تحكم عليها. لو صورة شاشة لمشكلة: ساعده في المشكلة.";
+
         public const string Note = "\n- الزبون بعت صورة (موجودة في رسالته). لو صورة منتج: دوّر في منتجات المتجر على الأقرب ليها ورشّحه بالاسم والسعر واللينك، " +
             "ولو مش متأكد إنه نفس المنتج قول كده بصراحة واسأله سؤال يوضّح (اللون، المقاس، الخامة). ماتخترعش منتج مش في بيانات المتجر. " +
             "لو الصورة لمشكلة (منتج تالف، أوردر غلط): اعتذر بلطف ووضّح إن المتجر هيشوفها ويتابع معاه، وماتوعدش بحاجة. " +
