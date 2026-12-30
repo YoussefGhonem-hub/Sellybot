@@ -1,10 +1,10 @@
 // api/tts.ashx — سيلّي's spoken answers in a real Egyptian voice (the user, 2026-12-30: «مفيش رد بالصوت»; Chrome on a computer has no
-// Arabic voice, so widget.js asks here first and falls back to the browser's voice when this is off or fails).
-//   POST t=<up to 400 letters>  ->  audio/mpeg (Azure Speech, ar-EG-SalmaNeural)
+// Arabic voice). The browser's voice is never used: when this is off or fails, the widget shows the words only.
+//   POST t=<up to 400 letters>  ->  audio/mpeg (Azure Speech, ar-EG-ShakirNeural: the user 2026-12-30 asked for a man's voice instead of «سلمى»)
 // Only Sellybot's own pages (ShopByChat.OwnPage): a store's site or another site can't spend it. Azure's free tier (F0) is 0.5M letters a
 // month and simply stops when that is used up (no bill), so a day's share (TtsDailyLetters, ~16,000) keeps one busy day or one abuser
 // from using the whole month. Keys: AzureSpeechKey / AzureSpeechRegion in web.config (GitHub secrets AZURE_SPEECH_KEY / _REGION);
-// not filled in = 404 "off", and the widget reads with the browser's voice as before.
+// not filled in = 404 "off", and the widget shows the words only.
 using System;
 using System.Net.Http;
 using System.Security;
@@ -17,7 +17,7 @@ namespace RiwaqChat
 {
     public static class Tts
     {
-        public const string Voice = "ar-EG-SalmaNeural";
+        public const string Voice = "ar-EG-ShakirNeural";
         public const int MaxLetters = 400;
         static string Key(string n) { var v = (Web.Setting(n) ?? "").Trim(); return v.StartsWith("PUT-", StringComparison.Ordinal) ? "" : v; }
         public static string SpeechKey { get { return Key("AzureSpeechKey"); } }
@@ -87,7 +87,7 @@ namespace RiwaqChat
                 if (!Tts.Spend(text.Length)) { Web.Error(res, 429, "day_used"); return; }
                 byte[] mp3;
                 using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(12))) mp3 = await Tts.Speak(text, cts.Token);
-                if (mp3 == null || mp3.Length < 200) { Web.Error(res, 502, "voice_empty"); return; }   // nothing to say: the widget uses the browser's voice
+                if (mp3 == null || mp3.Length < 200) { Web.Error(res, 502, "voice_empty"); return; }   // nothing to say: the widget shows the words only
                 res.StatusCode = 200; res.ContentType = "audio/mpeg";
                 res.Headers["X-Content-Type-Options"] = "nosniff";
                 res.OutputStream.Write(mp3, 0, mp3.Length);

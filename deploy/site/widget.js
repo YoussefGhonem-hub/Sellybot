@@ -1494,15 +1494,15 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
   // The user: «اتكلم مع البوت واطلب منه حاجات وهو يرد عليا». The mic beside «إرسال» starts a voice talk: the browser turns what the
   // visitor says into words (ar-EG), the words go to the assistant like a typed question, and the answer is read out loud with the
   // browser's own Arabic voice, sentence by sentence while it arrives. Then it listens again, until the mic is pressed again, the
-  // chat closes or nobody speaks twice in a row. The browser hears; the answer is read by «سلمى» only (api/tts.ashx, Tts.cs).
+  // chat closes or nobody speaks twice in a row. The browser hears; the answer is read by Azure's Egyptian voice only («شاكر», api/tts.ashx, Tts.cs).
   // While it is on, سيلّي turns into a robot (robotArt) whose mouth moves while it talks. Only Sellybot's own chat for now (a test).
   // «أهلاً سيلّي» / «hi selly» (the user, the same day: «زي ما بعمل مع الآيفون»): once turned on in the voice band (kept in this
   // browser, a computer only), the page listens for those words and starts a voice talk without opening the chat: the bubble
   // itself becomes the robot and its note shows what it heard and what it answers. Words after the name are the first question.
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var V = { on: false, rec: null, sp: null, idle: 0, err: null, last: "", warned: false };
-  // سيلّي's voice is «سلمى» only (api/tts.ashx, Azure; the user 2026-12-30: «اللهجه المتصفح وحشه جدااا… استخدم azure على طول»), played
-  // through Web Audio. The browser's own voice is never used: when سلمى can't answer, the words are shown and nothing is read.
+  // سيلّي's voice is Azure's Egyptian «شاكر» only (api/tts.ashx; was «سلمى» until the user asked for a man's voice; the user 2026-12-30: «اللهجه المتصفح وحشه جدااا… استخدم azure على طول»), played
+  // through Web Audio. The browser's own voice is never used: when Azure can't answer, the words are shown and nothing is read.
   // A browser plays sound only after a tap on the page, so any tap wakes Web Audio (the mic tap, or a click before «أهلاً سيلّي»).
   var AC = window.AudioContext || window.webkitAudioContext;
   var CLOUD = { off: !AC || !window.fetch, ctx: null, until: 0, noted: {} };
@@ -1643,31 +1643,49 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
     V.sp = api;
     return api;
   }
-  function listen() {
+  // the browser ends on the first short pause; سيلّي waits for VGAP of silence after the last word, so a pause mid-sentence doesn't cut the owner off
+  var VGAP = 2200;
+  function vSend(q) { V.idle = 0; $(".q").value = ""; vState("think"); ask(q.slice(0, 600)); }
+  function listen(pre, lastAt) {
     if (!V.on || busy || V.rec || V.sp || PA.hold) return;
     if (flow || $(".q").type === "password") { voiceStop(); return; }   // a form (sign-up, a password): typed by hand
-    var r = new SR(), heard = "";
+    var r = new SR(), heard = "", tm = null, last = lastAt || 0;
+    pre = pre || "";
     V.rec = r; V.err = null; V.last = "";
-    r.lang = "ar-EG"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    r.lang = "ar-EG"; r.interimResults = true; r.maxAlternatives = 1;
+    r.continuous = !!(window.matchMedia && matchMedia("(pointer:fine)").matches);   // phones repeat words in continuous mode: there it restarts instead
+    function all() { return (pre + " " + heard).replace(/\s+/g, " ").trim(); }
+    function send() {
+      if (V.rec !== r) return;   // stopped or taken over meanwhile
+      V.rec = null; r.onend = null; try { r.abort(); } catch (e) {}
+      var q = all(); if (V.on && q) vSend(q);
+    }
+    function wait(ms) { clearTimeout(tm); tm = setTimeout(send, Math.max(300, ms)); }
+    if (pre) wait(VGAP - (Date.now() - last));
     r.onresult = function (e) {
       var fin = "", mid = "";
       for (var i = 0; i < e.results.length; i++) { var x = e.results[i][0].transcript; if (e.results[i].isFinal) fin += x; else mid += x; }
       heard = (fin + " " + mid).replace(/\s+/g, " ").trim();
-      $(".q").value = heard; vState("listen", heard);
+      last = Date.now(); wait(VGAP);
+      $(".q").value = all(); vState("listen", all());
     };
     r.onerror = function (e) { V.err = e.error; };
     r.onend = function () {
       if (V.rec !== r) return;
+      clearTimeout(tm);
       V.rec = null;
       if (!V.on) return;
-      var q = heard.trim();
-      if (q) { V.idle = 0; $(".q").value = ""; vState("think"); ask(q.slice(0, 600)); return; }
+      var q = all();
+      if (q) {
+        if (V.err !== "network" && Date.now() - last < VGAP - 300) { listen(q, last); if (V.rec) return; }   // a pause, not the end: keep listening
+        vSend(q); return;
+      }
       if (V.err === "not-allowed" || V.err === "service-not-allowed") { voiceStop(); addErr("محتاج تسمح للمتصفح يستخدم المايك 🎤 (من علامة القفل جنب عنوان الموقع)، وبعدين دوس على المايك تاني."); return; }
       if (V.err === "network") { voiceStop(); addErr("المتصفح مقدرش يسمع الصوت دلوقتي 😕 اتأكد من النت وجرّب تاني، أو اكتب سؤالك."); return; }
       if (++V.idle >= 2) { voiceStop(); return; }   // nobody spoke twice: stop listening
       listen();
     };
-    try { r.start(); vState("listen"); } catch (e) { V.rec = null; voiceStop(); }
+    try { r.start(); vState("listen", pre || undefined); } catch (e) { V.rec = null; clearTimeout(tm); if (!pre) voiceStop(); }   // with words already heard, the caller sends them
   }
   // o.wake: started by «أهلاً سيلّي» (the chat may stay closed); o.first: words said after the name = the first question
   function voiceStart(o) {
@@ -1700,10 +1718,13 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
   var W = { rec: null, hit: false, fails: 0 };
   function wakeOk() { return VOICE && !!SR && window.matchMedia && matchMedia("(pointer:fine)").matches; }
   // the owner (dashboard, admin: HELP) has it on unless they turned it off; a visitor turns it on with the button
-  function wakeWanted() { var v = null; try { v = localStorage.getItem("sb-wake"); } catch (e) {} return v === "1" || (HELP && v !== "0"); }
-  function wakeSet(on) { try { localStorage.setItem("sb-wake", on ? "1" : "0"); } catch (e) {} wakeBtn(); if (on) wakeListen(); else wakeStop(); }
+  // sb-wake2: a new key, so an old «off» from the first days (the button was an opt-in then) doesn't keep it off for the owner
+  var WAKE_KEY = "sb-wake2";
+  function wakeWanted() { var v = null; try { v = localStorage.getItem(WAKE_KEY); } catch (e) {} return v === "1" || (HELP && v !== "0"); }
+  function wakeSet(on) { try { localStorage.setItem(WAKE_KEY, on ? "1" : "0"); } catch (e) {} wakeBtn(); if (on) wakeListen(); else wakeStop(); }
   function wakeBtn() { var b = $(".wk"); if (!b) return; var on = wakeWanted(); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); b.textContent = on ? "✓ بسمعك لما تقول «أهلاً سيلّي»" : "اسمعني لما أقول «أهلاً سيلّي»"; }
-  function wakeListen() {
+  // force: the owner tapped the page, so the browser may ask for the mic once (after that it listens by itself on every visit)
+  function wakeListen(force) {
     if (!wakeOk() || !wakeWanted() || V.on || W.rec || W.denied || document.hidden) return;
     if (W.mic === undefined && navigator.permissions && navigator.permissions.query) {   // listens only where the mic is already allowed (no ask out of nowhere)
       W.mic = null;
@@ -1712,24 +1733,35 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
       }, function () { W.mic = "unknown"; wakeListen(); });
       return;
     }
-    if (W.mic === null || W.mic === "denied" || (W.mic === "prompt" && !wakeTapped())) return;
-    var r = new SR(); W.rec = r; W.hit = false; var err = null;
+    if (W.mic === null || W.mic === "denied" || (W.mic === "prompt" && !wakeTapped() && !(force && HELP))) return;
+    var r = new SR(); W.rec = r; W.hit = false; var err = null, from = -1, tm = null;
     r.lang = "ar-EG"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+    function rest(res) {   // the words after the name, up to now (pauses included)
+      var t = res[from][0].transcript, m = t.match(WAKE_RE), s = m ? t.slice(m.index + m[0].length) : t;
+      for (var j = from + 1; j < res.length; j++) s += " " + res[j][0].transcript;
+      return s.replace(/^[\s،,.!؟?]+/, "").replace(/\s+/g, " ").trim();
+    }
+    function go(q) {
+      if (W.rec !== r) return;
+      clearTimeout(tm); W.rec = null; r.onend = null; try { r.abort(); } catch (x) {}
+      voiceStart({ wake: true, first: q.length > 2 ? q : "" });
+    }
     r.onresult = function (e) {
       W.fails = 0;
-      for (var i = e.resultIndex; i < e.results.length; i++) {
-        var t = e.results[i][0].transcript, m = t.match(WAKE_RE);
-        if (!m) continue;
-        if (!e.results[i].isFinal) { if (!W.hit) { W.hit = true; $(".launcher").classList.add("vListen"); lbArt(true); } continue; }   // heard the name: wait for the rest of the sentence
-        var rest = t.slice(m.index + m[0].length).replace(/^[\s،,.!؟?]+/, "").trim();
-        W.rec = null; r.onend = null; try { r.abort(); } catch (x) {}
-        voiceStart({ wake: true, first: rest.length > 2 ? rest : "" });
-        return;
+      if (from < 0) for (var i = e.resultIndex; i < e.results.length; i++) {
+        if (!e.results[i][0].transcript.match(WAKE_RE)) continue;
+        if (!W.hit) { W.hit = true; $(".launcher").classList.add("vListen"); lbArt(true); }
+        if (e.results[i].isFinal) from = i;   // heard the name: now wait for the rest of the sentence
+        break;
       }
+      if (from < 0) return;
+      var q = rest(e.results); r.got = q;
+      clearTimeout(tm); tm = setTimeout(function () { go(r.got); }, VGAP);   // a pause mid-sentence doesn't cut it off
     };
     r.onerror = function (e) { err = e.error; if (err === "not-allowed" || err === "service-not-allowed") { W.rec = null; r.onend = null; W.denied = true; } };
     r.onend = function () {
       if (W.rec !== r) return;
+      if (from >= 0) { go(r.got || ""); return; }   // the browser ended after the name: what was said is the question
       W.rec = null;
       if (W.hit && !V.on) { W.hit = false; $(".launcher").classList.remove("vListen"); lbArt(false); }
       if (err && err !== "no-speech" && err !== "aborted") W.fails++;
@@ -1738,7 +1770,7 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
     };
     try { r.start(); } catch (x) { W.rec = null; }
   }
-  function wakeTapped() { try { return localStorage.getItem("sb-wake") === "1"; } catch (e) { return false; } }
+  function wakeTapped() { try { return localStorage.getItem(WAKE_KEY) === "1"; } catch (e) { return false; } }
   function wakeStop() { var r = W.rec; W.rec = null; if (r) { r.onend = null; try { r.abort(); } catch (x) {} } }
   if (VOICE) {
     var mic = document.createElement("button");
@@ -1756,7 +1788,7 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
     $("form").parentNode.insertBefore(vst, $("form"));
     wakeBtn();
     if (wakeOk()) {
-      ["pointerdown", "keydown"].forEach(function (ev) { window.addEventListener(ev, function () { if (wakeWanted() && (!CLOUD.ctx || CLOUD.ctx.state !== "running")) acx(); }, true); });
+      ["pointerdown", "keydown"].forEach(function (ev) { window.addEventListener(ev, function () { if (wakeWanted() && (!CLOUD.ctx || CLOUD.ctx.state !== "running")) acx(); if (HELP && W.mic === "prompt") wakeListen(true); }, true); });
       setTimeout(wakeListen, 1500);
       document.addEventListener("visibilitychange", function () { if (document.hidden) wakeStop(); else setTimeout(wakeListen, 400); });
     }
