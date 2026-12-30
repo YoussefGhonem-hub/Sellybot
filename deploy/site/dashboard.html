@@ -6883,7 +6883,7 @@
 <script src="money.js?v=1"></script><!-- pounds or dollars: the visitor's country on the sign-up form, the account's after it -->
 <script src="offer.js?v=3"></script><!-- «عرض الشهرين»: the popup and the card (offer.js); ci-deploy.ps1 stamps its ?v= -->
 <script src="feat-icons.js"></script>
-<script src="widget.js?v=20261213a" data-art-only="1"></script>
+<script src="widget.js?v=20261230a" data-art-only="1"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -13892,9 +13892,9 @@
   }
 
   // ---------------- look (bubble style + color) ----------------
-  var GROUPS = { stylesLogo: ["logo"], stylesStd: ["classic", "pill", "agent", "minimal", "orb", "duo", "wave", "mail", "phone"], stylesFun: ["bear", "cat", "blob", "robot", "owl", "ghost", "bunny", "penguin", "fox", "panda", "frog", "monkey"], stylesAny: ["bag", "gift", "star", "heart", "cup", "cart", "shirt", "box", "diamond", "cake"] };
+  var GROUPS = { stylesLogo: ["logo"], stylesStd: ["classic", "pill", "agent", "minimal", "orb", "duo", "wave", "mail", "phone"], stylesFun: ["bear", "cat", "blob", "robot", "owl", "ghost", "bunny", "penguin", "fox", "panda", "frog", "monkey", "marshmallow"], stylesAny: ["bag", "gift", "star", "heart", "cup", "cart", "shirt", "box", "diamond", "cake"] };
   var NOTES = { classic: "بسيط ومعروف", pill: "زرار فيه كلام", agent: "موظف خدمة عملاء", minimal: "هادي وشيك", bear: "بيتكلم وبيرش 🧽", cat: "بتهز ديلها", blob: "وحش لطيف", bag: "لأي متجر", gift: "هدايا وورد", star: "تجميل وموضة", orb: "شكل عصري ✦", duo: "رسايل رايحة جاية", wave: "بيسلّم على زباينك", robot: "إلكترونيات وتقنية", owl: "كتب وتعليم", ghost: "بيطير وبيهزّر", bunny: "أطفال وألعاب", heart: "تجميل وهدايا", cup: "كافيهات وأكل", cart: "سوبر ماركت وأي متجر",
-    mail: "رسالة جديدة 📩", phone: "شات على الموبايل", penguin: "بيتمايل يمين وشمال", fox: "شقي وبيهز ديله", panda: "هادي وكيوت", frog: "بينطّ 🐸", monkey: "بيسمع مزيكا وبيسلّم 🎧",
+    mail: "رسالة جديدة 📩", phone: "شات على الموبايل", penguin: "بيتمايل يمين وشمال", fox: "شقي وبيهز ديله", panda: "هادي وكيوت", frog: "بينطّ 🐸", monkey: "بيسمع مزيكا وبيسلّم 🎧", marshmallow: "طري وبيتنطط وبيسلّم",
     shirt: "ملابس وموضة", box: "شحن وتوصيل", diamond: "إكسسوارات ومجوهرات", cake: "حلويات ومخبوزات" };
   var SWATCHES = ["#e8774a", "#e8a33d", "#d64545", "#e84a8a", "#9b5de5", "#5b5bd6", "#1a73e8", "#0ea5a4", "#2f8f5b", "#6b8e23", "#1f3a5f", "#222222"];
   var look = { style: "classic", color: "#e8774a", title: "", logoFit: "contain" }, lookInit = false, pvView = "bubble";

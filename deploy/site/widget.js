@@ -524,6 +524,23 @@
           '<g class="sbDots"><rect x="41" y="50" width="38" height="20" rx="10" fill="#fff8f3" stroke="var(--c)" stroke-width="2"/><circle cx="51" cy="60" r="3.4" fill="var(--c)"/><circle cx="60" cy="60" r="3.4" fill="var(--c)"/><circle cx="69" cy="60" r="3.4" fill="var(--c)"/></g>', "sb");
       }
     },
+    // a soft marshmallow: a puffy white body edged and shaded in the brand colour; it squishes and bounces
+    marshmallow: {
+      name: "مارشميلو", art: function () {
+        var puff = "#fffaf6";
+        return svg("0 0 120 120",
+          '<path class="tw" d="M104 14 l2.6 6 6 2.6 -6 2.6 -2.6 6 -2.6 -6 -6 -2.6 6 -2.6z" fill="var(--c2)"/><path class="tw t2" d="M14 26 l2 4.6 4.6 2 -4.6 2 -2 4.6 -2 -4.6 -4.6 -2 4.6 -2z" fill="var(--c2)"/>' +
+          '<ellipse cx="60" cy="113" rx="38" ry="5" fill="var(--c3)" opacity=".22"/>' +
+          '<g class="squish">' +
+          '<path d="M24 36 C24 16 96 16 96 36 C106 54 106 86 97 101 C94 117 26 117 23 101 C14 86 14 54 24 36Z" fill="' + puff + '" stroke="var(--c2)" stroke-width="3.5" stroke-linejoin="round"/>' +
+          '<path d="M24 36 C24 16 96 16 96 36 C96 51 24 51 24 36Z" fill="#fff"/>' +
+          '<path d="M24 36 C24 51 96 51 96 36" stroke="var(--c2)" stroke-width="2.6" fill="none" opacity=".7"/>' +
+          '<path d="M90 52 C97 66 97 88 91 102" stroke="var(--c)" stroke-width="8" fill="none" stroke-linecap="round" opacity=".14"/>' +
+          '<path d="M27 58 C24 70 24 82 27 92" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+          '<ellipse cx="44" cy="29" rx="11" ry="3.8" fill="var(--c2)" opacity=".26" transform="rotate(-6 44 29)"/>' +
+          eyes(46, 74, 70, 5.4) + cheeks(35, 85, 81, 6.8) + mouth(60, 81, 6.8) + "</g>", "face");
+      }
+    },
     monkey: {
       name: "قرد مبرمج", art: function () { return svg("0 0 120 120", '<g class="headG">' + monkeyHeadParts() + "</g>", "face"); }, launcher: monkeyFull, tall: true
     }
@@ -657,6 +674,10 @@ button{font:inherit;cursor:pointer;color:inherit}
 @keyframes xDash{0%,66%,100%{opacity:0;transform:translateX(6px)}76%{opacity:.9}92%{opacity:0;transform:translateX(-6px)}}
 .art .flame{transform-box:fill-box;transform-origin:50% 100%;animation:xFlick .9s ease-in-out infinite}
 @keyframes xFlick{0%,100%{transform:scale(1) rotate(-4deg)}50%{transform:scale(.86,1.12) rotate(4deg)}}
+/* marshmallow: squishes down and bounces up soft */
+.art .squish{transform-box:fill-box;transform-origin:50% 100%;animation:xSquish 3s ease-in-out infinite}
+.talking .art .squish{animation-duration:.9s}
+@keyframes xSquish{0%,62%,100%{transform:translateY(0) scale(1,1)}70%{transform:translateY(0) scale(1.08,.9)}80%{transform:translateY(-8px) scale(.95,1.06)}90%{transform:translateY(0) scale(1.05,.95)}96%{transform:scale(.99,1.01)}}
 /* monkey: bobs its head to the music, notes float out of the headphones, the code glows, the tail swings */
 .art .mkHead{transform-box:fill-box;transform-origin:50% 90%;animation:mkBob 1.3s ease-in-out infinite}
 @keyframes mkBob{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) translateY(1.5px)}}

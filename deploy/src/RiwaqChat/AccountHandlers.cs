@@ -483,7 +483,7 @@ namespace RiwaqChat
         {
             "classic", "pill", "agent", "minimal", "bear", "cat", "blob", "bag", "gift", "star",
             "orb", "duo", "wave", "robot", "owl", "ghost", "bunny", "heart", "cup", "cart",
-            "mail", "phone", "penguin", "fox", "panda", "frog", "shirt", "box", "diamond", "cake", "monkey",
+            "mail", "phone", "penguin", "fox", "panda", "frog", "shirt", "box", "diamond", "cake", "monkey", "marshmallow",
             "logo"   // the store's own logo (StoreLogo.cs): only once one is uploaded
         };
 

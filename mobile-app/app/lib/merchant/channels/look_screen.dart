@@ -22,7 +22,7 @@ import 'common.dart';
 const _groups = [
   ('🖼️ لوجو متجرك', ['logo'], true),
   ('أشكال كلاسيك', ['classic', 'pill', 'agent', 'minimal', 'orb', 'duo', 'wave', 'mail', 'phone'], false),
-  ('أشكال مضحكة 😄', ['bear', 'cat', 'blob', 'robot', 'owl', 'ghost', 'bunny', 'penguin', 'fox', 'panda', 'frog', 'monkey'], false),
+  ('أشكال مضحكة 😄', ['bear', 'cat', 'blob', 'robot', 'owl', 'ghost', 'bunny', 'penguin', 'fox', 'panda', 'frog', 'monkey', 'marshmallow'], false),
   ('تنفع لأي نوع متجر', ['bag', 'gift', 'star', 'heart', 'cup', 'cart', 'shirt', 'box', 'diamond', 'cake'], true),
 ];
 // the names are widget.js's STYLES[..].name, the lines the dashboard's NOTES
@@ -30,13 +30,13 @@ const _names = {
   'classic': 'كلاسيك', 'pill': 'زرار اسألنا', 'agent': 'خدمة عملاء', 'minimal': 'بسيط', 'bear': 'دب لطيف', 'cat': 'قطقوطة', 'blob': 'بلوبي', 'bag': 'شنطة تسوق',
   'gift': 'هدية', 'star': 'نجمة', 'orb': 'ذكاء اصطناعي', 'duo': 'محادثة', 'wave': 'إيد بتسلّم', 'robot': 'روبوت', 'owl': 'بومة', 'ghost': 'شبح لطيف',
   'bunny': 'أرنوب', 'heart': 'قلب', 'cup': 'كوباية قهوة', 'cart': 'عربية تسوق', 'mail': 'جواب', 'phone': 'موبايل', 'penguin': 'بطريق', 'fox': 'ثعلوب',
-  'panda': 'باندا', 'frog': 'ضفدوع', 'shirt': 'تيشيرت', 'box': 'كرتونة شحن', 'diamond': 'ألماظة', 'cake': 'تورتة', 'logo': 'لوجو متجرك', 'monkey': 'قرد مبرمج',
+  'panda': 'باندا', 'frog': 'ضفدوع', 'shirt': 'تيشيرت', 'box': 'كرتونة شحن', 'diamond': 'ألماظة', 'cake': 'تورتة', 'logo': 'لوجو متجرك', 'monkey': 'قرد مبرمج', 'marshmallow': 'مارشميلو',
 };
 const _notes = {
   'classic': 'بسيط ومعروف', 'pill': 'زرار فيه كلام', 'agent': 'موظف خدمة عملاء', 'minimal': 'هادي وشيك', 'bear': 'بيتكلم وبيرش 🧽', 'cat': 'بتهز ديلها', 'blob': 'وحش لطيف',
   'bag': 'لأي متجر', 'gift': 'هدايا وورد', 'star': 'تجميل وموضة', 'orb': 'شكل عصري ✦', 'duo': 'رسايل رايحة جاية', 'wave': 'بيسلّم على زباينك', 'robot': 'إلكترونيات وتقنية',
   'owl': 'كتب وتعليم', 'ghost': 'بيطير وبيهزّر', 'bunny': 'أطفال وألعاب', 'heart': 'تجميل وهدايا', 'cup': 'كافيهات وأكل', 'cart': 'سوبر ماركت وأي متجر', 'mail': 'رسالة جديدة 📩',
-  'phone': 'شات على الموبايل', 'penguin': 'بيتمايل يمين وشمال', 'fox': 'شقي وبيهز ديله', 'panda': 'هادي وكيوت', 'frog': 'بينطّ 🐸', 'monkey': 'بيسمع مزيكا وبيسلّم 🎧',
+  'phone': 'شات على الموبايل', 'penguin': 'بيتمايل يمين وشمال', 'fox': 'شقي وبيهز ديله', 'panda': 'هادي وكيوت', 'frog': 'بينطّ 🐸', 'monkey': 'بيسمع مزيكا وبيسلّم 🎧', 'marshmallow': 'طري وبيتنطط وبيسلّم',
   'shirt': 'ملابس وموضة', 'box': 'شحن وتوصيل', 'diamond': 'إكسسوارات ومجوهرات', 'cake': 'حلويات ومخبوزات',
 };
 const _swatches = ['#e8774a', '#e8a33d', '#d64545', '#e84a8a', '#9b5de5', '#5b5bd6', '#1a73e8', '#0ea5a4', '#2f8f5b', '#6b8e23', '#1f3a5f', '#222222'];

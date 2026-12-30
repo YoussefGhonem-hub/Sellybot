@@ -13,6 +13,12 @@
 // - After loading, the entries this browser hasn't seen yet open once in the "الجديد في Sellybot" window.
 window.SB_NEWS = [
   {
+    id: "2026-12-30-marshmallow", date: "2026-12-30", icon: "☁️", feature: "styles",
+    title: "شكل جديد للشات: مارشميلو",
+    text: "مارشميلو طري بيتنطط وبيسلّم على زباينك، وحوافه وضله بياخدوا لون براندك.",
+    link: { tab: "look", label: "جرّبه على متجرك" }
+  },
+  {
     id: "2026-12-29-colours", date: "2026-12-29", icon: "🖼️", shop: true,
     title: "المساعد بيبعت صورة لكل لون",
     text: "زبون قال «ابعتلي صور» على الواتساب أو الماسنجر أو إنستجرام؟ المساعد بيبعتله صورة لكل لون متاح من المنتج، مش أول 4 صور بس.",
