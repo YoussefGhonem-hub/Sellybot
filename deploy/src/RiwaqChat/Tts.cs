@@ -76,7 +76,10 @@ namespace RiwaqChat
                 if (req.HttpMethod != "POST") { Web.Error(res, 405, "method_not_allowed"); return; }
                 if (!Tts.Ready) { Web.Error(res, 404, "off"); return; }
                 if (!ShopByChat.OwnPage(req)) { Web.Error(res, 403, "forbidden"); return; }
-                var text = (req.Form["t"] ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
+                // the body read as UTF-8 by hand: the host's Request.Form turned the Arabic into marks Azure had nothing to say for (0 bytes)
+                if (req.ContentLength > 16000) { Web.Error(res, 413, "too_long"); return; }
+                string raw; using (var sr = new System.IO.StreamReader(req.InputStream, Encoding.UTF8)) raw = sr.ReadToEnd();
+                var text = (HttpUtility.ParseQueryString(raw, Encoding.UTF8)["t"] ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
                 if (text.Length == 0) { Web.Error(res, 400, "empty"); return; }
                 if (text.Length > Tts.MaxLetters) text = text.Substring(0, Tts.MaxLetters);
                 var ip = Web.Ip(req);
@@ -84,6 +87,7 @@ namespace RiwaqChat
                 if (!Tts.Spend(text.Length)) { Web.Error(res, 429, "day_used"); return; }
                 byte[] mp3;
                 using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(12))) mp3 = await Tts.Speak(text, cts.Token);
+                if (mp3 == null || mp3.Length < 200) { Web.Error(res, 502, "voice_empty"); return; }   // nothing to say: the widget uses the browser's voice
                 res.StatusCode = 200; res.ContentType = "audio/mpeg";
                 res.Headers["X-Content-Type-Options"] = "nosniff";
                 res.OutputStream.Write(mp3, 0, mp3.Length);
