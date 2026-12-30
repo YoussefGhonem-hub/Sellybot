@@ -1489,34 +1489,28 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
   // The user: «اتكلم مع البوت واطلب منه حاجات وهو يرد عليا». The mic beside «إرسال» starts a voice talk: the browser turns what the
   // visitor says into words (ar-EG), the words go to the assistant like a typed question, and the answer is read out loud with the
   // browser's own Arabic voice, sentence by sentence while it arrives. Then it listens again, until the mic is pressed again, the
-  // chat closes or nobody speaks twice in a row. The browser hears; the answer is read by «سلمى» (api/tts.ashx, Tts.cs) or the browser.
+  // chat closes or nobody speaks twice in a row. The browser hears; the answer is read by «سلمى» only (api/tts.ashx, Tts.cs).
   // While it is on, سيلّي turns into a robot (robotArt) whose mouth moves while it talks. Only Sellybot's own chat for now (a test).
   // «أهلاً سيلّي» / «hi selly» (the user, the same day: «زي ما بعمل مع الآيفون»): once turned on in the voice band (kept in this
   // browser, a computer only), the page listens for those words and starts a voice talk without opening the chat: the bubble
   // itself becomes the robot and its note shows what it heard and what it answers. Words after the name are the first question.
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var TTS = window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null;
   var V = { on: false, rec: null, sp: null, idle: 0, err: null, last: "", warned: false };
-  // سيلّي's own voice (api/tts.ashx, Azure «سلمى», the user 2026-12-30): asked first, played through Web Audio (a phone lets that play
-  // once the mic tap woke it). Off (404), refused or failing = the browser's own voice for the rest of this visit.
+  // سيلّي's voice is «سلمى» only (api/tts.ashx, Azure; the user 2026-12-30: «اللهجه المتصفح وحشه جدااا… استخدم azure على طول»), played
+  // through Web Audio. The browser's own voice is never used: when سلمى can't answer, the words are shown and nothing is read.
+  // A browser plays sound only after a tap on the page, so any tap wakes Web Audio (the mic tap, or a click before «أهلاً سيلّي»).
   var AC = window.AudioContext || window.webkitAudioContext;
-  var CLOUD = { off: !AC || !window.fetch, ctx: null };
-  function acx() {
-    try { if (!CLOUD.ctx) CLOUD.ctx = new AC(); if (CLOUD.ctx.state === "suspended" && CLOUD.ctx.resume) CLOUD.ctx.resume(); } catch (e) { CLOUD.off = true; }
+  var CLOUD = { off: !AC || !window.fetch, ctx: null, until: 0, noted: {} };
+  function acx(tap) {
+    try {
+      if (!CLOUD.ctx) CLOUD.ctx = new AC();
+      if (CLOUD.ctx.state === "suspended" && CLOUD.ctx.resume) CLOUD.ctx.resume();
+      if (tap) { var b = CLOUD.ctx.createBuffer(1, 1, 22050), s = CLOUD.ctx.createBufferSource(); s.buffer = b; s.connect(CLOUD.ctx.destination); s.start(0); }   // iPhone: a silent beat inside the tap
+    } catch (e) { CLOUD.off = true; }
     return CLOUD.ctx;
   }
-  var VOICE = SELLY && !PREVIEW && (!!TTS || !CLOUD.off);
-  function arVoice() {
-    var vs = []; try { vs = TTS.getVoices() || []; } catch (e) {}
-    var best = null, top = -1;
-    vs.forEach(function (v) {
-      if (!/^ar/i.test(v.lang || "")) return;
-      var s = (/EG/i.test(v.lang) ? 4 : 0) + (/natural|online|neural|premium|enhanced/i.test(v.name) ? 3 : 0) + (/google|salma|shakir/i.test(v.name) ? 1 : 0);
-      if (s > top) { top = s; best = v; }
-    });
-    return best;
-  }
-  if (TTS) { try { TTS.getVoices(); if (TTS.addEventListener) TTS.addEventListener("voiceschanged", function () { TTS.getVoices(); }); } catch (e) {} }
+  var VOICE = SELLY && !PREVIEW && !CLOUD.off;
+  function voiceNote(k, text) { if (CLOUD.noted[k]) return; CLOUD.noted[k] = 1; addErr(text); if (V.on && chatShut()) vState("talk", text); }
   // what is read out: the words only (no links, stars, list marks or emoji); «450ج» and «450ج.م» are read «450 جنيه»
   function speakable(s) {
     return String(s).replace(/\[([^\]\n]{1,120})\]\((https?:\/\/[^\s)]+)\)/g, "$1").replace(/https?:\/\/\S+/g, " ")
@@ -1553,31 +1547,35 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
   }
   // reads one answer out loud: feed() gets the words as they stream, flush() when the answer is complete; listens again when done
   function speaker() {
-    var buf = "", all = "", done = false, said = 0, started = false, doneAt = 0, dead = false, t, api;
-    var voice = TTS ? arVoice() : null, cloud = !CLOUD.off, q = [], playing = null, ctl = [];
+    var buf = "", all = "", done = false, said = 0, doneAt = 0, dead = false, t, api;
+    var q = [], playing = null, ctl = [], waitTap = null;
     V.last = ""; vState("think");
-    function warn() {
-      if (voice || V.warned) return;   // a device with no Arabic voice (Windows without the Arabic speech pack in Chrome): the words only
-      V.warned = true;
-      addErr("الجهاز ده مفيهوش صوت عربي يقرا الرد 🔇 فهتلاقي الرد مكتوب. افتح الموقع من Microsoft Edge عشان تسمعني بصوت مصري.");
+    function usable() {
+      if (CLOUD.off) { voiceNote("off", "الصوت مش شغال دلوقتي 🔇 الرد مكتوب قدامك."); return false; }
+      if (Date.now() < CLOUD.until) return false;
+      return true;
     }
-    if (!cloud) warn();
-    function say(p) {   // the browser's own voice
-      if (!voice) return;
-      var u = new SpeechSynthesisUtterance(p);
-      u.voice = voice; u.lang = voice.lang; u.rate = 1; u.pitch = 1;
-      u.onstart = function () { started = true; };
-      said++; try { TTS.speak(u); } catch (e) {}
-    }
-    function fetchVoice(text) {
+    function fetchVoice(text, again) {
       var ac = window.AbortController ? new AbortController() : null; if (ac) ctl.push(ac);
       return fetch(BASE + "api/tts.ashx", { method: "POST", body: new URLSearchParams({ t: text }), signal: ac ? ac.signal : undefined, credentials: "same-origin" })
-        .then(function (r) { if (!r.ok) { if (r.status === 404 || r.status === 403 || r.status === 429) CLOUD.off = true; throw new Error("tts " + r.status); } return r.arrayBuffer(); })
-        .then(function (b) { return new Promise(function (ok, no) { acx().decodeAudioData(b, ok, no); }); });
+        .then(function (r) {
+          if (r.ok) return r.arrayBuffer();
+          if (r.status === 404 || r.status === 403) { CLOUD.off = true; voiceNote("off", "الصوت مش شغال دلوقتي 🔇 الرد مكتوب قدامك."); }
+          else if (r.status === 429) { CLOUD.until = Date.now() + 10 * 60000; voiceNote("busy", "الصوت واقف شوية 🔇 الرد مكتوب قدامك، وهيرجع بعد شوية."); }
+          var e = new Error("tts " + r.status); e.final = r.status < 500; throw e;
+        })
+        .then(function (b) { return new Promise(function (ok, no) { acx().decodeAudioData(b, ok, no); }); })
+        .catch(function (e) {   // a slow or failed answer from Azure: asked once more, then this line is skipped
+          if (again || dead || (e && (e.final || e.name === "AbortError"))) throw e;
+          return fetchVoice(text, true);
+        });
     }
-    function fallBack(rest) {   // سلمى didn't answer: this answer and the next ones in the browser's voice
-      cloud = false; q = []; playing = null; warn();
-      rest.forEach(say);
+    function play(it, b) {
+      var ctx = acx();
+      var s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination);
+      var end = function () { if (playing === it) { playing = null; pump(); } };
+      s.onended = end; it.src = s;
+      s.start(0); setTimeout(end, b.duration * 1000 + 1500);   // a guard if onended never comes
     }
     function pump() {
       if (dead || playing || !q.length) return;
@@ -1585,29 +1583,35 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
       it.p.then(function (b) {
         if (dead || playing !== it) return;
         var ctx = acx();
-        if (!ctx || ctx.state !== "running") { fallBack([it.text].concat(q.map(function (x) { return x.text; }))); return; }   // the page may not play sound yet
-        var s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination);
-        var end = function () { if (playing === it) { playing = null; pump(); } };
-        s.onended = end; it.src = s; started = true;
-        s.start(0); setTimeout(end, b.duration * 1000 + 1500);   // a guard if onended never comes
+        if (ctx && ctx.state === "running") { play(it, b); return; }
+        // the page can't play sound yet (no tap since it opened, e.g. «أهلاً سيلّي» right away): waits for one tap, then reads on
+        var go = function () {
+          if (dead || playing !== it) return;
+          var c = acx();
+          if (c && c.state === "running") { stopWait(); play(it, b); }
+        };
+        var stopWait = function () { if (waitTap) { ["pointerdown", "keydown", "touchend"].forEach(function (ev) { window.removeEventListener(ev, waitTap, true); }); clearInterval(waitTap.iv); waitTap = null; } };
+        waitTap = function () { acx(true); setTimeout(go, 60); };
+        ["pointerdown", "keydown", "touchend"].forEach(function (ev) { window.addEventListener(ev, waitTap, true); });
+        waitTap.iv = setInterval(go, 300);
+        setTimeout(function () { if (playing === it && !it.src) voiceNote("tap", "دوس على أي مكان في الصفحة عشان تسمع صوتي 🔊"); }, 1200);
+        api.stopWait = stopWait;
       }, function () {
         if (dead || playing !== it) return;
-        fallBack([it.text].concat(q.map(function (x) { return x.text; })));
+        playing = null; pump();   // this line stays written only
       });
     }
     function out(text) {
       pieces(speakable(text)).forEach(function (p) {
-        if (!/[\u0600-\u06FFA-Za-z0-9]/.test(p)) return;
-        if (cloud) { var f = fetchVoice(p); f.catch(function () {}); said++; q.push({ text: p, p: f }); pump(); }   // asked at once, played in order
-        else say(p);
+        if (!/[\u0600-\u06FFA-Za-z0-9]/.test(p) || !usable()) return;
+        var f = fetchVoice(p); f.catch(function () {}); said++; q.push({ text: p, p: f }); pump();   // asked at once, played in order
       });
     }
     function tick() {
       if (dead) return;
-      var on = cloud ? !!(playing && playing.src) : !!(TTS && TTS.speaking && started);
+      var on = !!(playing && playing.src);
       vTalk(on); if (on) vState("talk");
-      var idle = cloud ? !playing && !q.length : !TTS || (!TTS.speaking && !TTS.pending);
-      if (done && idle && (!said || started || Date.now() - doneAt > 4000)) {
+      if (done && !playing && !q.length) {
         dead = true; clearInterval(t); vTalk(false); if (V.sp === api) V.sp = null;
         if (V.on) setTimeout(listen, said ? 300 : 1800);   // nothing was read out: a moment to read the words first
       }
@@ -1624,10 +1628,10 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
       flush: function () { out(buf); buf = ""; done = true; doneAt = Date.now(); V.last = speakable(all); vState(said ? "think" : "talk"); },
       cancel: function () {
         dead = true; clearInterval(t); vTalk(false);
+        if (api.stopWait) api.stopWait();
         ctl.forEach(function (c) { try { c.abort(); } catch (e) {} });
         if (playing && playing.src) try { playing.src.stop(); } catch (e) {}
         q = []; playing = null;
-        try { TTS.cancel(); } catch (e) {}
         if (V.sp === api) V.sp = null;
       }
     };
@@ -1666,9 +1670,7 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
     if (!SR) { addErr("المتصفح ده مش بيسمع الصوت 😕 جرّب كروم أو إيدج أو سفاري، أو اكتب سؤالك."); return; }
     wakeStop();
     V.on = true; V.idle = 0;
-    // a phone lets the page speak only after a tap: say nothing now, so the answers can be heard later
-    if (!o.wake) try { TTS.cancel(); var u = new SpeechSynthesisUtterance(" "); u.volume = 0; TTS.speak(u); } catch (e) {}
-    if (!CLOUD.off) acx();   // wakes Web Audio inside the tap (or, after «أهلاً سيلّي», if the page was used before)
+    acx(!o.wake);   // wakes Web Audio inside the tap (or, after «أهلاً سيلّي», if the page was tapped before)
     var m = $(".mic"); m.classList.add("on"); m.setAttribute("aria-pressed", "true"); m.title = "وقّف الكلام بالصوت";
     $(".vst").hidden = false; $(".hdr").innerHTML = robotArt(); lbArt(true); scrollDown();
     if (!opened) { opened = true; welcomeP = Promise.resolve(); var bd = $(".badge"); if (bd) bd.remove(); }   // no welcome line later: the talk is the start
@@ -1680,7 +1682,6 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
     V.on = false;
     if (V.rec) { var r = V.rec; V.rec = null; try { r.abort(); } catch (e) {} }
     if (V.sp) V.sp.cancel();
-    try { if (TTS) TTS.cancel(); } catch (e) {}
     var m = $(".mic"); if (m) { m.classList.remove("on"); m.setAttribute("aria-pressed", "false"); m.title = "كلّمني بالصوت"; }
     var st = $(".vst"); if (st) { st.hidden = true; st.classList.remove("talking", "vListen", "vThink"); }
     var h = $(".hdr"); h.classList.remove("talking", "vListen", "vThink"); h.innerHTML = STYLES[styleOf(cfg.style)].art();
@@ -1693,11 +1694,20 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
   var WAKE_RE = /(أهلا|اهلا|أهلاً|اهلاً|اهلن|هاي|هلا|هالو|الو|ألو|يا|hi|hey|hello)\s*[،,!.]?\s*(سيلّي|سيللي|سيلي|سيلى|سيلّى|سلي|سالي|selly|sally|silly|seli|celly)/i;
   var W = { rec: null, hit: false, fails: 0 };
   function wakeOk() { return VOICE && !!SR && window.matchMedia && matchMedia("(pointer:fine)").matches; }
-  function wakeWanted() { try { return localStorage.getItem("sb-wake") === "1"; } catch (e) { return false; } }
+  // the owner (dashboard, admin: HELP) has it on unless they turned it off; a visitor turns it on with the button
+  function wakeWanted() { var v = null; try { v = localStorage.getItem("sb-wake"); } catch (e) {} return v === "1" || (HELP && v !== "0"); }
   function wakeSet(on) { try { localStorage.setItem("sb-wake", on ? "1" : "0"); } catch (e) {} wakeBtn(); if (on) wakeListen(); else wakeStop(); }
   function wakeBtn() { var b = $(".wk"); if (!b) return; var on = wakeWanted(); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); b.textContent = on ? "✓ بسمعك لما تقول «أهلاً سيلّي»" : "اسمعني لما أقول «أهلاً سيلّي»"; }
   function wakeListen() {
-    if (!wakeOk() || !wakeWanted() || V.on || W.rec || document.hidden) return;
+    if (!wakeOk() || !wakeWanted() || V.on || W.rec || W.denied || document.hidden) return;
+    if (W.mic === undefined && navigator.permissions && navigator.permissions.query) {   // listens only where the mic is already allowed (no ask out of nowhere)
+      W.mic = null;
+      navigator.permissions.query({ name: "microphone" }).then(function (p) {
+        W.mic = p.state; p.onchange = function () { W.mic = p.state; W.denied = false; W.fails = 0; setTimeout(wakeListen, 300); }; wakeListen();
+      }, function () { W.mic = "unknown"; wakeListen(); });
+      return;
+    }
+    if (W.mic === null || W.mic === "denied" || (W.mic === "prompt" && !wakeTapped())) return;
     var r = new SR(); W.rec = r; W.hit = false; var err = null;
     r.lang = "ar-EG"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
     r.onresult = function (e) {
@@ -1712,7 +1722,7 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
         return;
       }
     };
-    r.onerror = function (e) { err = e.error; if (err === "not-allowed" || err === "service-not-allowed") { W.rec = null; r.onend = null; wakeSet(false); } };
+    r.onerror = function (e) { err = e.error; if (err === "not-allowed" || err === "service-not-allowed") { W.rec = null; r.onend = null; W.denied = true; } };
     r.onend = function () {
       if (W.rec !== r) return;
       W.rec = null;
@@ -1723,6 +1733,7 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
     };
     try { r.start(); } catch (x) { W.rec = null; }
   }
+  function wakeTapped() { try { return localStorage.getItem("sb-wake") === "1"; } catch (e) { return false; } }
   function wakeStop() { var r = W.rec; W.rec = null; if (r) { r.onend = null; try { r.abort(); } catch (x) {} } }
   if (VOICE) {
     var mic = document.createElement("button");
@@ -1740,6 +1751,7 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
     $("form").parentNode.insertBefore(vst, $("form"));
     wakeBtn();
     if (wakeOk()) {
+      ["pointerdown", "keydown"].forEach(function (ev) { window.addEventListener(ev, function () { if (wakeWanted() && (!CLOUD.ctx || CLOUD.ctx.state !== "running")) acx(); }, true); });
       setTimeout(wakeListen, 1500);
       document.addEventListener("visibilitychange", function () { if (document.hidden) wakeStop(); else setTimeout(wakeListen, 400); });
     }
