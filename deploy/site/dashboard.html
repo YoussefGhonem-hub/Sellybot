@@ -6883,7 +6883,7 @@
 <script src="money.js?v=1"></script><!-- pounds or dollars: the visitor's country on the sign-up form, the account's after it -->
 <script src="offer.js?v=3"></script><!-- «عرض الشهرين»: the popup and the card (offer.js); ci-deploy.ps1 stamps its ?v= -->
 <script src="feat-icons.js"></script>
-<script src="widget.js?v=20261230a" data-art-only="1"></script>
+<script src="widget.js?v=20261230v" data-art-only="1"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -7198,6 +7198,8 @@
   }
 
   // ---------------- Sellybot's own chat: on the login / sign-up screen and on every tab after login (it knows the account then: my_account) ----------------
+  // «روح لصفحة …» from سيلّي's chat (widget.js goPage, SiteBotCommands.cs): a signed-in owner goes there now; signed out, it waits in the address
+  document.addEventListener("sellybot:go", function (e) { var d = e.detail || {}; if (d.where !== "dash" || !d.page) return; e.preventDefault(); if (me) go(d.page); else location.hash = d.page; });
   function mountHelpChat() {
     if (document.querySelector("script[data-help-chat]")) return;
     var art = document.querySelector("script[data-art-only]");

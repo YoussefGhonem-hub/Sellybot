@@ -81,6 +81,8 @@ namespace RiwaqChat
                 });
             // his «متجري» set up from the chat when he asks (ShopByChat.cs): only on a request from our own page
             if (me != null && ShopByChat.OwnPage(ctx.Request)) t.Tools.AddRange(ShopByChat.ForWeb(me, AiConnect.Origin(ctx.Request)));
+            // «روح لصفحة …» and, for the super admin, «آخر اللي سجّلوا» (SiteBotCommands.cs)
+            try { SiteBotCommands.Add(t, c, ctx); } catch (Exception ex) { Log.Error(ex); }
             return t;
         }
 
