@@ -160,12 +160,14 @@ namespace RiwaqChat
                 string chatSid = null;   // the widget's chat session (ordering from the chat keeps its cart per session)
                 try
                 {
-                    var input = Web.Body(req, 20000);
+                    var input = Web.Body(req, 40000);   // 40,000: سيلّي's chat also sends what the owner's screen shows (SiteBotCommands page_do)
                     object m;
                     if (!input.TryGetValue("messages", out m) || !(m is ArrayList)) throw new Exception();
                     incoming = (ArrayList)m;
                     object sidVal; if (input.TryGetValue("sid", out sidVal)) chatSid = ChatOrders.WebSid(sidVal as string);
                     object pageVal; if (shopCtx != null && input.TryGetValue("shop", out pageVal)) shopPage = pageVal as Dictionary<string, object>;
+                    object vv; if (input.TryGetValue("voice", out vv) && vv is bool && (bool)vv) ctx.Items["chatVoice"] = true;   // talking by voice (widget.js): short spoken answers
+                    object sv; if (input.TryGetValue("screen", out sv) && sv is string) ctx.Items["sbScreen"] = sv;   // سيلّي in the dashboard/admin: what the page shows
                 }
                 catch { Web.Error(res, 400, "bad_request"); return; }
 
@@ -222,6 +224,9 @@ namespace RiwaqChat
                 if (conn != null && store != null && store.Slug == SiteBot.Slug && Money.Visitor(ctx, conn)) sysBlocks.Add(new TextBlockParam { Text = Money.BotNote(conn) });   // dollars for a visitor outside Egypt
                 if (store != null && store.Slug == SiteBot.Slug) { string hint = null; try { hint = AdVisits.ChatHint(req.UrlReferrer); } catch (UriFormatException) { } if (hint != null) sysBlocks.Add(new TextBlockParam { Text = hint }); }   // the ads' page for clinics / beauty / services
                 Cache(sysBlocks);
+                // after the cached blocks (they change every turn): the owner's screen and the voice rule
+                if (siteBot != null && siteBot.Screen != null) sysBlocks.Add(new TextBlockParam { Text = siteBot.Screen });
+                if (ctx.Items["chatVoice"] != null) sysBlocks.Add(new TextBlockParam { Text = VoiceNote });
                 var parameters = new MessageCreateParams
                 {
                     Model = Claude.Model,
@@ -516,6 +521,12 @@ namespace RiwaqChat
             var note = SiteBot.EarlierNote(conn);
             if (note.Length > 0) sys.Add(new TextBlockParam { Text = note });
         }
+
+        // the user talks by voice and the answer is read out (widget.js speaker, Tts.cs): the user 2026-12-30 «لما بقوله اهلا بيرد ردود
+        // طويله… المفروض يرد على اد السؤال»
+        const string VoiceNote = "المستخدم بيكلمك بصوته دلوقتي، وردك هيتقري بصوت عالي. رد على قد السؤال بالظبط، زي واحد مصري بيرد في مكالمة: جملة أو اتنين قصيرين (أقل من 30 كلمة)، إلا لو طلب شرح أو خطوات، وساعتها برضه باختصار. " +
+            "لو سلّم أو قال «أهلاً» أو «إزيك»: رد السلام في جملة واحدة واسأله محتاج إيه، من غير ما تعرّف بنفسك ولا تعدّد خدمات ولا أسعار. " +
+            "ممنوع القوايم والنقط والعناوين والجداول واللينكات والإيموجي. اكتب بالعامية المصرية زي ما بتتنطق بالظبط (دلوقتي، عايز، إزيك، كده، ليه)، مش فصحى، ومن غير كلام إنجليزي إلا الأسامي زي Sellybot. الأرقام بالكلام لو صغيرة.";
 
         static void Cache(List<TextBlockParam> sys)
         {

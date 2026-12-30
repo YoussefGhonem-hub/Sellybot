@@ -1404,15 +1404,18 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
     scrollDown();
   }
 
-  async function ask(q) {
+  // o.hidden: a turn the chat sends by itself (page_do «more»: the new screen after the steps), not shown as the owner's words
+  async function ask(q, o) {
+    o = o || {};
     if (busy || !q) return;
     if (q.length > 600) { addErr("السؤال طويل شوية 😅 اختصره في أقل من 600 حرف."); return; }
     busy = true; $(".send").disabled = true; $(".chips").classList.add("gone");
-    addMe(q); history.push({ role: "user", content: q });
+    if (!o.hidden) { addMe(q); PA.chain = 0; PA.lastReal = q; }
+    history.push({ role: "user", content: q });
     var bot = addBot(), tw = typer(bot.bubble, function () { talk(bot, true); }), act = null, cards = null;
     var sp = V.on ? speaker() : null;   // talking by voice: the answer is read out sentence by sentence while it arrives
     try {
-      var r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: history.slice(-12), sid: SID, shop: shopCtx() }) });
+      var r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: history.slice(-12), sid: SID, shop: shopCtx(), voice: V.on || undefined, screen: HELP ? pageScan() : undefined }) });
       if (!r.ok) { var e = new Error("http"); e.status = r.status; throw e; }
       if ((r.headers.get("content-type") || "").indexOf("text/event-stream") !== -1 && r.body) {
         var reader = r.body.getReader(), dec = new TextDecoder(), buf = "", evt = "";
@@ -1443,9 +1446,11 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
       history.push({ role: "assistant", content: tw.text() });
       setStatus("ok", "متصل وجاهز يساعدك");
       if (act && act.form) setTimeout(function () { startFlow(act); }, 250);
-      if (act && act.go) setTimeout(function () { goPage(act); }, 700);   // «روح لصفحة …»: after the short reply shows
+      PA.hold = !!(act && act.more && (act.go || act.page));   // more steps after the page changes: no listening in between
+      if (act && act.go) setTimeout(function () { goPage(act); if (act.more) pageCont(1600); }, 700);   // «روح لصفحة …»: after the short reply shows
+      if (act && act.page) setTimeout(function () { pageRun(act.page, act.more); }, 500);   // «دوس على …»، «افتح المنتج …» (page_do)
     } catch (err) {
-      bot.row.remove(); history.pop(); talk(null, false);
+      bot.row.remove(); history.pop(); talk(null, false); PA.hold = false;
       if (sp) sp.cancel(); if (V.on) voiceStop();
       var n = cfg.botName || "المساعد", msg = "حصلت مشكلة صغيرة 😕 جرّب تاني بعد شوية، أو كلّم " + PLACE + " مباشرة.";
       if (err && err.status === 429) msg = "استنى دقيقة كده 😅 بعتّ رسايل كتير ورا بعض.";
@@ -1456,7 +1461,7 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
       addErr(msg); setStatus("bad", "فيه مشكلة");
     } finally {
       busy = false; $(".send").disabled = false; if (MODE === "page" || opened) $(".q").focus();
-      if (V.on && !V.sp && !V.rec) setTimeout(listen, 300);   // the answer was read out before its typing ended: listen now
+      if (V.on && !V.sp && !V.rec && !PA.hold) setTimeout(listen, 300);   // the answer was read out before its typing ended: listen now
     }
   }
 
@@ -1639,7 +1644,7 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
     return api;
   }
   function listen() {
-    if (!V.on || busy || V.rec || V.sp) return;
+    if (!V.on || busy || V.rec || V.sp || PA.hold) return;
     if (flow || $(".q").type === "password") { voiceStop(); return; }   // a form (sign-up, a password): typed by hand
     var r = new SR(), heard = "";
     V.rec = r; V.err = null; V.last = "";
@@ -1762,6 +1767,127 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
     var ev = null; try { ev = new CustomEvent("sellybot:go", { detail: { page: page, where: a.where }, cancelable: true }); } catch (e) {}
     if (ev && !document.dispatchEvent(ev)) return;
     location.href = BASE + (a.where === "admin" ? "admin.html#" : "dashboard.html#") + page;
+  }
+
+  // ---------------------------------------------------------------- سيلّي does it on the page (SiteBotCommands.cs page_do)
+  // The owner's own pages only (HELP: the dashboard and the admin console). Each turn sends what the page shows, one line per
+  // button / link / field / clickable row: "[id] kind «text»" (data-sbx="id" on the element, ⚠ on a final step). The answer's
+  // steps run here, in the owner's own browser (the outline shows what is pressed); «more» sends the new screen back by itself
+  // (up to 6 rounds a request). A ⚠ step also needs the owner's last words to be a yes («أيوه»), whatever the model says.
+  var PA = { chain: 0, hold: false, lastReal: "", danger: {} };
+  var PA_SEL = 'a[href],button,input,select,textarea,summary,[role=button],[role=tab],[role=link],[role=menuitem],[role=option],[role=checkbox],[role=switch],[onclick],[contenteditable="true"]';
+  var PA_DANGER = /(حذف|احذف|امسح|مسح|شيل|delete|remove|ادفع|دفع|pay|ابعت|إرسال|ارسال|send|تأكيد|أكّد|أكد|اكد|confirm|اشترك|subscribe|خروج|logout|فصل|unlink|disconnect|إلغاء (ال)?(اشتراك|باقة|أوردر|اوردر|طلب|ربط))/i;
+  function paCut(t, n) { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 2) + "…" : t; }
+  function paText(el) {
+    var t = el.getAttribute("aria-label") || el.innerText || el.getAttribute("title") || el.getAttribute("placeholder") || el.value || "";
+    if (!String(t).trim() && el.querySelector) { var im = el.tagName === "IMG" ? el : el.querySelector("img[alt]"); if (im) t = im.alt || ""; }
+    return paCut(t, 80);
+  }
+  function paLabel(el) {
+    var t = "";
+    try { if (el.labels && el.labels[0]) t = el.labels[0].innerText; } catch (e) {}
+    t = t || el.getAttribute("aria-label") || el.getAttribute("placeholder") || el.getAttribute("title") || "";
+    if (!t) { var p = el.parentElement; for (var k = 0; p && k < 3 && !t; k++, p = p.parentElement) t = (p.innerText || "").split("\n")[0]; }   // the words next to it
+    return paCut(t || el.name || "", 60);
+  }
+  function paShown(el) {
+    if (el === host || host.contains(el)) return null;
+    var r = el.getBoundingClientRect(); if (r.width < 3 || r.height < 3) return null;
+    var cs = getComputedStyle(el); if (cs.visibility === "hidden" || cs.display === "none" || cs.opacity === "0") return null;
+    if (el.closest("[aria-hidden='true'],[inert]")) return null;
+    return r;
+  }
+  function pageScan() {
+    try {
+      Array.prototype.forEach.call(document.querySelectorAll("[data-sbx]"), function (e) { e.removeAttribute("data-sbx"); });
+      var list = Array.prototype.slice.call(document.querySelectorAll(PA_SEL));
+      var rows = document.querySelectorAll("div,li,tr,td,span,img,label,h3,h4,article");   // rows and cards that open with a click
+      for (var k = 0; k < rows.length && k < 3000; k++) {
+        var m = rows[k]; if (m.matches(PA_SEL) || m.closest(PA_SEL)) continue;
+        try { if (getComputedStyle(m).cursor === "pointer" && !(m.parentElement && getComputedStyle(m.parentElement).cursor === "pointer")) list.push(m); } catch (e) {}
+      }
+      list.sort(function (a, b) { return a === b ? 0 : (a.compareDocumentPosition(b) & 2 ? 1 : -1); });
+      var H = window.innerHeight, inView = [], out = [], used = [];
+      list.forEach(function (el) {
+        if (el.disabled) return;
+        var tag = el.tagName.toLowerCase(), type = (el.getAttribute("type") || "").toLowerCase(), role = el.getAttribute("role") || "";
+        if (tag === "input" && /^(hidden|password|file)$/.test(type)) return;
+        var r = paShown(el); if (!r) return;
+        var kind, txt, extra = "", field = false;
+        if ((tag === "input" && /^(checkbox|radio)$/.test(type)) || role === "checkbox" || role === "switch") { kind = "اختيار"; txt = paLabel(el); extra = el.checked || el.getAttribute("aria-checked") === "true" ? " (متعلّم عليه)" : " (مش متعلّم)"; field = true; }
+        else if (tag === "select") {
+          kind = "قايمة"; txt = paLabel(el); field = true;
+          var opts = Array.prototype.slice.call(el.options || [], 0, 15).map(function (o) { return paCut(o.text, 30); }).filter(Boolean);
+          var cur = el.selectedIndex >= 0 && el.options[el.selectedIndex] ? paCut(el.options[el.selectedIndex].text, 30) : "";
+          extra = (cur ? " = " + cur : "") + (opts.length ? " (اختيارات: " + opts.join("، ") + ")" : "");
+        }
+        else if (tag === "textarea" || tag === "input" || el.isContentEditable) { kind = "خانة"; txt = paLabel(el); extra = String(el.value || el.textContent || "").trim() ? " (فيها كلام)" : " (فاضية)"; field = true; }
+        else { kind = role === "tab" ? "تاب" : tag === "a" ? "لينك" : tag === "button" || tag === "summary" || role === "button" ? "زرار" : "عنصر"; txt = paText(el); }
+        if (!txt) return;
+        var up = el.parentElement && el.parentElement.closest(PA_SEL);   // the same words twice (a span inside its button): once
+        if (up && used.indexOf(up) >= 0 && paText(up) === txt) return;
+        used.push(el);
+        var pos = r.bottom < 0 ? " ↑" : r.top > H ? " ↓" : "";
+        (pos ? out : inView).push({ el: el, line: kind + " «" + txt + "»" + extra + pos, danger: !field && PA_DANGER.test(txt) });
+      });
+      var pick = inView.slice(0, 140).concat(out).slice(0, 190), lines = [], size = 0; PA.danger = {};
+      for (var i = 0; i < pick.length; i++) {
+        var id = i + 1, ln = "[" + id + "] " + pick[i].line + (pick[i].danger ? " ⚠" : "");
+        if (size + ln.length > 8000) break;
+        size += ln.length + 1; lines.push(ln); pick[i].el.setAttribute("data-sbx", id); if (pick[i].danger) PA.danger[id] = 1;
+      }
+      var heads = Array.prototype.slice.call(document.querySelectorAll("h1,h2,[role=dialog] h3")).filter(function (h) { var r = paShown(h); return r && r.bottom > 0 && r.top < H; })
+        .map(paText).filter(Boolean).slice(0, 6);
+      return "صفحة: " + paCut(document.title, 60) + (location.hash ? " (" + location.hash.slice(0, 40) + ")" : "") + (heads.length ? "\nعناوين ظاهرة: " + heads.join(" | ") : "") + "\n" + lines.join("\n");
+    } catch (e) { return undefined; }
+  }
+  function paFlash(el) { var o = el.style.outline, of = el.style.outlineOffset; el.style.outline = "3px solid #f97316"; el.style.outlineOffset = "2px"; setTimeout(function () { el.style.outline = o; el.style.outlineOffset = of; }, 1200); }
+  var PA_YES = /^(اه|آه|أه|ايوه|أيوه|ايوة|أيوة|ايوا|أيوا|أكد|أكّد|اكد|أكدها|اكدها|تمام|ماشي|موافق|نفذ|نفّذ|نفذها|يلا|اوك|أوك|أكيد|اكيد|طبعا|طبعاً|اعملها|أعملها|ok|okay|yes)$/i;
+  function paYes() {   // whole words only («تأكيد» isn't «أكيد»), and no «لا / مش / استنى»
+    var w = String(PA.lastReal || "").replace(/[.,،!؟?]/g, " ").split(/\s+/).filter(Boolean);
+    if (!w.length || w.length > 6 || w.some(function (x) { return /^(لا|لأ|مش|بلاش|استنى|no|لسه)$/i.test(x); })) return false;
+    return w.some(function (x) { return PA_YES.test(x); });
+  }
+  function paStop(msg) { PA.hold = false; if (msg) addErr(msg); if (V.on && !V.sp && !busy) setTimeout(listen, 300); }
+  function paSet(el, v) {
+    el.focus();
+    if (el.isContentEditable) el.textContent = v;
+    else { var d = Object.getOwnPropertyDescriptor(el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, "value"); if (d && d.set) d.set.call(el, v); else el.value = v; }
+    el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  function paChoose(el, v) {
+    if (el.tagName !== "SELECT") { el.click(); return; }
+    var want = String(v).trim(), hit = -1;
+    for (var i = 0; i < el.options.length; i++) { var o = el.options[i]; if (o.text.trim() === want || o.value === want) { hit = i; break; } if (hit < 0 && want && o.text.indexOf(want) >= 0) hit = i; }
+    if (hit < 0) return;
+    el.selectedIndex = hit; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  function pageRun(steps, more) {
+    var i = 0;
+    (function next() {
+      if (i >= steps.length) { if (more) pageCont(1300); else paStop(); return; }
+      var s = steps[i++] || {}, el = s.id ? document.querySelector('[data-sbx="' + s.id + '"]') : null;
+      if (s.do === "back") { window.history.back(); setTimeout(next, 1000); return; }
+      if (s.do === "scroll") { if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); else window.scrollBy({ top: (s.value === "up" ? -1 : 1) * window.innerHeight * 0.8, behavior: "smooth" }); setTimeout(next, 600); return; }
+      if (!el || !document.contains(el)) { paStop("مش لاقي الحاجة دي على الصفحة دلوقتي 😕 قولّي تاني تحب أعمل إيه."); return; }
+      if (PA.danger[s.id] && !paYes()) { paStop("دي خطوة نهائية، قولّي «أيوه» الأول عشان أعملها."); return; }
+      try { el.scrollIntoView({ block: "center" }); } catch (e) {}
+      paFlash(el);
+      setTimeout(function () {
+        try { if (s.do === "fill") paSet(el, s.value || ""); else if (s.do === "choose") paChoose(el, s.value || ""); else el.click(); } catch (e) {}
+        setTimeout(next, 700);
+      }, 380);
+    })();
+  }
+  function pageCont(wait) {
+    if (++PA.chain > 6) { paStop(); return; }   // a long chain stops and waits for the owner
+    PA.hold = true;
+    var t0 = Date.now();
+    setTimeout(function go() {
+      if (busy || V.sp) { if (Date.now() - t0 < 60000) setTimeout(go, 300); else paStop(); return; }   // after the last line is read out
+      if (V.rec) { var r = V.rec; V.rec = null; try { r.abort(); } catch (e) {} }
+      ask("(اتعمل. دي الشاشة بعد الخطوات: كمّل طلبي، ولو خلص قولي في جملة)", { hidden: true });
+    }, wait);
   }
 
   // the page itself may open the chat (a store's «اسأل المساعد» button), with a question or without

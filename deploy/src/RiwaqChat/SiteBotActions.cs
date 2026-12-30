@@ -27,7 +27,8 @@ namespace RiwaqChat
         static readonly JsonSerializerOptions Json = new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
         // What one chat turn can do; Action (JSON) is the form the widget opens after the reply, or null
-        public class Turn { public List<ChatHandler.ExtraTool> Tools = new List<ChatHandler.ExtraTool>(); public string Action; }
+        // Screen: what the owner's page shows now (widget.js scan(), SiteBotCommands page_do), sent after the cached prompt
+        public class Turn { public List<ChatHandler.ExtraTool> Tools = new List<ChatHandler.ExtraTool>(); public string Action; public string Screen; }
 
         // Called while the chat handler still has its connection (it is closed before Claude writes): the tools open their own.
         public static Turn For(SqlConnection c, HttpContext ctx, StoreInfo store)
