@@ -1728,7 +1728,8 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
     $(".vst").hidden = false; $(".hdr").innerHTML = robotArt(); lbArt(true); scrollDown();
     if (!opened) { opened = true; welcomeP = Promise.resolve(); var bd = $(".badge"); if (bd) bd.remove(); }   // no welcome line later: the talk is the start
     if (o.first) { V.idle = 0; ask(o.first.slice(0, 600)); return; }
-    if (o.wake) { var sp = speaker(); sp.feed("أيوه، أنا سامعك. "); sp.flush(); return; }   // listens when it's done saying it
+    if (o.wake && CLOUD.ctx && CLOUD.ctx.state === "running" && !CLOUD.off) { var sp = speaker(); sp.feed("أيوه، أنا سامعك. "); sp.flush(); return; }   // listens when it's done saying it
+    if (o.wake) { vState("listen"); setTimeout(listen, 150); return; }   // no sound allowed yet (the page wasn't tapped): listen at once, don't wait for a tap to say «أيوه»
     if (busy) vState("think"); else setTimeout(listen, 150);
   }
   function voiceStop() {
@@ -1764,13 +1765,8 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
       return;
     }
     if (W.mic === null || W.mic === "denied" || (W.mic === "prompt" && !wakeTapped() && !(force && HELP))) return;
-    var r = new SR(); W.rec = r; W.hit = false; var err = null, from = -1, tm = null;
+    var r = new SR(); W.rec = r; W.hit = false; var err = null, tm = null;
     r.lang = "ar-EG"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
-    function rest(res) {   // the words after the name, up to now (pauses included)
-      var t = res[from][0].transcript, m = t.match(WAKE_RE), s = m ? t.slice(m.index + m[0].length) : t;
-      for (var j = from + 1; j < res.length; j++) s += " " + res[j][0].transcript;
-      return s.replace(/^[\s،,.!؟?]+/, "").replace(/\s+/g, " ").trim();
-    }
     function go(q) {
       if (W.rec !== r) return;
       clearTimeout(tm); W.rec = null; r.onend = null; try { r.abort(); } catch (x) {}
@@ -1778,20 +1774,20 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
     }
     r.onresult = function (e) {
       W.fails = 0;
-      if (from < 0) for (var i = e.resultIndex; i < e.results.length; i++) {
-        if (!e.results[i][0].transcript.match(WAKE_RE)) continue;
-        if (!W.hit) { W.hit = true; $(".launcher").classList.add("vListen"); lbArt(true); }
-        if (e.results[i].isFinal) from = i;   // heard the name: now wait for the rest of the sentence
-        break;
-      }
-      if (from < 0) return;
-      var q = rest(e.results); r.got = q;
+      // everything heard so far as one text: Chrome may put «أهلاً» and «سيلّي» in two pieces once it settles, and its last version
+      // may never come (the bubble turned into the robot and nothing answered: the user 2026-12-30)
+      var all = ""; for (var i = 0; i < e.results.length; i++) all += " " + e.results[i][0].transcript;
+      var m = all.replace(/\s+/g, " ").match(WAKE_RE);
+      if (!m) return;
+      if (!W.hit) { W.hit = true; $(".launcher").classList.add("vListen"); lbArt(true); }
+      all = all.replace(/\s+/g, " ");
+      r.got = all.slice(m.index + m[0].length).replace(/^[\s،,.!؟?]+/, "").trim();   // the words after the name = the question
       clearTimeout(tm); tm = setTimeout(function () { go(r.got); }, VGAP);   // a pause mid-sentence doesn't cut it off
     };
     r.onerror = function (e) { err = e.error; if (err === "not-allowed" || err === "service-not-allowed") { W.rec = null; r.onend = null; W.denied = true; } };
     r.onend = function () {
       if (W.rec !== r) return;
-      if (from >= 0) { go(r.got || ""); return; }   // the browser ended after the name: what was said is the question
+      if (r.got != null) { go(r.got); return; }   // the browser ended after the name: what was said is the question
       W.rec = null;
       if (W.hit && !V.on) { W.hit = false; $(".launcher").classList.remove("vListen"); lbArt(false); }
       if (err && err !== "no-speech" && err !== "aborted") W.fails++;
