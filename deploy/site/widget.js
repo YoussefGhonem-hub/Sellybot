@@ -1494,14 +1494,15 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
   // The user: «اتكلم مع البوت واطلب منه حاجات وهو يرد عليا». The mic beside «إرسال» starts a voice talk: the browser turns what the
   // visitor says into words (ar-EG), the words go to the assistant like a typed question, and the answer is read out loud with the
   // browser's own Arabic voice, sentence by sentence while it arrives. Then it listens again, until the mic is pressed again, the
-  // chat closes or nobody speaks twice in a row. The browser hears; the answer is read by Azure's Egyptian voice only («شاكر», api/tts.ashx, Tts.cs).
+  // chat closes or nobody speaks twice in a row. The browser hears; the answer is read by a server voice only (Gemini «Puck», else Azure «شاكر»: api/tts.ashx, Tts.cs).
   // While it is on, سيلّي turns into a robot (robotArt) whose mouth moves while it talks. Only Sellybot's own chat for now (a test).
   // «أهلاً سيلّي» / «hi selly» (the user, the same day: «زي ما بعمل مع الآيفون»): once turned on in the voice band (kept in this
   // browser, a computer only), the page listens for those words and starts a voice talk without opening the chat: the bubble
   // itself becomes the robot and its note shows what it heard and what it answers. Words after the name are the first question.
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var V = { on: false, rec: null, sp: null, idle: 0, err: null, last: "", warned: false };
-  // سيلّي's voice is Azure's Egyptian «شاكر» only (api/tts.ashx; was «سلمى» until the user asked for a man's voice; the user 2026-12-30: «اللهجه المتصفح وحشه جدااا… استخدم azure على طول»), played
+  // سيلّي's voice is Google Gemini's «Puck» with a Cairo accent (picked by the user 2026-12-30 over Azure's «شاكر», which stays as the fallback;
+  // api/tts.ashx answers WAV or MP3, both decoded by Web Audio; was «سلمى» until the user asked for a man's voice; the user 2026-12-30: «اللهجه المتصفح وحشه جدااا… استخدم azure على طول»), played
   // through Web Audio. The browser's own voice is never used: when Azure can't answer, the words are shown and nothing is read.
   // A browser plays sound only after a tap on the page, so any tap wakes Web Audio (the mic tap, or a click before «أهلاً سيلّي»).
   var AC = window.AudioContext || window.webkitAudioContext;
