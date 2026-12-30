@@ -54,6 +54,8 @@ jobs:
           SALLA_CLIENT_ID: ${{ secrets.SALLA_CLIENT_ID }}
           SALLA_CLIENT_SECRET: ${{ secrets.SALLA_CLIENT_SECRET }}
           SALLA_WEBHOOK_SECRET: ${{ secrets.SALLA_WEBHOOK_SECRET }}
+          AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
+          AZURE_SPEECH_REGION: ${{ secrets.AZURE_SPEECH_REGION }}
         run: ./deploy/ci-deploy.ps1
 
       # The upload restarts the site. One visit brings it back, so the background jobs (reminders, alerts, offers) go on right away.

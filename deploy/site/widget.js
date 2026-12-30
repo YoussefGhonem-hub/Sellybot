@@ -1489,7 +1489,7 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
   // The user: «اتكلم مع البوت واطلب منه حاجات وهو يرد عليا». The mic beside «إرسال» starts a voice talk: the browser turns what the
   // visitor says into words (ar-EG), the words go to the assistant like a typed question, and the answer is read out loud with the
   // browser's own Arabic voice, sentence by sentence while it arrives. Then it listens again, until the mic is pressed again, the
-  // chat closes or nobody speaks twice in a row. Nothing new on our server and no outside account: the browser does both ends.
+  // chat closes or nobody speaks twice in a row. The browser hears; the answer is read by «سلمى» (api/tts.ashx, Tts.cs) or the browser.
   // While it is on, سيلّي turns into a robot (robotArt) whose mouth moves while it talks. Only Sellybot's own chat for now (a test).
   // «أهلاً سيلّي» / «hi selly» (the user, the same day: «زي ما بعمل مع الآيفون»): once turned on in the voice band (kept in this
   // browser, a computer only), the page listens for those words and starts a voice talk without opening the chat: the bubble
@@ -1497,7 +1497,15 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var TTS = window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null;
   var V = { on: false, rec: null, sp: null, idle: 0, err: null, last: "", warned: false };
-  var VOICE = SELLY && !PREVIEW && !!TTS;
+  // سيلّي's own voice (api/tts.ashx, Azure «سلمى», the user 2026-12-30): asked first, played through Web Audio (a phone lets that play
+  // once the mic tap woke it). Off (404), refused or failing = the browser's own voice for the rest of this visit.
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var CLOUD = { off: !AC || !window.fetch, ctx: null };
+  function acx() {
+    try { if (!CLOUD.ctx) CLOUD.ctx = new AC(); if (CLOUD.ctx.state === "suspended" && CLOUD.ctx.resume) CLOUD.ctx.resume(); } catch (e) { CLOUD.off = true; }
+    return CLOUD.ctx;
+  }
+  var VOICE = SELLY && !PREVIEW && (!!TTS || !CLOUD.off);
   function arVoice() {
     var vs = []; try { vs = TTS.getVoices() || []; } catch (e) {}
     var best = null, top = -1;
@@ -1546,27 +1554,60 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
   // reads one answer out loud: feed() gets the words as they stream, flush() when the answer is complete; listens again when done
   function speaker() {
     var buf = "", all = "", done = false, said = 0, started = false, doneAt = 0, dead = false, t, api;
-    var voice = arVoice();
+    var voice = TTS ? arVoice() : null, cloud = !CLOUD.off, q = [], playing = null, ctl = [];
     V.last = ""; vState("think");
-    if (!voice && !V.warned) {   // a device with no Arabic voice (Windows without the Arabic speech pack in Chrome): the words only
+    function warn() {
+      if (voice || V.warned) return;   // a device with no Arabic voice (Windows without the Arabic speech pack in Chrome): the words only
       V.warned = true;
       addErr("الجهاز ده مفيهوش صوت عربي يقرا الرد 🔇 فهتلاقي الرد مكتوب. افتح الموقع من Microsoft Edge عشان تسمعني بصوت مصري.");
     }
-    function out(text) {
+    if (!cloud) warn();
+    function say(p) {   // the browser's own voice
       if (!voice) return;
+      var u = new SpeechSynthesisUtterance(p);
+      u.voice = voice; u.lang = voice.lang; u.rate = 1; u.pitch = 1;
+      u.onstart = function () { started = true; };
+      said++; try { TTS.speak(u); } catch (e) {}
+    }
+    function fetchVoice(text) {
+      var ac = window.AbortController ? new AbortController() : null; if (ac) ctl.push(ac);
+      return fetch(BASE + "api/tts.ashx", { method: "POST", body: new URLSearchParams({ t: text }), signal: ac ? ac.signal : undefined, credentials: "same-origin" })
+        .then(function (r) { if (!r.ok) { if (r.status === 404 || r.status === 403 || r.status === 429) CLOUD.off = true; throw new Error("tts " + r.status); } return r.arrayBuffer(); })
+        .then(function (b) { return new Promise(function (ok, no) { acx().decodeAudioData(b, ok, no); }); });
+    }
+    function fallBack(rest) {   // سلمى didn't answer: this answer and the next ones in the browser's voice
+      cloud = false; q = []; playing = null; warn();
+      rest.forEach(say);
+    }
+    function pump() {
+      if (dead || playing || !q.length) return;
+      var it = q.shift(); playing = it;
+      it.p.then(function (b) {
+        if (dead || playing !== it) return;
+        var ctx = acx();
+        if (!ctx || ctx.state !== "running") { fallBack([it.text].concat(q.map(function (x) { return x.text; }))); return; }   // the page may not play sound yet
+        var s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination);
+        var end = function () { if (playing === it) { playing = null; pump(); } };
+        s.onended = end; it.src = s; started = true;
+        s.start(0); setTimeout(end, b.duration * 1000 + 1500);   // a guard if onended never comes
+      }, function () {
+        if (dead || playing !== it) return;
+        fallBack([it.text].concat(q.map(function (x) { return x.text; })));
+      });
+    }
+    function out(text) {
       pieces(speakable(text)).forEach(function (p) {
         if (!/[\u0600-\u06FFA-Za-z0-9]/.test(p)) return;
-        var u = new SpeechSynthesisUtterance(p);
-        u.voice = voice; u.lang = voice.lang; u.rate = 1; u.pitch = 1;
-        u.onstart = function () { started = true; };
-        said++; try { TTS.speak(u); } catch (e) {}
+        if (cloud) { var f = fetchVoice(p); f.catch(function () {}); said++; q.push({ text: p, p: f }); pump(); }   // asked at once, played in order
+        else say(p);
       });
     }
     function tick() {
       if (dead) return;
-      var on = TTS.speaking && started;
+      var on = cloud ? !!(playing && playing.src) : !!(TTS && TTS.speaking && started);
       vTalk(on); if (on) vState("talk");
-      if (done && !TTS.speaking && !TTS.pending && (!said || started || Date.now() - doneAt > 4000)) {
+      var idle = cloud ? !playing && !q.length : !TTS || (!TTS.speaking && !TTS.pending);
+      if (done && idle && (!said || started || Date.now() - doneAt > 4000)) {
         dead = true; clearInterval(t); vTalk(false); if (V.sp === api) V.sp = null;
         if (V.on) setTimeout(listen, said ? 300 : 1800);   // nothing was read out: a moment to read the words first
       }
@@ -1581,7 +1622,14 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
         }
       },
       flush: function () { out(buf); buf = ""; done = true; doneAt = Date.now(); V.last = speakable(all); vState(said ? "think" : "talk"); },
-      cancel: function () { dead = true; clearInterval(t); vTalk(false); try { TTS.cancel(); } catch (e) {} if (V.sp === api) V.sp = null; }
+      cancel: function () {
+        dead = true; clearInterval(t); vTalk(false);
+        ctl.forEach(function (c) { try { c.abort(); } catch (e) {} });
+        if (playing && playing.src) try { playing.src.stop(); } catch (e) {}
+        q = []; playing = null;
+        try { TTS.cancel(); } catch (e) {}
+        if (V.sp === api) V.sp = null;
+      }
     };
     V.sp = api;
     return api;
@@ -1620,6 +1668,7 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
     V.on = true; V.idle = 0;
     // a phone lets the page speak only after a tap: say nothing now, so the answers can be heard later
     if (!o.wake) try { TTS.cancel(); var u = new SpeechSynthesisUtterance(" "); u.volume = 0; TTS.speak(u); } catch (e) {}
+    if (!CLOUD.off) acx();   // wakes Web Audio inside the tap (or, after «أهلاً سيلّي», if the page was used before)
     var m = $(".mic"); m.classList.add("on"); m.setAttribute("aria-pressed", "true"); m.title = "وقّف الكلام بالصوت";
     $(".vst").hidden = false; $(".hdr").innerHTML = robotArt(); lbArt(true); scrollDown();
     if (!opened) { opened = true; welcomeP = Promise.resolve(); var bd = $(".badge"); if (bd) bd.remove(); }   // no welcome line later: the talk is the start

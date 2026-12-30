@@ -101,6 +101,9 @@ $xml = $xml.Replace("PUT-ZID-ID-HERE", (Xml $zid[0])).Replace("PUT-ZID-SECRET-HE
 # Salla's app keys (Salla.cs) are optional in the same way
 $salla = "SALLA_CLIENT_ID", "SALLA_CLIENT_SECRET", "SALLA_WEBHOOK_SECRET" | ForEach-Object { ("" + [Environment]::GetEnvironmentVariable($_) -replace '[\x00-\x1F\x7F]', '').Trim() }
 $xml = $xml.Replace("PUT-SALLA-ID-HERE", (Xml $salla[0])).Replace("PUT-SALLA-SECRET-HERE", (Xml $salla[1])).Replace("PUT-SALLA-HOOK-HERE", (Xml $salla[2]))
+# سيلّي's voice (Tts.cs, Azure Speech) is optional too: without the key the chat reads with the browser's own voice
+$azs = "AZURE_SPEECH_KEY", "AZURE_SPEECH_REGION" | ForEach-Object { ("" + [Environment]::GetEnvironmentVariable($_) -replace '[\x00-\x1F\x7F]', '').Trim() }
+$xml = $xml.Replace("PUT-AZURE-SPEECH-KEY-HERE", (Xml $azs[0])).Replace("PUT-AZURE-SPEECH-REGION-HERE", (Xml $azs[1]))
 if ($xml -match 'PUT-') { Remove-Item -Recurse -Force $out; Fail "web.config still has an empty setting." }
 [IO.File]::WriteAllText($wc, $xml, (New-Object Text.UTF8Encoding $false))
 Say "OK  site prepared ($((Get-ChildItem -Recurse -File $out).Count) files)" Green
