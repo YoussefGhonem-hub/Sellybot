@@ -1521,7 +1521,37 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
     return String(s).replace(/\[([^\]\n]{1,120})\]\((https?:\/\/[^\s)]+)\)/g, "$1").replace(/https?:\/\/\S+/g, " ")
       .replace(/^\s*([-*•]|\d+[.)])\s+/gm, "").replace(/[*_`#>|~]+/g, " ").replace(/[ \t]*\n+[ \t]*/g, "، ")
       .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{20E3}]/gu, " ")
-      .replace(/(\d)\s*ج\s*\.\s*م\.?/g, "$1 جنيه").replace(/(\d)\s*ج(?![\u0621-\u064A])/g, "$1 جنيه").replace(/\s+/g, " ").replace(/([.!?؟:،,])\s*،\s*/g, "$1 ").replace(/^[\s،]+|[\s،]+$/g, "");
+      .replace(/(\d)\s*ج\s*\.\s*م\.?/g, "$1 جنيه").replace(/(\d)\s*ج(?![\u0621-\u064A])/g, "$1 جنيه").replace(/\s+/g, " ").replace(/([.!?؟:،,])\s*،\s*/g, "$1 ").replace(/^[\s،]+|[\s،]+$/g, "")
+      .replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x660); }).replace(/(\d),(?=\d{3}\b)/g, "$1")
+      .replace(/(\d+)\s*%/g, "$1 في المية").replace(/\$\s*(\d+(?:\.\d+)?)/g, "$1 دولار").replace(/\s*\+\s*/g, " و").replace(/\s*=\s*/g, " يعني ")
+      .replace(/\d+(?:\.\d+)?/g, egSay);
+  }
+  // numbers the way an Egyptian says them («تمانية»، «ألف وخمسمية وخمسين»), not the formal «ثمانية»/«خمسمائة» the voice reads from digits
+  // (the user 2026-12-30: «بيتكلم بلهجه البوت مش اللهجه المصري»); a phone number or a code is read digit by digit
+  var EG1 = ["صفر", "واحد", "اتنين", "تلاتة", "أربعة", "خمسة", "ستة", "سبعة", "تمانية", "تسعة", "عشرة", "حداشر", "اتناشر", "تلتاشر", "أربعتاشر", "خمستاشر", "ستاشر", "سبعتاشر", "تمنتاشر", "تسعتاشر"];
+  var EG10 = ["", "", "عشرين", "تلاتين", "أربعين", "خمسين", "ستين", "سبعين", "تمانين", "تسعين"];
+  var EG100 = ["", "مية", "ميتين", "تلتمية", "ربعمية", "خمسمية", "ستمية", "سبعمية", "تمنمية", "تسعمية"];
+  var EGK = ["", "", "", "تلات", "أربع", "خمس", "ست", "سبع", "تمن", "تسع", "عشر"];
+  function eg999(n) {
+    var h = Math.floor(n / 100), r = n % 100, out = [];
+    if (h) out.push(EG100[h]);
+    if (r) out.push(r < 20 ? EG1[r] : (r % 10 ? EG1[r % 10] + " و" : "") + EG10[Math.floor(r / 10)]);
+    return out.join(" و");
+  }
+  function egInt(n) {
+    if (n < 1000) return n ? eg999(n) : EG1[0];
+    var parts = [], m = Math.floor(n / 1e6), k = Math.floor(n / 1000) % 1000, r = n % 1000;
+    if (m) parts.push(m === 1 ? "مليون" : m === 2 ? "اتنين مليون" : eg999(m) + " مليون");
+    if (k) parts.push(k === 1 ? "ألف" : k === 2 ? "ألفين" : k <= 10 ? EGK[k] + " تلاف" : eg999(k) + " ألف");
+    if (r) parts.push(eg999(r));
+    return parts.join(" و");
+  }
+  function egSay(t) {
+    var p = t.split("."), a = p[0];
+    if (a.length > 9 || (a.length > 1 && a.charAt(0) === "0") || (a.length >= 7 && !p[1])) return a.split("").map(function (d) { return EG1[+d]; }).join(" ");   // a phone, a code
+    var s = egInt(+a);
+    if (p[1]) s += p[1] === "5" ? " ونص" : " فاصلة " + p[1].split("").map(function (d) { return EG1[+d]; }).join(" ");
+    return s;
   }
   // long lines in pieces of up to ~170 letters (Chrome stops a long one half way), cut at a comma or a space
   function pieces(t) {
