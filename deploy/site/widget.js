@@ -1502,12 +1502,12 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
     return best;
   }
   if (TTS) { try { TTS.getVoices(); if (TTS.addEventListener) TTS.addEventListener("voiceschanged", function () { TTS.getVoices(); }); } catch (e) {} }
-  // what is read out: the words only (no links, stars, list marks or emoji); «450ج» is read «450 جنيه»
+  // what is read out: the words only (no links, stars, list marks or emoji); «450ج» and «450ج.م» are read «450 جنيه»
   function speakable(s) {
     return String(s).replace(/\[([^\]\n]{1,120})\]\((https?:\/\/[^\s)]+)\)/g, "$1").replace(/https?:\/\/\S+/g, " ")
       .replace(/^\s*([-*•]|\d+[.)])\s+/gm, "").replace(/[*_`#>|~]+/g, " ").replace(/[ \t]*\n+[ \t]*/g, "، ")
       .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{20E3}]/gu, " ")
-      .replace(/(\d)\s*ج(?![\u0600-\u06FF])/g, "$1 جنيه").replace(/\s+/g, " ").replace(/([.!?؟:،,])\s*،\s*/g, "$1 ").replace(/^[\s،]+|[\s،]+$/g, "");
+      .replace(/(\d)\s*ج\s*\.\s*م\.?/g, "$1 جنيه").replace(/(\d)\s*ج(?![\u0621-\u064A])/g, "$1 جنيه").replace(/\s+/g, " ").replace(/([.!?؟:،,])\s*،\s*/g, "$1 ").replace(/^[\s،]+|[\s،]+$/g, "");
   }
   // long lines in pieces of up to ~170 letters (Chrome stops a long one half way), cut at a comma or a space
   function pieces(t) {
