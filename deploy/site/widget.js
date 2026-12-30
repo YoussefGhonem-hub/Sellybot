@@ -547,6 +547,20 @@
   };
   function styleOf(k) { return STYLES[k] ? k : "classic"; }
 
+  // the robot سيلّي becomes while the visitor talks by voice (the user, 2026-12-30): its ears pulse while it listens, its eyes look
+  // around while it thinks, its mouth moves while it reads the answer out loud
+  function robotArt() {
+    return svg("0 0 120 120",
+      '<path d="M60 23V12" stroke="#3a2a20" stroke-width="4" stroke-linecap="round"/><circle class="rbLed" cx="60" cy="10" r="6.5" fill="var(--c)"/>' +
+      '<rect class="rbEar" x="6" y="49" width="13" height="28" rx="6" fill="var(--c)"/><rect class="rbEar" x="101" y="49" width="13" height="28" rx="6" fill="var(--c)"/>' +
+      '<rect x="17" y="22" width="86" height="82" rx="27" fill="#fff8f3" stroke="var(--c)" stroke-width="4"/>' +
+      '<rect x="27" y="34" width="66" height="58" rx="19" fill="#2b1d14"/>' +
+      '<g class="rbEyes"><ellipse class="rbEye" cx="46" cy="56" rx="7.5" ry="8.5" fill="var(--c2)"/><ellipse class="rbEye" cx="74" cy="56" rx="7.5" ry="8.5" fill="var(--c2)"/>' +
+        '<circle cx="48.5" cy="53" r="2.4" fill="#fff"/><circle cx="76.5" cy="53" r="2.4" fill="#fff"/></g>' +
+      '<ellipse cx="36" cy="73" rx="5" ry="3" fill="var(--c)" opacity=".45"/><ellipse cx="84" cy="73" rx="5" ry="3" fill="var(--c)" opacity=".45"/>' +
+      '<rect class="rbM" x="47" y="70" width="26" height="13" rx="6.5" fill="var(--c)"/>', "robot");
+  }
+
   // ---------------------------------------------------------------- styles (CSS)
   var CSS = `
 :host{all:initial}
@@ -923,6 +937,33 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
   .w.bubble .chat{height:calc(100dvh - 20px);bottom:10px}
   .ch{padding:6px 12px}.hdr{width:36px;height:36px}
 }
+/* ----- talking by voice (Sellybot's own chat): the mic, and the robot that listens, thinks and talks ----- */
+.mic{width:44px;height:44px;flex:none;border:1.5px solid var(--line);border-radius:50%;background:var(--bg);color:var(--c);display:grid;place-items:center;transition:transform .2s,background .2s,color .2s,border-color .2s}
+.mic svg{width:21px;height:21px}
+@media (hover:hover){.mic:hover{transform:scale(1.08);border-color:var(--c)}}
+.mic.on{background:#e5484d;border-color:#e5484d;color:#fff;animation:micPulse 1.4s ease-out infinite}
+@keyframes micPulse{0%{box-shadow:0 0 0 0 rgba(229,72,77,.45)}100%{box-shadow:0 0 0 14px rgba(229,72,77,0)}}
+.vst{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line);background:var(--soft);color:var(--ink)}
+.vst[hidden]{display:none}
+.vst .rb{width:76px;height:76px;flex:none}
+.vst .vtx{flex:1;min-width:0}
+.vst .vtx b{display:block;font-size:14.5px}
+.vst .vtx span{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl}
+.vst .vx{border:0;background:none;color:var(--muted);font-size:12.5px;padding:4px;flex:none}
+.art.robot .rbEye{transform-box:fill-box;transform-origin:center;animation:rbBlink 4s infinite}
+@keyframes rbBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.art.robot .rbLed{animation:rbLed 1.6s ease-in-out infinite}
+@keyframes rbLed{50%{opacity:.35}}
+.art.robot .rbEar{transform-box:fill-box;transform-origin:center}
+.art.robot .rbM{transform-box:fill-box;transform-origin:center;transform:scaleY(.3)}
+.talking .art.robot .rbM{animation:rbTalk .55s ease-in-out infinite}
+@keyframes rbTalk{0%{transform:scaleY(.3)}18%{transform:scaleY(1.05)}36%{transform:scaleY(.45)}54%{transform:scaleY(.95)}72%{transform:scaleY(.25)}86%{transform:scaleY(.8)}100%{transform:scaleY(.3)}}
+.vListen .art.robot .rbLed{fill:#e5484d;animation-duration:.5s}
+.vListen .art.robot .rbEar{animation:rbEar .9s ease-in-out infinite}
+@keyframes rbEar{50%{transform:scale(1.18)}}
+.vThink .art.robot .rbEyes{animation:rbLook 1.2s ease-in-out infinite}
+@keyframes rbLook{0%,100%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
+.vst.talking .rb .art{animation:nod .7s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 `;
 
@@ -1054,7 +1095,7 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
     if (S.pill) { btn.className = "lb pillBtn"; btn.innerHTML = '<span class="ic">' + S.art() + "</span><span>اسألنا 👋</span>"; }
     else { btn.className = "lb bubbleBtn"; btn.innerHTML = (S.launcher ? S.launcher() : S.art(true)); }
     if (!opened && !HELP) btn.insertAdjacentHTML("beforeend", '<span class="badge">1</span>');   // no «1» for an owner in the dashboard: nothing is waiting there (the CRO review, 2026-12-03)
-    $(".hdr").innerHTML = S.art();
+    $(".hdr").innerHTML = typeof V === "object" && V && V.on ? robotArt() : S.art();
     w.querySelectorAll(".row.bot .av").forEach(function (a) { a.innerHTML = S.art(); });
     $(".title").textContent = chatTitle();
     $(".q").placeholder = "اكتب سؤالك هنا...";
@@ -1366,6 +1407,7 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
     busy = true; $(".send").disabled = true; $(".chips").classList.add("gone");
     addMe(q); history.push({ role: "user", content: q });
     var bot = addBot(), tw = typer(bot.bubble, function () { talk(bot, true); }), act = null, cards = null;
+    var sp = V.on ? speaker() : null;   // talking by voice: the answer is read out sentence by sentence while it arrives
     try {
       var r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: history.slice(-12), sid: SID, shop: shopCtx() }) });
       if (!r.ok) { var e = new Error("http"); e.status = r.status; throw e; }
@@ -1384,13 +1426,15 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
             if (evt === "action" && line.indexOf("data:") === 0) { try { act = JSON.parse(line.slice(5).trim()); } catch (x) {} continue; }   // Sellybot's own chat: a form to open
             if (line.indexOf("data:") !== 0 || (evt && evt !== "message")) continue;
             var data = line.slice(5).trim(); if (data === "[DONE]") continue;
-            try { var j = JSON.parse(data), d = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content; if (d) tw.push(d); } catch (x) {}
+            try { var j = JSON.parse(data), d = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content; if (d) { tw.push(d); if (sp) sp.feed(d); } } catch (x) {}
           }
         }
       } else {
-        var j2 = await r.json(); tw.push((j2.choices && j2.choices[0] && j2.choices[0].message && j2.choices[0].message.content) || "");
+        var j2 = await r.json(), c2 = (j2.choices && j2.choices[0] && j2.choices[0].message && j2.choices[0].message.content) || "";
+        tw.push(c2); if (sp) sp.feed(c2);
       }
       if (!tw.text()) throw new Error("empty");
+      if (sp) sp.flush();
       tw.end(); await tw.finished; finishBot(bot);
       if (cards && cards.length) showCards(bot, cards);
       history.push({ role: "assistant", content: tw.text() });
@@ -1398,6 +1442,7 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
       if (act && act.form) setTimeout(function () { startFlow(act); }, 250);
     } catch (err) {
       bot.row.remove(); history.pop(); talk(null, false);
+      if (sp) sp.cancel(); if (V.on) voiceStop();
       var n = cfg.botName || "المساعد", msg = "حصلت مشكلة صغيرة 😕 جرّب تاني بعد شوية، أو كلّم " + PLACE + " مباشرة.";
       if (err && err.status === 429) msg = "استنى دقيقة كده 😅 بعتّ رسايل كتير ورا بعض.";
       else if (err && err.status === 402) msg = n + " واخد استراحة الشهر ده 😴 كلّم " + PLACE + " مباشرة وهيردّوا عليك.";
@@ -1405,7 +1450,10 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
       else if (err && err.status === 404) msg = PLACE === "العيادة" ? "العيادة دي مش موجودة." : "المتجر ده مش موجود.";
       else if (err && (err.status === 502 || err.status === 503)) msg = n + " نايم دلوقتي 😴 جرّب كمان شوية، أو كلّم " + PLACE + " مباشرة.";
       addErr(msg); setStatus("bad", "فيه مشكلة");
-    } finally { busy = false; $(".send").disabled = false; if (MODE === "page" || opened) $(".q").focus(); }
+    } finally {
+      busy = false; $(".send").disabled = false; if (MODE === "page" || opened) $(".q").focus();
+      if (V.on && !V.sp && !V.rec) setTimeout(listen, 300);   // the answer was read out before its typing ended: listen now
+    }
   }
 
   async function welcome() {
@@ -1428,8 +1476,153 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
     }, 240);
   }
   function closeChat() {
+    if (V.on) voiceStop();
     var c = $(".chat"); c.classList.add("closed"); c.setAttribute("aria-hidden", "true");
     setTimeout(function () { $(".launcher").classList.remove("hide"); }, 180);
+  }
+
+  // ---------------------------------------------------------------- talking by voice (Sellybot's own chat, 2026-12-30)
+  // The user: «اتكلم مع البوت واطلب منه حاجات وهو يرد عليا». The mic beside «إرسال» starts a voice talk: the browser turns what the
+  // visitor says into words (ar-EG), the words go to the assistant like a typed question, and the answer is read out loud with the
+  // browser's own Arabic voice, sentence by sentence while it arrives. Then it listens again, until the mic is pressed again, the
+  // chat closes or nobody speaks twice in a row. Nothing new on our server and no outside account: the browser does both ends.
+  // While it is on, سيلّي turns into a robot (robotArt) whose mouth moves while it talks. Only Sellybot's own chat for now (a test).
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var TTS = window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null;
+  var V = { on: false, rec: null, sp: null, idle: 0, err: null };
+  var VOICE = SELLY && !PREVIEW && !!TTS;
+  function arVoice() {
+    var vs = []; try { vs = TTS.getVoices() || []; } catch (e) {}
+    var best = null, top = -1;
+    vs.forEach(function (v) {
+      if (!/^ar/i.test(v.lang || "")) return;
+      var s = (/EG/i.test(v.lang) ? 4 : 0) + (/natural|online|neural|premium|enhanced/i.test(v.name) ? 3 : 0) + (/google|salma|shakir/i.test(v.name) ? 1 : 0);
+      if (s > top) { top = s; best = v; }
+    });
+    return best;
+  }
+  if (TTS) { try { TTS.getVoices(); if (TTS.addEventListener) TTS.addEventListener("voiceschanged", function () { TTS.getVoices(); }); } catch (e) {} }
+  // what is read out: the words only (no links, stars, list marks or emoji); «450ج» is read «450 جنيه»
+  function speakable(s) {
+    return String(s).replace(/\[([^\]\n]{1,120})\]\((https?:\/\/[^\s)]+)\)/g, "$1").replace(/https?:\/\/\S+/g, " ")
+      .replace(/^\s*([-*•]|\d+[.)])\s+/gm, "").replace(/[*_`#>|~]+/g, " ").replace(/[ \t]*\n+[ \t]*/g, "، ")
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{20E3}]/gu, " ")
+      .replace(/(\d)\s*ج(?![\u0600-\u06FF])/g, "$1 جنيه").replace(/\s+/g, " ").replace(/([.!?؟:،,])\s*،\s*/g, "$1 ").replace(/^[\s،]+|[\s،]+$/g, "");
+  }
+  // long lines in pieces of up to ~170 letters (Chrome stops a long one half way), cut at a comma or a space
+  function pieces(t) {
+    var out = [];
+    while (t.length > 170) {
+      var cut = Math.max(t.lastIndexOf("،", 170), t.lastIndexOf(",", 170), t.lastIndexOf("؛", 170));
+      if (cut < 60) cut = t.lastIndexOf(" ", 170);
+      if (cut < 30) cut = 170;
+      out.push(t.slice(0, cut + 1).trim()); t = t.slice(cut + 1).trim();
+    }
+    if (t) out.push(t);
+    return out;
+  }
+  function vState(s, txt) {
+    var st = $(".vst"); if (!st) return;
+    [st, $(".hdr")].forEach(function (el) { el.classList.toggle("vListen", s === "listen"); el.classList.toggle("vThink", s === "think"); });
+    var head = s === "listen" ? "بسمعك… اتكلم 🎤" : s === "think" ? "بفكّر… 🤔" : "بردّ عليك 🔊";
+    var sub = txt || (s === "listen" ? "قول سؤالك وأنا هرد عليك بصوتي" : s === "talk" ? "دوس على المايك لو عايز توقّفني" : "ثواني وهرد عليك");
+    st.querySelector(".vtx b").textContent = head; st.querySelector(".vtx span").textContent = sub;
+  }
+  function vTalk(on) { var st = $(".vst"); if (st) st.classList.toggle("talking", on); $(".hdr").classList.toggle("talking", on); }
+  // reads one answer out loud: feed() gets the words as they stream, flush() when the answer is complete; listens again when done
+  function speaker() {
+    var buf = "", done = false, said = 0, started = false, doneAt = 0, dead = false, t, api;
+    vState("think");
+    function out(text) {
+      var v = arVoice();
+      pieces(speakable(text)).forEach(function (p) {
+        if (!/[\u0600-\u06FFA-Za-z0-9]/.test(p)) return;
+        var u = new SpeechSynthesisUtterance(p);
+        if (v) u.voice = v;
+        u.lang = v ? v.lang : "ar-EG"; u.rate = 1; u.pitch = 1;
+        u.onstart = function () { started = true; };
+        said++; try { TTS.speak(u); } catch (e) {}
+      });
+    }
+    function tick() {
+      if (dead) return;
+      var on = TTS.speaking && started;
+      vTalk(on); if (on) vState("talk");
+      if (done && !TTS.speaking && !TTS.pending && (!said || started || Date.now() - doneAt > 4000)) {
+        dead = true; clearInterval(t); vTalk(false); if (V.sp === api) V.sp = null;
+        if (V.on) setTimeout(listen, 300);
+      }
+    }
+    t = setInterval(tick, 200);
+    api = {
+      feed: function (d) {
+        buf += d;
+        // a whole sentence is ready once an end mark is followed by a space or a new line (a dot inside a link or a price isn't an end)
+        for (var i = buf.length - 2; i >= 0; i--) {
+          if (buf.charAt(i) === "\n" || (".!?؟…".indexOf(buf.charAt(i)) >= 0 && /\s/.test(buf.charAt(i + 1)))) { out(buf.slice(0, i + 1)); buf = buf.slice(i + 1); break; }
+        }
+      },
+      flush: function () { out(buf); buf = ""; done = true; doneAt = Date.now(); },
+      cancel: function () { dead = true; clearInterval(t); vTalk(false); try { TTS.cancel(); } catch (e) {} if (V.sp === api) V.sp = null; }
+    };
+    V.sp = api;
+    return api;
+  }
+  function listen() {
+    if (!V.on || busy || V.rec || V.sp) return;
+    if (flow || $(".q").type === "password") { voiceStop(); return; }   // a form (sign-up, a password): typed by hand
+    var r = new SR(), heard = "";
+    V.rec = r; V.err = null;
+    r.lang = "ar-EG"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    r.onresult = function (e) {
+      var fin = "", mid = "";
+      for (var i = 0; i < e.results.length; i++) { var x = e.results[i][0].transcript; if (e.results[i].isFinal) fin += x; else mid += x; }
+      heard = (fin + " " + mid).replace(/\s+/g, " ").trim();
+      $(".q").value = heard; vState("listen", heard);
+    };
+    r.onerror = function (e) { V.err = e.error; };
+    r.onend = function () {
+      if (V.rec !== r) return;
+      V.rec = null;
+      if (!V.on) return;
+      var q = heard.trim();
+      if (q) { V.idle = 0; $(".q").value = ""; vState("think"); ask(q.slice(0, 600)); return; }
+      if (V.err === "not-allowed" || V.err === "service-not-allowed") { voiceStop(); addErr("محتاج تسمح للمتصفح يستخدم المايك 🎤 (من علامة القفل جنب عنوان الموقع)، وبعدين دوس على المايك تاني."); return; }
+      if (V.err === "network") { voiceStop(); addErr("المتصفح مقدرش يسمع الصوت دلوقتي 😕 اتأكد من النت وجرّب تاني، أو اكتب سؤالك."); return; }
+      if (++V.idle >= 2) { voiceStop(); return; }   // nobody spoke twice: stop listening
+      listen();
+    };
+    try { r.start(); vState("listen"); } catch (e) { V.rec = null; voiceStop(); }
+  }
+  function voiceStart() {
+    if (!SR) { addErr("المتصفح ده مش بيسمع الصوت 😕 جرّب كروم أو إيدج أو سفاري، أو اكتب سؤالك."); return; }
+    V.on = true; V.idle = 0;
+    // a phone lets the page speak only after a tap: say nothing now, so the answers can be heard later
+    try { TTS.cancel(); var u = new SpeechSynthesisUtterance(" "); u.volume = 0; TTS.speak(u); } catch (e) {}
+    var m = $(".mic"); m.classList.add("on"); m.setAttribute("aria-pressed", "true"); m.title = "وقّف الكلام بالصوت";
+    $(".vst").hidden = false; $(".hdr").innerHTML = robotArt(); scrollDown();
+    if (busy) vState("think"); else setTimeout(listen, 150);
+  }
+  function voiceStop() {
+    V.on = false;
+    if (V.rec) { var r = V.rec; V.rec = null; try { r.abort(); } catch (e) {} }
+    if (V.sp) V.sp.cancel();
+    try { if (TTS) TTS.cancel(); } catch (e) {}
+    var m = $(".mic"); if (m) { m.classList.remove("on"); m.setAttribute("aria-pressed", "false"); m.title = "كلّمني بالصوت"; }
+    var st = $(".vst"); if (st) { st.hidden = true; st.classList.remove("talking", "vListen", "vThink"); }
+    var h = $(".hdr"); h.classList.remove("talking", "vListen", "vThink"); h.innerHTML = STYLES[styleOf(cfg.style)].art();
+  }
+  if (VOICE) {
+    var mic = document.createElement("button");
+    mic.type = "button"; mic.className = "mic"; mic.title = "كلّمني بالصوت"; mic.setAttribute("aria-label", "كلّمني بالصوت"); mic.setAttribute("aria-pressed", "false");
+    mic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>';
+    mic.onclick = function () { if (V.on) voiceStop(); else voiceStart(); };
+    $("form").insertBefore(mic, $(".send"));
+    var vst = document.createElement("div");
+    vst.className = "vst"; vst.hidden = true; vst.setAttribute("aria-live", "polite");
+    vst.innerHTML = '<div class="rb">' + robotArt() + '</div><div class="vtx"><b></b><span></span></div><button type="button" class="vx">إيقاف ✕</button>';
+    vst.querySelector(".vx").onclick = voiceStop;
+    $("form").parentNode.insertBefore(vst, $("form"));
   }
 
   // the page itself may open the chat (a store's «اسأل المساعد» button), with a question or without
