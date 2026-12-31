@@ -9301,7 +9301,8 @@
     clearTimeout(zidT); if (busy && current === "zid") zidT = setTimeout(refreshMe, 6000);
     renderSb(); if (!on) document.querySelector('[data-panel="zid"] [data-sb]').hidden = true;
   }
-  $("zidGo").onclick = function () { location.href = "api/zid-install.ashx" + ((me.zid || {}).connected ? "?again=1" : "?mine=1");   // mine: link the account signed in here };
+  // mine: link the account signed in here
+  $("zidGo").onclick = function () { location.href = "api/zid-install.ashx" + ((me.zid || {}).connected ? "?again=1" : "?mine=1"); };
   async function zidCall(a, b, done) {
     b.disabled = true; setMsg("zidMsg", "");
     try { await api("api/zid.ashx?action=" + a, { method: "POST", json: {} }); await refreshMe(); loadItems(); toast(done); }
