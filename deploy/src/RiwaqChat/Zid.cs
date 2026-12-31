@@ -1,7 +1,12 @@
 // Zid (zid.sa), the Saudi store platform (the user, 2026-12-19): the first part, hidden from merchants until it has worked on the
 // development store (Zid.Open: AppSettings "ZidOpen"=1). Until then only the admin links a store: api/zid-install.ashx.
 //  * Connect (OAuth 2, Sellybot's own public app in the Zid Partner Dashboard): zid-install.ashx -> oauth.zid.sa/oauth/authorize ->
-//    the merchant approves -> zid-callback.ashx?code&state -> POST oauth/token. Two tokens go with every call: "authorization"
+//    the merchant approves -> zid-callback.ashx?code&state -> POST oauth/token. «تفعيل» in Zid opens zid-install.ashx, which goes to
+//    Zid's approval at once (Zid's rules for public apps, the second reason of its refusal on 2026-12-20): the account comes after it.
+//    A shop we know comes back to its account; a new one gets a new account made from what Zid says (Provision), unless its email or
+//    number is an account's already, or somebody is signed in here: then the owner signs in and says yes (Hold). The dashboard's own
+//    button (?mine=1) links the account that is signed in.
+//  * The plan is paid in Zid: ZidPlan.cs. Two tokens go with every call: "authorization"
 //    (Authorization: Bearer) and "access_token" (X-Manager-Token; the products' API reads the same one as Access-Token).
 //    The refresh token lives 1 year and changes with every refresh, so a link is renewed after 9 months, before it dies.
 //  * Data: products, prices, options, stock and the shipping options' names become one data part (SourceType "zid"), refreshed by
@@ -242,9 +247,10 @@ namespace RiwaqChat
         static string B64(byte[] b) { return Convert.ToBase64String(b).Replace('+', '-').Replace('/', '_').TrimEnd('='); }
         static bool Same(string a, string b) { return a != null && b != null && Secrets.Same(Encoding.UTF8.GetBytes(a), Encoding.UTF8.GetBytes(b)); }
 
-        public static void Authorize(HttpContext ctx, StoreInfo s, bool admin)
+        // id = the account to link; 0 = whoever turns out to own the shop (the link started in Zid itself)
+        public static void Authorize(HttpContext ctx, int id, bool admin)
         {
-            string nonce = Rand(), payload = (admin ? "a" : "") + s.Id + "." + nonce + "." + DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            string nonce = Rand(), payload = (admin ? "a" : "") + id + "." + nonce + "." + DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             PutCookie(ctx, nonce, DateTime.UtcNow.Add(StateLife));
             ctx.Response.Redirect(OAuth + "/oauth/authorize?client_id=" + Uri.EscapeDataString(ClientId) + "&redirect_uri=" + Uri.EscapeDataString(RedirectUri)
                 + "&response_type=code&state=" + Uri.EscapeDataString(payload + "." + Sign(payload)), false);
@@ -253,7 +259,7 @@ namespace RiwaqChat
         {
             ctx.Response.Cookies.Add(new HttpCookie(Cookie, v) { HttpOnly = true, Secure = ctx.Request.IsSecureConnection, Path = "/", Expires = until, SameSite = SameSiteMode.Lax });
         }
-        // the store this answer is for, or 0: our signature, fresh, and the same browser that started it. admin = the super admin started it:
+        // the store this answer is for (0 = not known yet), or -1: our signature, fresh, and the same browser that started it. admin = the super admin started it:
         // known from here, since the admin's own cookie (SameSite=Strict) doesn't come along when Zid sends the browser back
         public static int ReadState(HttpContext ctx, string state, out bool admin)
         {
@@ -261,11 +267,11 @@ namespace RiwaqChat
             var ck = ctx.Request.Cookies[Cookie]; string mine = ck == null ? null : ck.Value;
             PutCookie(ctx, "", DateTime.UtcNow.AddDays(-1));
             var p = (state ?? "").Split('.'); long at; int id;
-            if (p.Length != 4 || string.IsNullOrEmpty(mine) || !Same(Sign(p[0] + "." + p[1] + "." + p[2]), p[3]) || !Same(mine, p[1])) return 0;
+            if (p.Length != 4 || string.IsNullOrEmpty(mine) || !Same(Sign(p[0] + "." + p[1] + "." + p[2]), p[3]) || !Same(mine, p[1])) return -1;
             bool a = p[0].StartsWith("a", StringComparison.Ordinal);
-            if (!int.TryParse(a ? p[0].Substring(1) : p[0], out id) || !long.TryParse(p[2], out at)) return 0;
+            if (!int.TryParse(a ? p[0].Substring(1) : p[0], out id) || id < 0 || (a && id == 0) || !long.TryParse(p[2], out at)) return -1;
             var age = DateTimeOffset.UtcNow - DateTimeOffset.FromUnixTimeSeconds(at);
-            if (age > StateLife || age < TimeSpan.FromMinutes(-2)) return 0;
+            if (age > StateLife || age < TimeSpan.FromMinutes(-2)) return -1;
             admin = a; return id;
         }
 
@@ -277,28 +283,99 @@ namespace RiwaqChat
             return null;
         }
 
-        public static async Task Link(StoreInfo s, string code)
+        // what Zid gave for one approval: the tokens, the shop, and who approved it
+        public class Granted { public Creds K; public long Shop; public string Url, Currency, StoreName, UserName, Email, Mobile; }
+
+        // the code becomes tokens at once, inside the callback (it lives 10 minutes and works once), and the shop is read with them
+        public static async Task<Granted> Exchange(string code)
         {
             var k = await TokenCall(new Dictionary<string, string> { { "grant_type", "authorization_code" }, { "code", code } });
-            var root = await CallWith(s.Id, k, HttpMethod.Get, "/managers/account/profile", null, "ar");
+            var root = await CallWith(0, k, HttpMethod.Get, "/managers/account/profile", null, "ar");
             var user = Prop(root, "user"); var shop = Prop(user.ValueKind == JsonValueKind.Object ? user : root, "store");
             long id; if (!long.TryParse(Str(shop, "id") ?? "", out id)) throw new ZidException("Zid مابعتش بيانات المتجر. اتأكد إن صلاحية «الحساب» متفعلة في التطبيق.");
             string url = (Str(shop, "url") ?? Str(shop, "ssl") ?? "").Trim().TrimEnd('/'); Uri u;
             if (!Uri.TryCreate(url, UriKind.Absolute, out u) || u.Scheme != "https") url = null;
+            k.Shop = id;
+            return new Granted { K = k, Shop = id, Url = url, Currency = Cut(Str(Prop(shop, "currency"), "code"), 10),
+                StoreName = Cut((Str(shop, "title") ?? Str(shop, "name") ?? "").Trim(), 80), UserName = Cut((Str(user, "name") ?? "").Trim(), 80),
+                Email = Cut((Str(user, "email") ?? "").Trim(), 200), Mobile = Str(user, "mobile") ?? Str(shop, "phone") };
+        }
+
+        public static async Task Link(StoreInfo s, string code) { Bind(s, await Exchange(code)); }
+
+        // the shop's tokens go to this account (a shop linked to another account is refused); what the shop pays for in Zid comes with it
+        public static void Bind(StoreInfo s, Granted g)
+        {
+            var k = g.K;
             using (var c = Db.Open())
             {
-                using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.ZidLinks WHERE Shop=@z AND StoreId<>@s", "@z", id, "@s", s.Id))
+                using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.ZidLinks WHERE Shop=@z AND StoreId<>@s", "@z", g.Shop, "@s", s.Id))
                     if ((int)cmd.ExecuteScalar() > 0) throw new ZidException("متجر Zid ده مربوط بحساب تاني على Sellybot. افصله من هناك الأول.");
                 using (var cmd = Db.Cmd(c, @"SET XACT_ABORT ON; BEGIN TRAN;
                     DELETE FROM dbo.ZidLinks WHERE StoreId=@s;
                     INSERT INTO dbo.ZidLinks(StoreId, Shop, Auth, Token, Refresh, HookKey) VALUES(@s, @z, @a, @t, @r, @h);
                     UPDATE dbo.Stores SET ZidShop=@z, ZidUrl=@u, ZidStatus=@st, ZidSyncedAt=NULL, ZidCurrency=@cu WHERE Id=@s; COMMIT;",
-                    "@s", s.Id, "@z", id, "@a", Secrets.Protect(k.Auth), "@t", Secrets.Protect(k.Token), "@r", Secrets.Protect(k.Refresh ?? ""), "@h", Rand(),
-                    "@u", (object)Cut(url, 300) ?? DBNull.Value, "@st", "⏳ بنسحب المنتجات…", "@cu", (object)Cut(Str(Prop(shop, "currency"), "code"), 10) ?? DBNull.Value)) cmd.ExecuteNonQuery();
+                    "@s", s.Id, "@z", g.Shop, "@a", Secrets.Protect(k.Auth), "@t", Secrets.Protect(k.Token), "@r", Secrets.Protect(k.Refresh ?? ""), "@h", Rand(),
+                    "@u", (object)Cut(g.Url, 300) ?? DBNull.Value, "@st", "⏳ بنسحب المنتجات…", "@cu", (object)g.Currency ?? DBNull.Value)) cmd.ExecuteNonQuery();
                 Db.BumpVersion(c, s.Id);
+                try { Alone(c, g.Shop, () => Give(c, g.Shop)); } catch (Exception ex) { Log.Error(ex); }   // what he already pays for in Zid (ZidPlan.cs)
             }
             int sid = s.Id;
-            HostingEnvironment.QueueBackgroundWorkItem(ct => SyncNow(sid, ct, true));
+            HostingEnvironment.QueueBackgroundWorkItem(async ct => { await PullSub(sid); await SyncNow(sid, ct, true); });
+        }
+
+        // the account a shop already belongs to (its link, or where its subscription went), or null
+        public static StoreInfo OwnerOf(SqlConnection c, long shop)
+        {
+            var id = StoreOf(c, shop); var s = id.HasValue ? Db.StoreById(c, id.Value) : null;
+            return s == null || s.IsAdmin || s.Slug == SiteBot.Slug ? null : s;
+        }
+
+        // a new shop: a new account on its free start, made from what Zid says (name, email, number), signed in on this browser.
+        // null = it can't be made by itself (its email or number has an account already): Hold it for the owner to sign in.
+        static readonly Regex EmailRx = new Regex(@"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$");
+        public static StoreInfo Provision(SqlConnection c, Granted g)
+        {
+            string email = EmailRx.IsMatch(g.Email ?? "") ? g.Email.ToLowerInvariant() : null, phone = AuthHandler.SignupPhone(g.Mobile ?? "");
+            if (email != null) using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Stores WHERE OwnerEmail=@e", "@e", email)) if ((int)cmd.ExecuteScalar() > 0) return null;
+            if (phone != null && AuthHandler.PhoneTaken(c, phone) != null) return null;
+            string name = (g.StoreName ?? "").Length > 1 ? g.StoreName : (g.UserName ?? "").Length > 1 ? g.UserName : "متجري على Zid";
+            int id = AuthHandler.Create(c, Cut(name, 60), AuthHandler.FreeSlug(c, name), email ?? "zid-" + g.Shop + "@sellybot.online", Rand() + Rand(), phone);
+            SignupAlert.Fire(id, "zid");   // the team: «حساب جديد»
+            return Db.StoreById(c, id);
+        }
+
+        // ---------- an approval waiting for its account: nothing is linked by a matching email or number (Zid's rules). The owner signs in
+        // and says yes on zid-install.ashx?pending=1. 30 minutes; the tokens encrypted, the cookie only for this browser ----------
+        const string HoldCookie = "sb_zidp";
+        public static void Hold(HttpContext ctx, SqlConnection c, Granted g)
+        {
+            string nonce = Rand();
+            string data = JsonSerializer.Serialize(new Dictionary<string, string> { { "a", g.K.Auth }, { "t", g.K.Token }, { "r", g.K.Refresh }, { "u", g.Url }, { "cu", g.Currency }, { "n", g.StoreName } });
+            using (var cmd = Db.Cmd(c, "DELETE FROM dbo.ZidHolds WHERE Shop=@z OR At < DATEADD(MINUTE, -30, SYSUTCDATETIME()); INSERT INTO dbo.ZidHolds(Nonce, Shop, Data) VALUES(@n, @z, @d)",
+                "@n", nonce, "@z", g.Shop, "@d", Secrets.Protect(data))) cmd.ExecuteNonQuery();
+            ctx.Response.Cookies.Add(new HttpCookie(HoldCookie, nonce) { HttpOnly = true, Secure = ctx.Request.IsSecureConnection, Path = "/", Expires = DateTime.UtcNow.AddMinutes(30), SameSite = SameSiteMode.Lax });
+        }
+        public static Granted Held(HttpContext ctx, SqlConnection c)
+        {
+            var ck = ctx.Request.Cookies[HoldCookie]; string nonce = ck == null ? "" : ck.Value ?? "";
+            if (nonce.Length < 20) return null;
+            using (var cmd = Db.Cmd(c, "SELECT Shop, Data FROM dbo.ZidHolds WHERE Nonce=@n AND At > DATEADD(MINUTE, -30, SYSUTCDATETIME())", "@n", nonce))
+            using (var r = cmd.ExecuteReader())
+            {
+                if (!r.Read()) return null;
+                Dictionary<string, string> d;
+                try { d = JsonSerializer.Deserialize<Dictionary<string, string>>(Secrets.Unprotect(r["Data"] as string) ?? ""); } catch (Exception) { return null; }
+                if (d == null) return null;
+                string v; Func<string, string> get = n => d.TryGetValue(n, out v) ? v : null;
+                long shop = (long)r["Shop"];
+                return new Granted { Shop = shop, Url = get("u"), Currency = get("cu"), StoreName = get("n"), K = new Creds { Shop = shop, Auth = get("a"), Token = get("t"), Refresh = get("r"), At = DateTime.UtcNow } };
+            }
+        }
+        public static void Unhold(HttpContext ctx, SqlConnection c, long shop)
+        {
+            using (var cmd = Db.Cmd(c, "DELETE FROM dbo.ZidHolds WHERE Shop=@z", "@z", shop)) cmd.ExecuteNonQuery();
+            ctx.Response.Cookies.Add(new HttpCookie(HoldCookie, "") { HttpOnly = true, Secure = ctx.Request.IsSecureConnection, Path = "/", Expires = DateTime.UtcNow.AddDays(-1), SameSite = SameSiteMode.Lax });
         }
 
         // ---------- our webhooks: each carries our own user and password (Basic), and a key of its own in the address in case that header is lost ----------
@@ -645,18 +722,22 @@ namespace RiwaqChat
                 using (var c = Db.Open())
                 {
                     if (!Zid.Ready) { Zid.Page(res, 404, LinkPage.Soon, "الصفحة دي مش متاحة دلوقتي", ""); return; }
-                    // the super admin has a sign-in of their own (AdminAuth, SameSite=Strict: it stays behind when a link on another site opens this page, so go once more from here)
+                    // the super admin has a sign-in of their own (AdminAuth, SameSite=Strict): it only comes along from our own pages, where the admin
+                    // opens ?store=<number>. Everyone else, «تفعيل» in Zid included, goes to Zid's approval at once: no page of ours before it
                     bool admin = AdminAuth.Valid(ctx, c) != null;
-                    if (!admin && req.QueryString["b"] != "1")
+                    if (!admin)
                     {
-                        int n; string to = "?b=1" + (int.TryParse(req.QueryString["store"], out n) ? "&store=" + n : "") + (req.QueryString["again"] == "1" ? "&again=1" : "");
-                        Zid.Page(res, 200, LinkPage.Wait, "لحظة…", LinkPage.Button("كمّل", to, true) + "<script>location.replace('" + to + "')</script>"); return;
+                        var me = Me.Require(ctx, c);
+                        if (req.QueryString["pending"] == "1") { Pending(ctx, c, me); return; }
+                        if (!Zid.Linkable(c) && !Zid.Connected(me)) { Zid.Page(res, 403, LinkPage.Soon, "قريب", "<p>الربط مع Zid لسه بيتجرّب، وهيتفتح قريب.</p>" + LinkPage.Button("ارجع للوحة التحكم", "../dashboard.html")); return; }
+                        if (!Web.Allow("zid-install:" + (me != null ? me.Id.ToString() : Web.FullIp(req)), 30, TimeSpan.FromHours(1))) { Zid.Page(res, 429, LinkPage.Bad, "استنى شوية", "<p>جرّبت كتير ورا بعض. استنى شوية وجرّب تاني.</p>"); return; }
+                        // the dashboard's own button links the account signed in here; from Zid, the shop decides the account after the approval
+                        bool mine = me != null && (req.QueryString["mine"] == "1" || req.QueryString["again"] == "1");
+                        if (mine) { var no1 = Zid.Blocked(c, me); if (no1 != null && !Zid.Connected(me)) { Zid.Page(res, 403, LinkPage.Bad, "مش هينفع نربط دلوقتي", "<p>" + Zid.E(no1) + "</p>"); return; } }
+                        Zid.Authorize(ctx, mine ? me.Id : 0, false);
+                        return;
                     }
-                    var me = admin ? null : Me.Require(ctx, c);
-                    if (!admin && me == null) { Zid.Page(res, 401, LinkPage.Lock, "سجّل دخولك الأول", "<p>ادخل بحسابك على Sellybot، وهنرجّعك هنا لوحدنا تكمّل الربط.</p>" + LinkPage.Button("سجّل دخولك", "../dashboard.html?back=api/zid-install.ashx")); return; }
-                    if (!admin && !Zid.Connected(me) && !Zid.Linkable(c)) { Zid.Page(res, 403, LinkPage.Soon, "قريب", "<p>الربط مع Zid لسه بيتجرّب، وهيتفتح قريب.</p>" + LinkPage.Button("ارجع للوحة التحكم", "../dashboard.html")); return; }
-                    var s = me;
-                    if (admin)
+                    StoreInfo s;
                     {
                         int id;
                         if (!int.TryParse(req.QueryString["store"] ?? "", out id))
@@ -665,7 +746,7 @@ namespace RiwaqChat
                         // Sellybot's own assistant must never learn a merchant's products
                         if (s == null || s.IsAdmin || s.Slug == SiteBot.Slug) { Zid.Page(res, 404, LinkPage.Bad, "مفيش متجر بالرقم ده", LinkPage.Button("دوّر بالاسم", "?b=1")); return; }
                     }
-                    string q = admin ? "store=" + s.Id : "";
+                    string q = "store=" + s.Id;
                     if (Zid.Connected(s) && req.QueryString["again"] != "1")
                     {
                         bool pulling = (s.ZidStatus ?? "").StartsWith("⏳", StringComparison.Ordinal), warn = (s.ZidStatus ?? "").StartsWith("⚠", StringComparison.Ordinal);
@@ -681,11 +762,35 @@ namespace RiwaqChat
                     }
                     var no = Zid.Blocked(c, s);
                     if (no != null) { Zid.Page(res, 403, LinkPage.Bad, "مش هينفع نربط دلوقتي", "<p>" + Zid.E(no) + "</p>"); return; }
-                    if (!Web.Allow("zid-install:" + (admin ? "admin" : me.Id.ToString()), 30, TimeSpan.FromHours(1))) { Zid.Page(res, 429, LinkPage.Bad, "استنى شوية", "<p>جرّبت كتير ورا بعض. استنى شوية وجرّب تاني.</p>"); return; }
-                    Zid.Authorize(ctx, s, admin);
+                    if (!Web.Allow("zid-install:admin", 30, TimeSpan.FromHours(1))) { Zid.Page(res, 429, LinkPage.Bad, "استنى شوية", "<p>جرّبت كتير ورا بعض. استنى شوية وجرّب تاني.</p>"); return; }
+                    Zid.Authorize(ctx, s.Id, true);
                 }
             }
             catch (Exception ex) { Log.Error(ex); Zid.Page(res, 500, LinkPage.Bad, "حصلت مشكلة", "<p>جرّب تاني بعد شوية.</p>"); }
+        }
+
+        // ?pending=1: an approval waiting for its account (Zid.Hold). GET asks the signed-in owner; POST (fetch) links it
+        static void Pending(HttpContext ctx, SqlConnection c, StoreInfo me)
+        {
+            var res = ctx.Response; var g = Zid.Held(ctx, c);
+            if (g == null) { Zid.Page(res, 410, LinkPage.Bad, "اللينك ده قديم", "<p>ابدأ من الأول: افتح Sellybot من صفحة التطبيقات في لوحة Zid.</p>"); return; }
+            if (me == null) { Zid.Page(res, 401, LinkPage.Lock, "سجّل دخولك عشان نربط متجرك", "<p>إيميل أو رقم متجر Zid ده عليه حساب على Sellybot. ادخل بحسابك، وهنرجّعك هنا تأكد الربط.</p>" + LinkPage.Button("سجّل دخولك", "../dashboard.html?back=api/zid-install.ashx%3Fpending%3D1")); return; }
+            var owner = Zid.OwnerOf(c, g.Shop);
+            if (owner != null && owner.Id != me.Id) { Zid.Page(res, 403, LinkPage.Bad, "المتجر ده مربوط بحساب تاني", "<p>متجر Zid ده مربوط بحساب تاني على Sellybot. ادخل بالحساب ده، أو افصله من هناك الأول.</p>"); return; }
+            if (ctx.Request.HttpMethod == "POST")
+            {
+                if (!Web.CsrfOk(ctx.Request)) { Web.Error(res, 400, "bad_request"); return; }
+                try { Zid.Bind(me, g); } catch (ZidException ex) { Web.Error(res, 409, "zid", ex.Message); return; }
+                Zid.Unhold(ctx, c, g.Shop);
+                Web.Json(res, 200, new Dictionary<string, object> { { "ok", true } });
+                return;
+            }
+            string shop = (g.StoreName ?? "").Length > 0 ? g.StoreName : g.Url != null ? Regex.Replace(g.Url, "^https?://", "") : "متجر " + g.Shop;
+            Zid.Page(res, 200, LinkPage.Wait, "نربط متجرك بالحساب ده؟", "<p>متجر Zid: <b>" + Zid.E(shop) + "</b><br>حسابك على Sellybot: <b>" + Zid.E(me.Name) + "</b></p>"
+                + "<button id=\"go\">أيوه، اربطهم</button><p id=\"m\" role=\"status\"></p>"
+                + "<script>document.getElementById('go').onclick=function(){var b=this,m=document.getElementById('m');b.disabled=true;m.textContent='بنربط…';"
+                + "fetch('zid-install.ashx?pending=1',{method:'POST',headers:{'X-Requested-With':'fetch'}}).then(function(r){if(!r.ok)throw 0;location.href='../dashboard.html#zid'})"
+                + ".catch(function(){b.disabled=false;m.textContent='ماتمّش، جرّب تاني.'})}</script>");
         }
     }
 
@@ -700,8 +805,9 @@ namespace RiwaqChat
             {
                 if (!Zid.Ready) { Zid.Page(res, 404, LinkPage.Soon, "الصفحة دي مش متاحة دلوقتي", ""); return; }
                 bool admin; int id = Zid.ReadState(ctx, req.QueryString["state"], out admin); string code = req.QueryString["code"] ?? "";
-                if (id == 0) { Zid.Page(res, 403, LinkPage.Bad, "اللينك ده قديم", "<p>ابدأ الربط من الأول.</p>" + LinkPage.Button("ابدأ الربط", "zid-install.ashx")); return; }
+                if (id < 0) { Zid.Page(res, 403, LinkPage.Bad, "اللينك ده قديم", "<p>ابدأ الربط من الأول.</p>" + LinkPage.Button("ابدأ الربط", "zid-install.ashx")); return; }
                 if (code.Length == 0 || code.Length > 14000) { Zid.Page(res, 400, LinkPage.Bad, "الربط ماتمّش", "<p>الموافقة ماوصلتش من Zid.</p>" + LinkPage.Button("جرّب تاني", "zid-install.ashx")); return; }
+                if (id == 0) { await FromZid(ctx, code); return; }
                 StoreInfo s;
                 using (var c = Db.Open())
                 {
@@ -714,6 +820,36 @@ namespace RiwaqChat
                 Zid.Page(res, 200, LinkPage.Ok, "اتربط", "<p><b>" + Zid.E(s.Name) + "</b> بقى مربوط بـ Zid. بنسحب المنتجات دلوقتي، استنى دقيقة.</p>" + (admin ? LinkPage.Button("شوف الحالة", "zid-install.ashx?store=" + s.Id) : LinkPage.Button("افتح لوحة التحكم", "../dashboard.html#zid")));
             }
             catch (Exception ex) { Log.Error(ex); Zid.Page(res, 500, LinkPage.Bad, "حصلت مشكلة وإحنا بنربط", "<p>جرّب تاني بعد شوية.</p>"); }
+        }
+
+        // the link started in Zid (or with nobody signed in): the shop decides the account
+        static async Task FromZid(HttpContext ctx, string code)
+        {
+            var res = ctx.Response; Zid.Granted g;
+            try { g = await Zid.Exchange(code); }
+            catch (ZidException ex) { Zid.Page(res, 502, LinkPage.Bad, "الربط ماتمّش", "<p>" + Zid.E(ex.Message) + "</p><p>افتح Sellybot تاني من صفحة التطبيقات في لوحة Zid.</p>"); return; }
+            StoreInfo s; bool made = false;
+            using (var c = Db.Open())
+            {
+                s = Zid.OwnerOf(c, g.Shop);
+                if (s == null)
+                {
+                    // somebody signed in here, or an account with the same email or number: never linked without its owner saying so
+                    if (Me.Require(ctx, c) == null) s = Zid.Provision(c, g);
+                    if (s == null) { Zid.Hold(ctx, c, g); res.Redirect("zid-install.ashx?pending=1", false); return; }
+                    made = true;
+                }
+            }
+            try { Zid.Bind(s, g); }
+            catch (ZidException ex) { Zid.Page(res, 502, LinkPage.Bad, "الربط ماتمّش", "<p>" + Zid.E(ex.Message) + "</p>"); return; }
+            Web.SignIn(ctx, s.Id);
+            string shop = (g.StoreName ?? "").Length > 0 ? g.StoreName : "متجرك";
+            Zid.Page(res, 200, LinkPage.Ok, made ? "حسابك على Sellybot جاهز" : "متجرك مربوط",
+                "<p>" + (made ? "عملنالك حساب على Sellybot باسم <b>" + Zid.E(s.Name) + "</b> وربطناه بـ <b>" + Zid.E(shop) + "</b>." : "<b>" + Zid.E(shop) + "</b> مربوط بحسابك <b>" + Zid.E(s.Name) + "</b>.")
+                + " بنسحب منتجاتك دلوقتي، ودي بتاخد دقيقة.</p>"
+                + "<p>الخطوة الجاية: اربط رقم واتساب متجرك من لوحة التحكم، عشان تأكيد الطلبات وتذكير السلة يشتغلوا.</p>"
+                + (made ? "<p>عشان تدخل تاني: افتح Sellybot من صفحة التطبيقات في لوحة Zid، أو ادخل بإيميلك واعمل باسورد من «نسيت الباسورد؟».</p>" : "")
+                + LinkPage.Button("افتح لوحة التحكم", "../dashboard.html#zid"));
         }
     }
 

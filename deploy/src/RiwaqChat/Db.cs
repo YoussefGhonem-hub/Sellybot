@@ -1441,6 +1441,16 @@ IF OBJECT_ID('dbo.ZidLinks') IS NULL CREATE TABLE dbo.ZidLinks(
 IF COL_LENGTH('dbo.ZidLinks', 'HookAt') IS NULL ALTER TABLE dbo.ZidLinks ADD HookAt DATETIME2 NULL, HookNote NVARCHAR(400) NULL, HookCheckAt DATETIME2 NULL, HookInfo NVARCHAR(400) NULL;
 -- its orders in «زبايني» (ZidOrders.cs): when they were last read (NULL = the old ones haven't come yet)
 IF COL_LENGTH('dbo.ZidLinks', 'CrmAt') IS NULL ALTER TABLE dbo.ZidLinks ADD CrmAt DATETIME2 NULL;
+-- the plan (or the trial) a shop pays for in Zid (ZidPlan.cs, 2026-12-31): the same columns as dbo.SallaSubs. SubId = the period's start (Zid sends no id)
+IF OBJECT_ID('dbo.ZidSubs') IS NULL CREATE TABLE dbo.ZidSubs(
+  Shop BIGINT NOT NULL CONSTRAINT PK_ZidSubs PRIMARY KEY, SubId BIGINT NOT NULL, StoreId INT NULL CONSTRAINT FK_ZidSubs_Stores REFERENCES dbo.Stores(Id) ON DELETE SET NULL,
+  PlanId INT NOT NULL, Price DECIMAL(10,2) NOT NULL, State NVARCHAR(12) NOT NULL, Live BIT NOT NULL, StartsAt DATETIME2 NOT NULL, EndsAt DATETIME2 NOT NULL,
+  Bonus FLOAT NOT NULL, SetEnd DATETIME2 NULL, PaidTo DATETIME2 NULL, PaidPlan INT NOT NULL, At DATETIME2 NOT NULL CONSTRAINT DF_ZidSubs_At DEFAULT SYSUTCDATETIME(),
+  INDEX IX_ZidSubs_Store (StoreId));
+-- an approval from Zid waiting for its owner to sign in and say yes (Zid.Hold): 30 minutes, the tokens encrypted
+IF OBJECT_ID('dbo.ZidHolds') IS NULL CREATE TABLE dbo.ZidHolds(
+  Nonce NVARCHAR(64) NOT NULL CONSTRAINT PK_ZidHolds PRIMARY KEY, Shop BIGINT NOT NULL, Data NVARCHAR(MAX) NOT NULL,
+  At DATETIME2 NOT NULL CONSTRAINT DF_ZidHolds_At DEFAULT SYSUTCDATETIME(), INDEX IX_ZidHolds_Shop (Shop));
 -- ---------- Salla (Salla.cs, 2026-12-19, the user) ----------
 IF COL_LENGTH('dbo.Stores', 'SallaShop') IS NULL ALTER TABLE dbo.Stores ADD SallaShop BIGINT NULL, SallaUrl NVARCHAR(300) NULL, SallaStatus NVARCHAR(400) NULL,
   SallaSyncedAt DATETIME2 NULL, SallaCurrency NVARCHAR(10) NULL;

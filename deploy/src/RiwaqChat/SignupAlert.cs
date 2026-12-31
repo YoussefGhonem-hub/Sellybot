@@ -13,7 +13,7 @@ namespace RiwaqChat
 {
     public static class SignupAlert
     {
-        // via: "web" (the dashboard / سيلّي's chat), "app" (the phone app), "wa" (Sellybot's WhatsApp)
+        // via: "web" (the dashboard / سيلّي's chat), "app" (the phone app), "wa" (Sellybot's WhatsApp), "zid" (made by itself when a new shop installs the app in Zid)
         public static void Fire(int storeId, string via)
         {
             try { HostingEnvironment.QueueBackgroundWorkItem(ct => Send(storeId, via)); }
@@ -47,7 +47,7 @@ namespace RiwaqChat
                 name = (r["Name"] as string ?? "").Trim(); phone = r["OwnerPhone"] as string ?? "";
                 fbc = r["AdFbc"] as string; page = r["AdPage"] as string;
             }
-            string how = via == "app" ? "📱 الأبلكيشن" : via == "wa" ? "💬 واتساب Sellybot" : "🌐 الموقع";
+            string how = via == "app" ? "📱 الأبلكيشن" : via == "wa" ? "💬 واتساب Sellybot" : via == "zid" ? "🟣 تطبيق Zid" : "🌐 الموقع";
             string from = !string.IsNullOrEmpty(fbc) ? "إعلان فيسبوك أو إنستجرام" + (string.IsNullOrEmpty(page) ? "" : " (" + page + ")") : null;
             var t = "🎉 *حساب جديد على Sellybot:* «" + name + "»\n" +
                     "• رقمه: " + (phone.Length > 0 ? "+" + phone + "\n  كلّمه على الواتساب: https://wa.me/" + phone : "مكتبش رقم") + "\n" +

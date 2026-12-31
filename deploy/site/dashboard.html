@@ -7854,10 +7854,10 @@
     var status = !p.name ? (tu.trialStarted === false ? '<span class="st-pill open">🎁 التجربة المجانية مستنياك</span>' : tu.trialEnded ? '<span class="st-pill" style="background:#fdecea;color:#b23324;border-color:transparent">التجربة خلصت</span>'
                                           : tu.trialWaits ? '<span class="st-pill open">تجربة مجانية · أيامها بتبدأ مع أول ربط</span>' : '<span class="st-pill">تجربة مجانية · فاضل ' + daysAr(tu.trialDaysLeft) + '</span>')
       : p.expired ? '<span class="st-pill" style="background:#fdecea;color:#b23324;border-color:transparent">الاشتراك خلص</span>'
-      : sallaPays() ? '<span class="st-pill answered">شغالة · بتتجدد من سلة</span>' : '<span class="st-pill answered">شغالة · فاضل ' + daysAr(p.daysLeft) + '</span>';
+      : sallaPays() ? '<span class="st-pill answered">شغالة · بتتجدد من ' + payWhere() + '</span>' : '<span class="st-pill answered">شغالة · فاضل ' + daysAr(p.daysLeft) + '</span>';
     $("myPlan").innerHTML = '<div class="mp-in">' +
       '<div class="mp-a"><div class="mp-k">باقتك الحالية</div><div class="mp-name">' + esc(p.name || "التجربة المجانية") + '</div>' + status +
-      '<p class="mp-desc">' + (p.name ? (p.salla && !p.expired ? (p.salla.renews ? "اشتراكك بيتدفع من سلة وبيتجدد لوحده يوم " + dateAr(p.salla.endsAt) + ". تغييره أو إلغاؤه من صفحة تطبيق Sellybot في لوحة متجرك على سلة." : "بتخلص يوم " + dateAr(p.endsAt) + "، ومش هتتجدد لوحدها. اشتراكك من سلة، فجدّده من صفحة تطبيق Sellybot في لوحة متجرك هناك.") : p.expired ? "خلصت يوم " + dateAr(p.endsAt) + ". المساعد متوقف لحد ما تجدد." : "بتخلص يوم " + dateAr(p.endsAt) + "، وبعدها المساعد بيتوقف لحد ما تجدد.") : tu.trialStarted === false ? "لسه مابدأتش التجربة المجانية. دوس «🎁 ابدأ التجربة المجانية» في كارت «المجانية» تحت: " + daysAr(tu.trialDays || 3) + "، والواتساب 3 أيام، ولحد " + fmt(tu.msgLimit) + " رسالة، ببلاش ومرة واحدة. أو اشترك في باقة على طول."
+      '<p class="mp-desc">' + (p.name ? (mkt(p) && !p.expired ? (mkt(p).renews ? "اشتراكك بيتدفع من " + payWhere() + " وبيتجدد لوحده يوم " + dateAr(mkt(p).endsAt) + ". تغييره أو إلغاؤه من صفحة تطبيق Sellybot في لوحة متجرك على " + payWhere() + "." : "بتخلص يوم " + dateAr(p.endsAt) + "، ومش هتتجدد لوحدها. اشتراكك من " + payWhere() + "، فجدّده من صفحة تطبيق Sellybot في لوحة متجرك هناك.") : p.expired ? "خلصت يوم " + dateAr(p.endsAt) + ". المساعد متوقف لحد ما تجدد." : "بتخلص يوم " + dateAr(p.endsAt) + "، وبعدها المساعد بيتوقف لحد ما تجدد.") : tu.trialStarted === false ? "لسه مابدأتش التجربة المجانية. دوس «🎁 ابدأ التجربة المجانية» في كارت «المجانية» تحت: " + daysAr(tu.trialDays || 3) + "، والواتساب 3 أيام، ولحد " + fmt(tu.msgLimit) + " رسالة، ببلاش ومرة واحدة. أو اشترك في باقة على طول."
         : tu.trialEnded ? "التجربة المجانية خلصت يوم " + dateAr(tu.trialEnds) + "، والمساعد واقف ومش بيرد على زباينك. اختار باقة واشترك ويرجع يشتغل على طول."
         : tu.trialWaits ? "تجربة مجانية لمدة " + daysAr(tu.trialDays || 3) + "، مرة واحدة بس، وفيها " + fmt(tu.msgLimit) + " رسالة. أيامها بتبدأ تتعد من أول ما تربط واتساب أو ماسنجر أو إنستجرام أو تيليجرام، عشان تشوف المساعد بيرد على زباينك بنفسك. بعدها المساعد بيقف لحد ما تشترك في باقة."
         : "تجربة مجانية لمدة " + daysAr(tu.trialDays || 3) + "، مرة واحدة بس: " + fmt(tu.msgLimit) + " رسالة لحد يوم " + dateAr(tu.trialEnds) + " عشان تختبر المساعد على داتا متجرك. بعدها المساعد بيقف لحد ما تشترك في باقة.") + '</p>' +
@@ -7940,7 +7940,7 @@
     }
     if (p.name) {
       var pl = plansData && plansData.plans.filter(function (x) { return x.id === p.id; })[0], dur = (pl && pl.durationDays) || 30;
-      out.push(chip("💎", sallaPays() ? "باقتك بتتجدد من سلة يوم " + dateAr(p.salla.endsAt) : (p.expired ? "باقتك خلصت يوم " : "باقتك بتخلص يوم ") + dateAr(p.endsAt), p.expired ? "المساعد واقف لحد ما تجدّد" : "فاضل " + fmt(p.daysLeft) + " يوم",
+      out.push(chip("💎", sallaPays() ? "باقتك بتتجدد من " + payWhere() + " يوم " + dateAr(mkt(p).endsAt) : (p.expired ? "باقتك خلصت يوم " : "باقتك بتخلص يوم ") + dateAr(p.endsAt), p.expired ? "المساعد واقف لحد ما تجدّد" : "فاضل " + fmt(p.daysLeft) + " يوم",
         p.expired ? 0 : p.daysLeft * 100 / dur, p.expired || (p.daysLeft <= 5 && !sallaPays()), "#3b82f6"));
       // «السعر القديم»: its first months on this plan at the price it paid before the offer ended
       var lk = mine && mine.priceLock;
@@ -8008,7 +8008,9 @@
   }
   // the store's plan is a once-only offer («عرض الشهرين», p.once): it's never renewed, the owner picks the next plan
   // the plan is paid for in Salla and renews there by itself (me.plan.salla): nothing to buy here but extra messages and numbers
-  function sallaPays() { var p = me && me.plan; return !!(p && p.salla && p.salla.renews && !p.expired); }
+  function mkt(p) { return p && (p.salla || p.zid) || null; }   // paid in Salla, or in Zid (ZidPlan.cs)
+  function payWhere() { var p = me && me.plan; return p && p.zid && !p.salla ? "Zid" : "سلة"; }
+  function sallaPays() { var p = me && me.plan, x = mkt(p); return !!(x && x.renews && !p.expired); }
   function onceNow() { var p = me.plan || {}; return !!(p.id && plansData && plansData.plans.some(function (x) { return x.id === p.id && x.once; })); }
   function doAct(a) {
     // every plan, as its own view (with «→ رجوع لتفاصيل باقتي»); «رقّي» goes there too, where each card shows what it costs now
@@ -8154,7 +8156,7 @@
         '</div>' +
         '<ul class="pl-feats">' + F.map(function (f, j) { return '<li' + (j >= SHOW ? ' class="more"' : '') + '><span class="ck" aria-hidden="true">✓</span><span>' + esc(f) + '</span></li>'; }).join("") + '</ul>' +
         (F.length > SHOW ? '<button type="button" class="pl-all" data-all>+ ' + fmt(F.length - SHOW) + ' مميزات تانية</button>' : '') + (hot ? SBOffer.giftBox(p, bizGift()) : '') +
-        (sallaPays() ? '<div class="chg-note">' + (cur ? "بتتدفع وبتتجدد من سلة" : "غيّر باقتك من صفحة التطبيق على سلة") + '</div>'
+        (sallaPays() ? '<div class="chg-note">' + (cur ? "بتتدفع وبتتجدد من " + payWhere() : "غيّر باقتك من صفحة التطبيق على " + payWhere()) + '</div>'
           : gone ? '<div class="chg-note">العرض ده بيتاخد مرة واحدة ومابيتجددش</div>'
           : '<button type="button" class="btn pl-go' + (cur || waiting ? " ghost" : "") + '" data-req="' + p.id + '">' + btn + '</button>') +
         (note && !sallaPays() ? '<div class="chg-note">' + note + '</div>' : '') + '</div>';
@@ -9299,7 +9301,7 @@
     clearTimeout(zidT); if (busy && current === "zid") zidT = setTimeout(refreshMe, 6000);
     renderSb(); if (!on) document.querySelector('[data-panel="zid"] [data-sb]').hidden = true;
   }
-  $("zidGo").onclick = function () { location.href = "api/zid-install.ashx" + ((me.zid || {}).connected ? "?again=1" : ""); };
+  $("zidGo").onclick = function () { location.href = "api/zid-install.ashx" + ((me.zid || {}).connected ? "?again=1" : "?mine=1");   // mine: link the account signed in here };
   async function zidCall(a, b, done) {
     b.disabled = true; setMsg("zidMsg", "");
     try { await api("api/zid.ashx?action=" + a, { method: "POST", json: {} }); await refreshMe(); loadItems(); toast(done); }

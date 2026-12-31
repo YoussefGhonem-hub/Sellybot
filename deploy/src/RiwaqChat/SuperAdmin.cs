@@ -2730,6 +2730,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                 p = planId.HasValue ? Billing.Plan(c, planId.Value) : null;
                 if (p == null || !p.IsActive) { Web.Error(res, 404, "no_plan", "الباقة دي مش متاحة دلوقتي."); return; }
                 if (Salla.RenewsIt(c, s)) { Web.Error(res, 409, "pays_in_salla", Salla.RenewThere); return; }   // he'd pay twice
+                if (Zid.RenewsIt(c, s)) { Web.Error(res, 409, "pays_in_zid", Zid.RenewThere); return; }
                 var ch = Billing.ChangeFor(c, s, p);
                 if (ch.Blocked != null) { Web.Error(res, 409, "next_waiting", ch.Blocked); return; }
                 // «عرض الشهرين»: once per merchant (any of their stores, sent or approved), one period, never renewed

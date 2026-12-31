@@ -90,7 +90,7 @@ class _MZidScreenState extends State<MZidScreen> {
         ])
       else if (z.b('open'))
         Panel(title: 'اربط متجرك على Zid', sub: 'هتتفتح صفحة Zid في المتصفح، وافق على الصلاحيات، وهنسحب منتجاتك لوحدنا.', children: [
-          BusyButton('اربط متجرك على Zid', expand: true, onPressed: () => openUrl(context, '${siteBase}api/zid-install.ashx')),
+          BusyButton('اربط متجرك على Zid', expand: true, onPressed: () => openUrl(context, '${siteBase}api/zid-install.ashx?mine=1')),
           _text('بعد ما توافق ارجع هنا واسحب الصفحة لتحت عشان تشوف الربط.'),
         ])
       else
