@@ -418,7 +418,7 @@ class _OfferNewScreenState extends State<OfferNewScreen> {
                   Text.rich(
                     TextSpan(children: [
                       if (body.isNotEmpty) ...bcFormat(body) else const TextSpan(text: 'اكتب رسالة العرض فوق…', style: TextStyle(color: Color(0xFF6B7C85))),
-                      const TextSpan(text: '\n\nلو مش عايز توصلك رسايلنا، ابعت «وقف».', style: TextStyle(color: Color(0xFF6B7C85))),
+                      const TextSpan(text: '\n\nولو رسايلنا مش مناسبة، كلمة «وقف» هنا بتوقفها.', style: TextStyle(color: Color(0xFF6B7C85))),
                     ]),
                     style: const TextStyle(color: Color(0xFF111B21), height: 1.5, fontSize: 14.5),
                   ),

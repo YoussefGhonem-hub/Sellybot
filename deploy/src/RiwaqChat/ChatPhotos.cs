@@ -59,7 +59,7 @@ namespace RiwaqChat
         // in ShopBot.Prompt (its tools are added after the channel note is put together, so an ExtraTool.Prompt would not be read)
         public const string Prompt = "- صور المنتجات (لو عندك أداة " + ToolName + "): لو الزبون طلب صورة أو صور أو «ورّيني» أو «صورة على الطبيعة» لمنتج أو لون، نادي أداة " + ToolName
             + " برقم المنتج من أداة المنتجات (واللون لو حدّده). من غير لون بتبعت صورة لكل لون من ألوانه، ولو طلب صور منتجين أو لونين ناديها مرة لكل واحد. الصور بتتبعت له في الشات بعد ردك على طول: ردك يبقى سطر قصير زي «دي صور الشال الكبير 👇» من غير لينك. "
-            + "ماتقولش أبدًا إنك مش قادر تبعت صور. ولو الأداة قالت إن المنتج مالوش صور، ابعتله لينك المنتج بس. ماتناديهاش لو الزبون ماطلبش صور.\n";
+            + "ماتقولش أبدًا إنك مش قادر تبعت صور. ولو الأداة قالت إن المنتج مالوش صور، ابعتله لينك المنتج بس. ماتناديهاش لو الزبون ماطلبش صور. ولو طلب تاني صور اتبعتتله قبل كده، أو قال إنها ماوصلتش أو مش بتفتح: ناديها تاني ومعاها again = true، وماتقولوش أبدًا «مش هبعتها تاني» أو «شوفها فوق».\n";
 
         public static ChatHandler.ExtraTool Tool(string ip, Func<Func<ShopData, string>, string> with)
         {
@@ -75,16 +75,18 @@ namespace RiwaqChat
                         {
                             ["product_id"] = JsonSerializer.SerializeToElement(new { type = "integer", description = "رقم المنتج زي ما أداة المنتجات رجّعته." }),
                             ["color"] = JsonSerializer.SerializeToElement(new { type = "string", description = "اللون اللي الزبون عايز يشوفه، لو قاله." }),
+                            // 2027-01-01, daily review: «ابعتيها تاني» / «اللينك مش بيفتح» got «اتبعتت فوق… مش هبعتها تاني» up to 3 times, and the owner sent them by hand
+                            ["again"] = JsonSerializer.SerializeToElement(new { type = "boolean", description = "true لو الزبون طلب الصور دي تاني، أو قال إنها ماوصلتش أو مش بتفتح أو مش ظاهرة. غير كده سيبها." }),
                         },
                         Required = new List<string> { "product_id" }
                     }
                 },
-                Run = tu => Task.FromResult(with(d => Pick(d, ip, Int(tu, "product_id"), Str(tu, "color")))),
+                Run = tu => Task.FromResult(with(d => Pick(d, ip, Int(tu, "product_id"), Str(tu, "color"), Bool(tu, "again")))),
                 Prompt = null
             };
         }
 
-        static string Pick(ShopData d, string ip, int id, string color)
+        static string Pick(ShopData d, string ip, int id, string color, bool again = false)
         {
             ShopProd p;
             if (!d.ById.TryGetValue(id, out p) || !p.Shown) return "مفيش منتج بالرقم ده. دوّر عليه بأداة المنتجات الأول.";
@@ -108,11 +110,11 @@ namespace RiwaqChat
             foreach (var x in paths)
             {
                 var u = d.ImgUrl(x);
-                if (Sent.TryGetValue(ip + "|" + u, out t) && now - t < TimeSpan.FromHours(ShownHours)) continue;
+                if (!again && Sent.TryGetValue(ip + "|" + u, out t) && now - t < TimeSpan.FromHours(ShownHours)) continue;   // again: he asked for them once more
                 part.Urls.Add(u); part.Say.Add(ColourOf(linked, x));
                 if (part.Urls.Count >= Math.Min(most, MaxReply)) break;
             }
-            if (part.Urls.Count == 0) return "الصور دي اتبعتت للزبون في المحادثة دي قبل كده: ماتبعتهاش تاني، وقوله إنها فوق في الشات.";
+            if (part.Urls.Count == 0) return "الصور دي اتبعتت للزبون في المحادثة دي قبل كده. لو هو طالبها تاني أو قال إنها ماوصلتش أو مش بتفتح، نادي الأداة تاني بنفس المنتج ومعاها again = true. غير كده قوله إنها فوق في الشات.";
             var w = Waiting.AddOrUpdate(Key(ip), k => new Pending { At = now }, (k, old) => now - old.At > TimeSpan.FromMinutes(3) ? new Pending { At = now } : old);
             lock (w)
             {
@@ -185,6 +187,7 @@ namespace RiwaqChat
             }
         }
 
+        static bool Bool(ToolUseBlock tu, string k) { JsonElement v; return tu.Input != null && tu.Input.TryGetValue(k, out v) && (v.ValueKind == JsonValueKind.True || (v.ValueKind == JsonValueKind.String && v.GetString() == "true")); }
         static int Int(ToolUseBlock tu, string k) { JsonElement v; int n; return tu.Input != null && tu.Input.TryGetValue(k, out v) && (v.ValueKind == JsonValueKind.Number ? v.TryGetInt32(out n) : int.TryParse(v.ValueKind == JsonValueKind.String ? v.GetString() : "", out n)) ? n : 0; }
         static string Str(ToolUseBlock tu, string k) { JsonElement v; return tu.Input != null && tu.Input.TryGetValue(k, out v) && v.ValueKind == JsonValueKind.String ? (v.GetString() ?? "") : ""; }
     }

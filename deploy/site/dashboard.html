@@ -11587,7 +11587,7 @@
     var t = $("bcText").value;
     $("bcCount").textContent = fmt(t.length) + " / " + fmt(900);
     var body = bcCompose(t, /\{الاسم\}/.test(t) ? "أحمد" : "");
-    $("bcPrev").innerHTML = (body ? bcFormat(body) : '<span class="ft">اكتب رسالة العرض فوق…</span>') + '\n\n<span class="ft">لو مش عايز توصلك رسايلنا، ابعت «وقف».</span>';
+    $("bcPrev").innerHTML = (body ? bcFormat(body) : '<span class="ft">اكتب رسالة العرض فوق…</span>') + '\n\n<span class="ft">ولو رسايلنا مش مناسبة، كلمة «وقف» هنا بتوقفها.</span>';
     $("bcPrevImg").hidden = !bcImage; if (bcImage) $("bcPrevImg").src = bcImage;
   }
   function bcNeed() {

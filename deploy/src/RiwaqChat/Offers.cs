@@ -59,7 +59,7 @@ namespace RiwaqChat
         public const string FbCh = "fb", Selected = "sel";
         public const int FbHours = 23;
         public static bool IsGroup(string a) { return a != null && a.StartsWith("c-"); }
-        public const string Footer = "لو مش عايز توصلك رسايلنا، ابعت «وقف».";
+        public const string Footer = "ولو رسايلنا مش مناسبة، كلمة «وقف» هنا بتوقفها.";
 
         // The pace (the user, 2026-12-16, after WhatsApp restricted Sellybot's own number at ~50 messages an hour): one message every random
         // BcGapMin-BcGapMax (60-180) seconds, and a day's limit by how long the number has been linked: BcDailyStart (30) on its first day,
