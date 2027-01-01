@@ -171,6 +171,20 @@ namespace RiwaqChat
             if (Sent.Count > 20000) foreach (var k in Sent.Where(x => DateTime.UtcNow - x.Value > TimeSpan.FromHours(ShownHours)).Select(x => x.Key).ToList()) { DateTime t; Sent.TryRemove(k, out t); }
         }
 
+        // 2027-01-01, the user: «محادثاتي» showed «دي صور الشال 👇» with no picture, so the owner thought none went. Each picture the server took is
+        // kept as a row of its own after the reply: Media "shop:<link>" (Inbox.Picture loads it by Load), MsgId "auto:pic-…" so it is not
+        // the assistant's turn, not read by Claude, not a reply counted from the plan, and no «اتردّ عليه»
+        public const string MediaPrefix = "shop:", RowText = "[صورة من المتجر]";
+        static string RowId() { return WhatsAppBot.AutoPrefix + "pic-" + Guid.NewGuid().ToString("N"); }
+        public static void KeepWa(int storeId, string chatKey, int line, string url)
+        {
+            try { using (var c = Db.Open()) WhatsAppBot.Save(c, storeId, chatKey, false, RowText, RowId(), MediaPrefix + url, line); } catch (Exception ex) { Log.Error(ex); }
+        }
+        public static void KeepMeta(int storeId, string ch, string chat, string url)
+        {
+            try { using (var c = Db.Open()) MetaBot.Save(c, storeId, ch, chat, false, RowText, RowId(), MediaPrefix + url); } catch (Exception ex) { Log.Error(ex); }
+        }
+
         // a picture's bytes for WhatsApp (Messenger and Instagram take the link itself); only the store's own picture host
         public static async Task<Tuple<byte[], string>> Load(string url)
         {

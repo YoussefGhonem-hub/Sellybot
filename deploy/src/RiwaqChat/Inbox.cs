@@ -728,6 +728,8 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
             if (string.IsNullOrEmpty(media)) return null;
             bool voice = Voice.Is(media);   // a voice note (Voice.cs): played in «محادثاتي»
             media = Voice.Where(media);
+            if (media.StartsWith(ChatPhotos.MediaPrefix, StringComparison.Ordinal))   // a product picture the assistant sent (ChatPhotos.KeepWa / KeepMeta)
+                try { return await ChatPhotos.Load(media.Substring(ChatPhotos.MediaPrefix.Length)); } catch (Exception ex) { Log.Error(ex); return null; }
             try
             {
                 byte[] bytes = null; string mime = null;

@@ -65,7 +65,7 @@ namespace RiwaqChat
             foreach (var s in stores.Take(MaxStores)) sb.Append(Store(c, s));
             if (stores.Count > MaxStores) sb.Append("• وعنده ").Append(stores.Count - MaxStores).Append(" متاجر تانية.\n");
             sb.Append("لو بيشتكي إن ربط الواتساب مش شغال أو فشل، أو إن المساعد مش بيرد (حتى لو بعتلك رسالة زبون محوّلة أو صورتها وسأل «ليه مفيش رد؟»)، أو حاجة في حسابه واقفة: ابدأ بالسبب اللي فوق (🔒 أو ⛔ أو ⚠️) ")
-              .Append("وقوله بوضوح إيه اللي خلص ويوم إيه، وإزاي يحلّه باللينك، قبل أي خطوات ربط. ماتطلبش منه يجرّب الخطوات تاني والسبب إن اشتراكه خلص. ")
+              .Append("وقوله بوضوح إيه اللي خلص ويوم إيه، وإزاي يحلّه باللينك، قبل أي خطوات ربط. ولو فيه سطر 🤫 قوله السبب ده بالظبط. وماتقولش أبدًا «شغّلت المساعد» أو «رجّعته يرد» إلا لو أداة غيّرت حاجة فعلًا ورجعت إنها اتعملت. ماتطلبش منه يجرّب الخطوات تاني والسبب إن اشتراكه خلص. ")
               .Append("ولو باقته قرّبت تخلص (⏳) بلّغه. ولو كل حاجة شغالة (✅) كمّل بخطوات الحل العادية. ماتقولش أي حاجة عن حسابه مش مكتوبة هنا.\n")
               // 2026-12-27, store 273: the number was off from 24 to 27 Dec; «فيه حد بعتلي ومارّدش» got «غالبًا المساعد متوقف»
               .Append("لو قال إن زبون بعتله ومحدش رد عليه وكل حاجة شغالة دلوقتي: الرسايل اللي وصلت والرقم مفصول أو الحساب مقفول أو الرصيد خالص مابتوصلش للمساعد خالص، ومش هيرد عليها بعدين، فيرد عليها هو بنفسه. ")
@@ -74,6 +74,29 @@ namespace RiwaqChat
               .Append("لو متربط، ماتديهوش خطوات الربط من الأول: قوله إنه متربط وإيه اللي اتسحب، ووجّهه للي فاضل بس (الكود في متجره، تاب «المنتجات»، تتبع الأوردرات وتأكيدها على واتساب) بلينك التاب ده بالظبط من اللي فوق، مش https://sellybot.online/dashboard.html لوحده. ")
               .Append("وماتطلبش منه لينك متجره لو مكتوب فوق، أو لو هيتعرف لوحده.\n");
             return sb.ToString();
+        }
+
+        // 2027-01-01, daily review (store 325): the bot was quiet because the owner kept typing from the store's own phone in his test chat
+        // (owner_paused); سيلّي said «شغّلت المساعد» three times and opened two tickets. Why the store's WhatsApp assistant kept quiet in the
+        // last 3 hours (WaTrace), so سيلّي says the real reason instead of guessing or claiming it switched something on
+        static void Silent(SqlConnection c, StoreInfo s, StringBuilder sb)
+        {
+            var n = new Dictionary<string, int>();
+            try
+            {
+                using (var cmd = Db.Cmd(c, @"SELECT Outcome, COUNT(*) FROM (SELECT TOP 2000 Outcome, At FROM dbo.WaTrace WHERE StoreId=@s ORDER BY Id DESC) t WHERE At > DATEADD(HOUR,-3,SYSUTCDATETIME())
+                    AND Outcome IN ('owner_paused','bot_quiet','bot_loop','rate_limited','sent') GROUP BY Outcome", "@s", s.Id))
+                using (var r = cmd.ExecuteReader()) while (r.Read()) n[(string)r[0]] = Convert.ToInt32(r[1]);
+            }
+            catch (Exception ex) { Log.Error(ex); return; }
+            int v;
+            if (n.TryGetValue("owner_paused", out v))
+                sb.Append("  - 🤫 آخر 3 ساعات: المساعد ماردّش ").Append(v).Append(" مرة لأن حد كتب بإيده من رقم المتجر نفسه في نفس المحادثة، فالمساعد بيسيبله المحادثة ")
+                  .Append(QuietTime.Words(QuietTime.Picked(c, s.Id))).Append(" (بيتغيّر من «إعدادات المساعد» ← وقت السكوت). ده مش عطل ومحدش محتاج يشغّله: لو بيجرّب المساعد، يجرّب من رقم تاني ومايكتبش من تليفون المتجر في نفس المحادثة.\n");
+            if (n.TryGetValue("bot_quiet", out v)) sb.Append("  - 🤫 آخر 3 ساعات: ").Append(v).Append(" رسالة ماتردّش عليها لأن «🤖 المساعد ساكت هنا» متشغّلة على المحادثة دي في «محادثاتي»: يقفلها من هناك.\n");
+            if (n.TryGetValue("bot_loop", out v)) sb.Append("  - 🤫 آخر 3 ساعات: ").Append(v).Append(" رسالة ماتردّش عليها لأنها شكلها من بوت أو رد آلي (رسايل بسرعة ورا بعض أو نفس الكلام). بيرد عادي بعد نص ساعة.\n");
+            if (n.TryGetValue("rate_limited", out v)) sb.Append("  - 🤫 آخر 3 ساعات: ").Append(v).Append(" رسالة ماتردّش عليها لأن نفس الرقم بعت أكتر من 30 رسالة في ساعة.\n");
+            if (n.TryGetValue("sent", out v)) sb.Append("  - ✅ آخر 3 ساعات: المساعد رد ").Append(v).Append(" مرة على الواتساب.\n");
         }
 
         static string Store(SqlConnection c, StoreInfo s)
@@ -86,6 +109,7 @@ namespace RiwaqChat
                     .Append(s.PausedAt.HasValue ? " من يوم " + ShopRent.When(s.PausedAt.Value) : "")
                     .Append(": المساعد مابيردش والمتجر مقفول وكل الرسايل التلقائية واقفة. ")
                     .Append(s.PausedBy == "owner" ? "لو طلب يرجّعه استخدم my_account_pause بـ on=false." : "هو مايقدرش يرجّعه بنفسه: قوله إن الإدارة هي اللي بترجّعه، وإنه يكلّمهم على الدعم أو واتساب 01041775955.").Append("\n").ToString();
+            Silent(c, s, sb);
             if (BotStop.On(s)) sb.Append("  - 🔕 التاجر موقّف ردود المساعد على زباينه ").Append(BotStop.Until(s.BotStopTill)).Append(" (عشان كده البوت مابيردش). لو طلب يرجّعه استخدم my_bot_stop بـ on=false.\n");
             // a second store rides the main store's plan (ShopBrands.Ride): asking for a plan or more messages is done from there
             if (s.Payer != null) sb.Append("  - 🏪 ده متجر تاني من حساب متجر «").Append(s.Payer.Name).Append("»: ماشي على تجربته أو باقته، والرصيد واحد للمتجرين. الاشتراك والتجديد وزيادة الرصيد من «").Append(s.Payer.Name).Append("» بس (يغيّر له من قايمة حسابه فوق). أرقام الواتساب وإيجار «متجري» لكل متجر لوحده.\n");

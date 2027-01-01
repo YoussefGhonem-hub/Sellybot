@@ -1124,6 +1124,7 @@ SELECT CASE WHEN (@here = 1 AND (@first = 1 OR @same >= 1)) OR @same >= 2 THEN 1
                     ownStore = ShopBot.For(c, s) != null;
                     if (custPhone != null && !ownStore && Restock.On(c, s)) extra.Add(Restock.Tool(s, custPhone));
                     if (Handoff.On(c, s)) extra.Add(Handoff.Tool(s, "wa", chatKey, line));
+                    if (custPhone != null && !ownStore && s.Slug != SiteBot.Slug) extra.Add(WaOptOut.Tool(s, custPhone));   // «بطّلوا تبعتولي» in his own words (Carts.cs)
                     if (s.Slug != SiteBot.Slug && !ShopBooking.IsClinicStore(s.Id) && !ShopTemplates.IsBuyStore(s.Id)) extra.Add(OrderDelay.Tool(s, "wa", chatKey, line));   // «الأوردر اتأخر ليه؟»: the store is told at once
                     if (WaChat.Digits(chatKey) != null && Serials.On(c, s)) extra.Add(Serials.Tool(s, "wa", chatKey, line));   // «🔢 السيريالات والضمان»: only for a store that keeps serials
                     if (s.Slug == SiteBot.Slug) extra.Add(WaSignup.Tool(s, chatKey, line));   // «اعملي حساب»: the questions come from WaSignup, not the assistant
@@ -1247,7 +1248,7 @@ SELECT CASE WHEN (@here = 1 AND (@first = 1 OR @same >= 1)) OR @same >= 2 THEN 1
                 {
                     int n = 0, k = 0; string why = null;   // n = the ones the WhatsApp server took; why = the first reason one didn't go
                     foreach (var u in pics)
-                        try { var img = await ChatPhotos.Load(u); if (img == null) { why = why ?? "الصورة ماتحمّلتش من «متجري»"; continue; } await Wapilot.SendImage(token, from, chat, img.Item1, img.Item2, null, "sb-" + rowId + "-pic" + (k++)); n++; ChatPhotos.Shown("wa:" + chatKey, u); }
+                        try { var img = await ChatPhotos.Load(u); if (img == null) { why = why ?? "الصورة ماتحمّلتش من «متجري»"; continue; } await Wapilot.SendImage(token, from, chat, img.Item1, img.Item2, null, "sb-" + rowId + "-pic" + (k++)); n++; ChatPhotos.Shown("wa:" + chatKey, u); ChatPhotos.KeepWa(s.Id, chatKey, line, u); }
                         catch (Exception ex) { Log.Error(ex); why = why ?? ex.Message; }
                     using (var c = Db.Open()) WaTrace.Add(c, s.Id, line, chatKey, null, n + " من " + pics.Count + " صورة", n > 0 ? "photos" : "photos_failed", (n > 0 ? "صور المنتج اتبعتت بعد الرد" : "صور المنتج ماتبعتتش") + (why == null ? "" : ": " + why));
                 }

@@ -17,6 +17,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Anthropic.Models.Messages;
 
 namespace RiwaqChat
 {
@@ -386,11 +387,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Source, CheckoutId, Phone, Customer, Item
                     EXISTS (SELECT 1 FROM dbo.MerchantHellos h WHERE h.StoreId=st.Id AND h.At > DATEADD(DAY,-14,SYSUTCDATETIME()))
                     OR EXISTS (SELECT 1 FROM dbo.StoreSeen ss WHERE ss.StoreId=st.Id AND ss.WelcomeAt > DATEADD(DAY,-14,SYSUTCDATETIME()))))", "@s", s.Id, "@p", phone, "@c", chatKey, "@own", s.Slug == SiteBot.Slug))
                 if ((int)cmd.ExecuteScalar() == 0) return false;   // «وقف» out of the blue is just a message for the assistant
-            using (var cmd = Db.Cmd(c, @"IF NOT EXISTS (SELECT 1 FROM dbo.WaOptOuts WHERE StoreId=@s AND Phone=@p) INSERT INTO dbo.WaOptOuts(StoreId, Phone) VALUES(@s, @p);
-                UPDATE dbo.RestockWaits SET Status='expired', Note=N'الزبون بعت «وقف»' WHERE StoreId=@s AND Phone=@p AND Status='waiting';
-                UPDATE dbo.BcSends SET StoppedAt=SYSUTCDATETIME() WHERE Id = (SELECT TOP 1 Id FROM dbo.BcSends WHERE StoreId=@s AND Phone=@p AND SentAt IS NOT NULL ORDER BY SentAt DESC);
-                UPDATE dbo.BcSends SET Status='skipped', Note=N'بعت «وقف»' WHERE StoreId=@s AND Phone=@p AND Status='waiting';", "@s", s.Id, "@p", phone))
-                cmd.ExecuteNonQuery();
+            Keep(c, s.Id, phone);
             const string ok = "تمام 🙏 مش هنبعتلك رسايل زي دي تاني. ولو احتجت أي حاجة، ابعتلنا هنا في أي وقت.";
             var token = WaAccount.Token(c, s);
             if (token != null && WaAccount.HasService(s))
@@ -404,6 +401,39 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Source, CheckoutId, Phone, Customer, Item
                 });
             }
             return true;
+        }
+
+        // the number stops getting our messages (reminders, back in stock, offers, review asks): «وقف» above, or the assistant's tool below
+        static void Keep(SqlConnection c, int storeId, string phone)
+        {
+            using (var cmd = Db.Cmd(c, @"IF NOT EXISTS (SELECT 1 FROM dbo.WaOptOuts WHERE StoreId=@s AND Phone=@p) INSERT INTO dbo.WaOptOuts(StoreId, Phone) VALUES(@s, @p);
+                UPDATE dbo.RestockWaits SET Status='expired', Note=N'الزبون بعت «وقف»' WHERE StoreId=@s AND Phone=@p AND Status='waiting';
+                UPDATE dbo.BcSends SET StoppedAt=SYSUTCDATETIME() WHERE Id = (SELECT TOP 1 Id FROM dbo.BcSends WHERE StoreId=@s AND Phone=@p AND SentAt IS NOT NULL ORDER BY SentAt DESC);
+                UPDATE dbo.BcSends SET Status='skipped', Note=N'بعت «وقف»' WHERE StoreId=@s AND Phone=@p AND Status='waiting';", "@s", storeId, "@p", phone))
+                cmd.ExecuteNonQuery();
+        }
+
+        // 2027-01-01, daily review: «لو سمحت بطلي تبعتي» / «مش عايزة رسايل تاني» in her own words got «مش هبعتلك حاجة تاني 🌿» from the
+        // assistant, nothing was kept, and the next offer still went. The assistant keeps it with this tool (WhatsApp, the store's customers)
+        public const string ToolName = "stop_our_messages";
+        public static ChatHandler.ExtraTool Tool(StoreInfo s, string phone)
+        {
+            return new ChatHandler.ExtraTool
+            {
+                Def = new Tool
+                {
+                    Name = ToolName,
+                    Description = "يوقّف رسايل المتجر الآلية للزبون ده (العروض، تذكير السلة، التقييم، رجوع المنتج). استخدمه بس لما الزبون نفسه يطلب إن الرسايل دي توقف.",
+                    InputSchema = new InputSchema { Properties = new Dictionary<string, JsonElement>(), Required = new List<string>() },
+                },
+                Run = tu =>
+                {
+                    try { using (var c = Db.Open()) Keep(c, s.Id, phone); }
+                    catch (Exception ex) { Log.Error(ex); return Task.FromResult("ماتسجّلش، حصلت مشكلة. قول للزبون إنك بلّغت المتجر، ومتقولش إنها وقفت."); }
+                    return Task.FromResult("اتسجّل: مش هيوصله عروض ولا رسايل آلية تاني من المتجر. قوله كده في سطر، وإن ردود أسئلته هنا شغالة عادي.");
+                },
+                Prompt = "\n- لو الزبون طلب بكلامه إن رسايلكم أو العروض توقف («بطّلوا تبعتولي»، «مش عايز رسايل تاني»، «امسحوا رقمي»): نادي أداة " + ToolName + " قبل ما تقوله إنها وقفت. ماتقولش «مش هنبعتلك تاني» من غيرها. ومش لازم للي زعلان من رد واحد أو قال «خلاص شكرًا».",
+            };
         }
     }
 }

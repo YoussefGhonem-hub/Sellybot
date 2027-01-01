@@ -764,7 +764,7 @@ ELSE
         {
             var rows = new List<Row>();
             using (var cmd = Db.Cmd(c, @"SELECT TOP 40 Id, FromCustomer, Body, MsgId, Media, CreatedAt FROM dbo.MetaMessages
-                WHERE StoreId=@s AND Channel=@ch AND ChatId=@c AND CreatedAt > DATEADD(HOUR,-24,SYSUTCDATETIME()) ORDER BY Id DESC", "@s", storeId, "@ch", ch, "@c", chat))
+                WHERE StoreId=@s AND Channel=@ch AND ChatId=@c AND CreatedAt > DATEADD(HOUR,-24,SYSUTCDATETIME()) AND (MsgId IS NULL OR MsgId NOT LIKE 'auto:%') ORDER BY Id DESC", "@s", storeId, "@ch", ch, "@c", chat))
             using (var r = cmd.ExecuteReader())
                 while (r.Read()) rows.Add(new Row { Id = (long)r["Id"], Customer = (bool)r["FromCustomer"], Body = (string)r["Body"], Media = r["Media"] as string,
                     Owner = (r["MsgId"] as string ?? "").StartsWith("owner:"), At = DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc) });
@@ -784,7 +784,7 @@ ELSE
                 {
                     rows = new List<Row>();
                     using (var cmd = Db.Cmd(c, @"SELECT TOP 40 Id, FromCustomer, Body, MsgId, Media, CreatedAt FROM dbo.MetaMessages
-                        WHERE StoreId=@s AND Channel=@ch AND ChatId=@c AND CreatedAt > DATEADD(HOUR,-24,SYSUTCDATETIME()) ORDER BY Id DESC", "@s", storeId, "@ch", ch, "@c", chat))
+                        WHERE StoreId=@s AND Channel=@ch AND ChatId=@c AND CreatedAt > DATEADD(HOUR,-24,SYSUTCDATETIME()) AND (MsgId IS NULL OR MsgId NOT LIKE 'auto:%') ORDER BY Id DESC", "@s", storeId, "@ch", ch, "@c", chat))
                     using (var r = cmd.ExecuteReader())
                         while (r.Read()) rows.Add(new Row { Id = (long)r["Id"], Customer = (bool)r["FromCustomer"], Body = (string)r["Body"], Media = r["Media"] as string,
                             Owner = (r["MsgId"] as string ?? "").StartsWith("owner:"), At = DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc) });
@@ -880,7 +880,7 @@ ELSE
                 var pics = ChatPhotos.Take(ch + ":" + chat);
                 if (failed == null && pics != null)
                     foreach (var u in pics)
-                        try { await SendPicture(link, chat, u, secret); ChatPhotos.Shown(ch + ":" + chat, u); }
+                        try { await SendPicture(link, chat, u, secret); ChatPhotos.Shown(ch + ":" + chat, u); ChatPhotos.KeepMeta(s.Id, ch, chat, u); }
                         catch (Exception ex) { Log.Error(ex); }
                 using (var c = Db.Open())
                 {
