@@ -165,6 +165,10 @@ class _MMetaScreenState extends State<MMetaScreen> {
               : 'من غير developers.facebook ولا أرقام: بتضيف حساب Sellybot على صفحتك بصلاحية الرسايل والكومنتات بس، وإحنا نربطها لك.',
       trailing: fold && e.b('open') ? TextButton(onPressed: () => setState(() => stepsOpen = !stepsOpen), child: Text(stepsOpen ? 'إخفاء' : 'الخطوات')) : null,
       children: [
+        // 2027-01-01, the user: merchants try to link their personal profile; Meta links Pages only (the web's .mt-pg-only)
+        if (!fbLinked && !waiting)
+          Note('⚠️ لازم تكون صفحة فيسبوك (Page)، مش حسابك الشخصي. الربط مابيشتغلش مع البروفايل الشخصي، بيشتغل مع صفحة المتجر بس. لو معندكش صفحة، اعملها الأول من فيسبوك: ☰ ← الصفحات ← إنشاء صفحة.',
+              color: s.warn),
         if (waiting)
           Note('⏳ طلبك وصلنا ${ago(r.s('updatedAt'))}. هنقبل الإضافة من فيسبوك ونربط صفحتك في أقرب وقت، وأول ما تتربط هتلاقيها في «صفحتك وحسابك».\n${r.s('pageUrl')}${r.s('igUser').isNotEmpty ? '  ·  @${r.s('igUser')}' : ''}',
               color: s.info),
